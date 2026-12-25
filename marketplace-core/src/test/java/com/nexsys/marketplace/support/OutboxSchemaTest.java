@@ -77,8 +77,8 @@ class OutboxSchemaTest extends AbstractPostgresTest {
         // El rol de la aplicacion no puede escribir filas sin tenant: la politica RLS lo impide.
         assertThatThrownBy(() -> transactions.executeWithoutResult(status ->
                 jdbc.update("""
-                        INSERT INTO outbox_event (id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, status)
-                        VALUES (?, NULL, 'Platform', ?, 'PlatformAudit', '{}'::jsonb, now(), 'PENDING')
+                        INSERT INTO outbox_event (id, tenant_id, aggregate_type, aggregate_id, aggregate_version, event_type, payload, occurred_at, status)
+                        VALUES (?, NULL, 'Platform', ?, 1, 'PlatformAudit', '{}'::jsonb, now(), 'PENDING')
                         """, UUID.randomUUID(), UUID.randomUUID())))
                 .isInstanceOf(DataAccessException.class)
                 .hasStackTraceContaining("row-level security");
@@ -87,8 +87,8 @@ class OutboxSchemaTest extends AbstractPostgresTest {
         UUID eventId = UUID.randomUUID();
         try (Connection admin = adminConnection();
              PreparedStatement statement = admin.prepareStatement("""
-                     INSERT INTO outbox_event (id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, status)
-                     VALUES (?, NULL, 'Platform', ?, 'PlatformAudit', '{}'::jsonb, now(), 'PENDING')
+                     INSERT INTO outbox_event (id, tenant_id, aggregate_type, aggregate_id, aggregate_version, event_type, payload, occurred_at, status)
+                     VALUES (?, NULL, 'Platform', ?, 1, 'PlatformAudit', '{}'::jsonb, now(), 'PENDING')
                      """)) {
             statement.setObject(1, eventId);
             statement.setObject(2, UUID.randomUUID());

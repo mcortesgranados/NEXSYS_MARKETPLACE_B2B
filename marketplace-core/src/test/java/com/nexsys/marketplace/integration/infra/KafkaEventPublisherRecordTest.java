@@ -23,8 +23,9 @@ class KafkaEventPublisherRecordTest {
         UUID eventId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();
         UUID aggregateId = UUID.randomUUID();
-        EventEnvelope event = new EventEnvelope(eventId, tenantId, "SalesOrder", aggregateId,
-                "OrderConfirmed", 1, "{\"orderId\":\"" + aggregateId + "\"}", Instant.parse("2026-12-24T10:00:00Z"));
+        EventEnvelope event = new EventEnvelope(eventId, tenantId, "SalesOrder", aggregateId, 3,
+                "OrderConfirmed", 1, "corr-12345678", null,
+                "{\"orderId\":\"" + aggregateId + "\"}", Instant.parse("2026-12-24T10:00:00Z"));
 
         ProducerRecord<String, String> record = KafkaEventPublisher.toRecord(event, json);
 
@@ -33,9 +34,13 @@ class KafkaEventPublisherRecordTest {
         assertThat(header(record, "eventId")).isEqualTo(eventId.toString());
         assertThat(header(record, "eventType")).isEqualTo("OrderConfirmed");
         assertThat(header(record, "eventVersion")).isEqualTo("1");
+        assertThat(header(record, "aggregateVersion")).isEqualTo("3");
+        assertThat(header(record, "correlationId")).isEqualTo("corr-12345678");
         assertThat(header(record, "tenantId")).isEqualTo(tenantId.toString());
         JsonNode value = json.readTree(record.value());
         assertThat(value.path("eventId").asText()).isEqualTo(eventId.toString());
+        assertThat(value.path("aggregateVersion").asInt()).isEqualTo(3);
+        assertThat(value.path("correlationId").asText()).isEqualTo("corr-12345678");
         assertThat(value.path("payload").path("orderId").asText()).isEqualTo(aggregateId.toString());
     }
 

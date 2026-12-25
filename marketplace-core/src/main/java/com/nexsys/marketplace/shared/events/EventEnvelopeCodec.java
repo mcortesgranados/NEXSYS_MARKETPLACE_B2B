@@ -13,7 +13,9 @@ import java.util.UUID;
  *
  * <p>El payload se incrusta como objeto JSON (no como cadena escapada) para que el mensaje sea legible
  * en el broker; al decodificar se vuelve a serializar como cadena, que es la representacion que usa
- * {@link EventEnvelope#payload()}. Las fechas van en ISO-8601 UTC.</p>
+ * {@link EventEnvelope#payload()}. Las fechas van en ISO-8601 UTC. {@code correlationId} y
+ * {@code causationId} son opcionales en el JSON (nulo si el evento no tiene causa previa o viene de
+ * una fila antigua); {@code aggregateVersion} es obligatorio y debe ser &gt;= 1.</p>
  */
 public final class EventEnvelopeCodec {
 
@@ -31,8 +33,19 @@ public final class EventEnvelopeCodec {
             }
             root.put("aggregateType", event.aggregateType());
             root.put("aggregateId", event.aggregateId().toString());
+            root.put("aggregateVersion", event.aggregateVersion());
             root.put("eventType", event.eventType());
             root.put("eventVersion", event.eventVersion());
+            if (event.correlationId() == null) {
+                root.putNull("correlationId");
+            } else {
+                root.put("correlationId", event.correlationId());
+            }
+            if (event.causationId() == null) {
+                root.putNull("causationId");
+            } else {
+                root.put("causationId", event.causationId().toString());
+            }
             root.put("occurredAt", event.occurredAt().toString());
             JsonNode payloadNode = objectMapper.readTree(event.payload());
             root.set("payload", payloadNode == null ? objectMapper.nullNode() : payloadNode);
@@ -59,8 +72,11 @@ public final class EventEnvelopeCodec {
                     tenantId,
                     required(root, "aggregateType"),
                     UUID.fromString(required(root, "aggregateId")),
+                    requiredInt(root, "aggregateVersion"),
                     required(root, "eventType"),
-                    root.path("eventVersion").asInt(0),
+                    requiredInt(root, "eventVersion"),
+                    optionalText(root, "correlationId"),
+                    optionalUuid(root, "causationId"),
                     payloadJson,
                     Instant.parse(required(root, "occurredAt")));
         } catch (JsonProcessingException invalid) {
@@ -74,5 +90,23 @@ public final class EventEnvelopeCodec {
             throw new IllegalArgumentException("Falta el campo obligatorio '" + field + "' en el sobre del evento");
         }
         return value.asText();
+    }
+
+    private static int requiredInt(JsonNode root, String field) {
+        JsonNode value = root.get(field);
+        if (value == null || value.isNull() || !value.isNumber()) {
+            throw new IllegalArgumentException("Falta el campo obligatorio '" + field + "' en el sobre del evento");
+        }
+        return value.asInt();
+    }
+
+    private static String optionalText(JsonNode root, String field) {
+        JsonNode value = root.get(field);
+        return value == null || value.isNull() || value.asText().isBlank() ? null : value.asText();
+    }
+
+    private static UUID optionalUuid(JsonNode root, String field) {
+        String text = optionalText(root, field);
+        return text == null ? null : UUID.fromString(text);
     }
 }

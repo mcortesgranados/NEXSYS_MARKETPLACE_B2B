@@ -36,8 +36,9 @@ public class JdbcOutboxRelayStore implements OutboxRelayStore {
     @Override
     public List<ClaimedOutboxEvent> claim(Instant now, int limit) {
         return jdbc.query("""
-                SELECT event_id, tenant_id, aggregate_type, aggregate_id, event_type, event_version,
-                       payload, occurred_at, retry_count, locked_until, created_at
+                SELECT event_id, tenant_id, aggregate_type, aggregate_id, aggregate_version, event_type,
+                       event_version, correlation_id, causation_id, payload, occurred_at, retry_count,
+                       locked_until, created_at
                 FROM claim_outbox_events(?, ?)
                 """,
                 (rs, rowNum) -> new ClaimedOutboxEvent(
@@ -46,8 +47,11 @@ public class JdbcOutboxRelayStore implements OutboxRelayStore {
                                 rs.getObject("tenant_id", UUID.class),
                                 rs.getString("aggregate_type"),
                                 rs.getObject("aggregate_id", UUID.class),
+                                rs.getInt("aggregate_version"),
                                 rs.getString("event_type"),
                                 rs.getInt("event_version"),
+                                rs.getString("correlation_id"),
+                                rs.getObject("causation_id", UUID.class),
                                 rs.getString("payload"),
                                 instant(rs.getObject("occurred_at", OffsetDateTime.class))),
                         rs.getInt("retry_count"),

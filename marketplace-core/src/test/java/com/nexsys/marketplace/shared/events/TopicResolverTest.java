@@ -42,7 +42,7 @@ class TopicResolverTest {
     }
 
     private static EventEnvelope envelope(UUID tenantId) {
-        return new EventEnvelope(UUID.randomUUID(), tenantId, "SalesOrder", AGGREGATE, "OrderConfirmed", 1,
-                "{\"orderId\":\"" + AGGREGATE + "\"}", Instant.parse("2026-12-24T10:00:00Z"));
+        return new EventEnvelope(UUID.randomUUID(), tenantId, "SalesOrder", AGGREGATE, 1, "OrderConfirmed", 1,
+                "corr-12345678", null, "{\"orderId\":\"" + AGGREGATE + "\"}", Instant.parse("2026-12-24T10:00:00Z"));
     }
 }

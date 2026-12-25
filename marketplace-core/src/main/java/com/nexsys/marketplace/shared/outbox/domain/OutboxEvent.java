@@ -36,6 +36,18 @@ public class OutboxEvent {
     @Column(name = "aggregate_id", nullable = false)
     private UUID aggregateId;
 
+    /** Version del evento dentro del agregado (1, 2, 3...); ordena la publicacion y descarta proyecciones viejas. */
+    @Column(name = "aggregate_version", nullable = false)
+    private int aggregateVersion;
+
+    /** Correlation id de la peticion o evento que origino el hecho (mismo valor en toda la cadena causal). */
+    @Column(name = "correlation_id", length = 64)
+    private String correlationId;
+
+    /** {@code eventId} del evento que causo el comando; nulo cuando la peticion es la raiz de la cadena. */
+    @Column(name = "causation_id")
+    private UUID causationId;
+
     @Column(name = "event_type", nullable = false, length = 120)
     private String eventType;
 
@@ -74,12 +86,19 @@ public class OutboxEvent {
     protected OutboxEvent() {
     }
 
-    private OutboxEvent(UUID id, UUID tenantId, String aggregateType, UUID aggregateId, String eventType,
-                        int eventVersion, String payload, Instant occurredAt) {
+    private OutboxEvent(UUID id, UUID tenantId, String aggregateType, UUID aggregateId, int aggregateVersion,
+                        String correlationId, UUID causationId, String eventType, int eventVersion, String payload,
+                        Instant occurredAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.tenantId = tenantId;
         this.aggregateType = Objects.requireNonNull(aggregateType, "aggregateType");
         this.aggregateId = Objects.requireNonNull(aggregateId, "aggregateId");
+        if (aggregateVersion < 1) {
+            throw new IllegalArgumentException("aggregateVersion debe ser >= 1");
+        }
+        this.aggregateVersion = aggregateVersion;
+        this.correlationId = correlationId;
+        this.causationId = causationId;
         this.eventType = Objects.requireNonNull(eventType, "eventType");
         this.eventVersion = eventVersion;
         this.payload = Objects.requireNonNull(payload, "payload");
@@ -90,8 +109,10 @@ public class OutboxEvent {
     }
 
     public static OutboxEvent pending(UUID id, UUID tenantId, String aggregateType, UUID aggregateId,
+                                      int aggregateVersion, String correlationId, UUID causationId,
                                       String eventType, int eventVersion, String payload, Instant occurredAt) {
-        return new OutboxEvent(id, tenantId, aggregateType, aggregateId, eventType, eventVersion, payload, occurredAt);
+        return new OutboxEvent(id, tenantId, aggregateType, aggregateId, aggregateVersion, correlationId,
+                causationId, eventType, eventVersion, payload, occurredAt);
     }
 
     /**
@@ -127,6 +148,18 @@ public class OutboxEvent {
 
     public UUID getAggregateId() {
         return aggregateId;
+    }
+
+    public int getAggregateVersion() {
+        return aggregateVersion;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
+    public UUID getCausationId() {
+        return causationId;
     }
 
     public String getEventType() {

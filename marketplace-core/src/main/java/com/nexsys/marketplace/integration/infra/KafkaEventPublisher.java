@@ -78,7 +78,9 @@ public class KafkaEventPublisher implements EventPublisher, AutoCloseable {
         addHeader(record, "eventId", envelope.eventId().toString());
         addHeader(record, "eventType", envelope.eventType());
         addHeader(record, "eventVersion", Integer.toString(envelope.eventVersion()));
+        addHeader(record, "aggregateVersion", Integer.toString(envelope.aggregateVersion()));
         addHeader(record, "tenantId", envelope.tenantId() == null ? "" : envelope.tenantId().toString());
+        addHeader(record, "correlationId", envelope.correlationId() == null ? "" : envelope.correlationId());
         return record;
     }
 
