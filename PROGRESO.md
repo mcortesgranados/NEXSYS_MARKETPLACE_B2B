@@ -2,6 +2,7 @@
 
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
+- **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 12 del índice), generada desde este archivo con `python scripts\build_docs.py`.
 - **Última actualización:** 2026-12-25 (cierre de diseño y fix pack; sin sesiones de código nuevas).
 - **Línea base de código:** commit `3f0c29f`; último `mvn -B -o verify` con PostgreSQL real: **106 pruebas, 0 fallos, 0 errores, 0 omitidas**.
 - **Estado:** listo para implementar. Siguiente bloque: **WF-30** (pruebas de integración PostgreSQL), después **E4** (WF-12…14) y **E2** (WF-05…08).
@@ -200,5 +201,5 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 3. Cambiar `[ ]` → `[x]` en §4 y recalcular §2 y §3 con las fórmulas de §1.
 4. Añadir la fila en §5 con fecha, sesiones, paquetes y evidencia (commit + salida de pruebas).
 5. Actualizar `AI_CONTEXT.md` §3 (estado del código) y §7 (registro) y el diario del agente.
-6. Si cambiaron documentos: `python scripts\build_docs.py`.
+6. Regenerar la vista HTML: `python scripts\build_docs.py` (actualiza `docs/progreso_implementacion.html` y el resto de páginas).
 7. Commit con mensaje `feat(<contexto>): WF-xx …` o `test(...)`/`docs(...)` según corresponda.

@@ -260,6 +260,7 @@ def main():
     build_robustez(css, js)
     build_plan_impl(css, js)
     build_extra_docs(css, js)
+    build_progress(css, js)
 
 
 def build_architecture(css, js):
@@ -512,6 +513,149 @@ def build_extra_docs(css, js):
         destination.write_text(output, encoding="utf-8")
         print(f"Generado: {destination}")
         print(f"  {len(body_html):,} caracteres de HTML")
+
+
+PROGRESS_CSS = """
+<style>
+  .prog-dashboard { margin: 0 0 2rem; }
+  .prog-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin: 0 0 1.25rem; }
+  .prog-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 1rem; }
+  .prog-kpi span { display: block; color: var(--muted); font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .prog-kpi strong { display: block; font-size: 1.65rem; line-height: 1.2; margin: 0.2rem 0; color: var(--ink); }
+  .prog-kpi small { color: var(--muted); font-size: 0.8rem; }
+  .prog-stages { display: grid; gap: 0.55rem; }
+  .prog-stage { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.85rem; }
+  .prog-stage-head { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; font-size: 0.88rem; color: var(--ink); }
+  .prog-stage-head b { font-weight: 650; }
+  .prog-stage-head span { color: var(--muted); }
+  .prog-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-top: 0.45rem; }
+  .prog-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .prog-bar.done i { background: var(--gold); }
+  .prog-caption { color: var(--muted); font-size: 0.82rem; margin: 0.5rem 0 1.1rem; }
+</style>
+"""
+
+
+def build_progress(css, js):
+    source = ROOT / "PROGRESO.md"
+    text = source.read_text(encoding="utf-8")
+    body_html, body_toc = convert_document(source, "prog-", [], skip_ids=set(), text=text)
+    template = (SCRIPTS / "doc_template.html").read_text(encoding="utf-8")
+
+    kpis = []
+    for line in text.splitlines():
+        m = re.match(
+            r"^\|\s*(Sesiones cerradas|Paquetes cerrados|Etapas cerradas|Gates verdes)\s*\|\s*([^|]+?)\s*\|\s*\*\*(.+?)\*\*\s*\|",
+            line,
+        )
+        if m:
+            kpis.append((m.group(1), m.group(2).strip(), m.group(3).strip()))
+
+    stages = []
+    for line in text.splitlines():
+        m = re.match(
+            r"^\|\s*(\d+)\s*\|\s*(E\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d,]+) %\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$",
+            line,
+        )
+        if m:
+            stages.append(
+                {
+                    "num": m.group(1),
+                    "stage": m.group(2),
+                    "name": m.group(3),
+                    "packages": m.group(4),
+                    "total": int(m.group(5)),
+                    "closed": int(m.group(6)),
+                    "pct": m.group(7),
+                    "gate": m.group(8),
+                    "status": m.group(9).replace("**", "").replace("`", ""),
+                }
+            )
+
+    kpi_html = "".join(
+        f'<div class="prog-kpi"><span>{html.escape(name)}</span><strong>{html.escape(pct)}</strong>'
+        f"<small>{html.escape(value)}</small></div>"
+        for name, value, pct in kpis
+    )
+    bars = []
+    for s in stages:
+        pct_num = (s["closed"] / s["total"] * 100) if s["total"] else 0
+        done = " done" if pct_num >= 100 else ""
+        bars.append(
+            '<div class="prog-stage">'
+            '<div class="prog-stage-head">'
+            f'<b>{html.escape(s["stage"])} · {html.escape(s["name"])}</b>'
+            f'<span>{s["closed"]}/{s["total"]} S · {html.escape(s["pct"])} % · {html.escape(s["gate"])} · {html.escape(s["status"])}</span>'
+            "</div>"
+            f'<div class="prog-bar{done}"><i style="width:{pct_num:.1f}%"></i></div>'
+            "</div>"
+        )
+
+    dashboard = (
+        PROGRESS_CSS
+        + '<section class="prog-dashboard" aria-label="Tablero de avance">'
+        + f'<div class="prog-kpis">{kpi_html}</div>'
+        + '<div class="prog-stages">'
+        + "".join(bars)
+        + "</div>"
+        + '<p class="prog-caption">Barras por etapa (S cerradas / S de la etapa). El detalle, el checklist de los 51 WF y la bitácora están abajo; el archivo editable es <code>PROGRESO.md</code>.</p>'
+        + "</section>"
+    )
+
+    pills = "".join(
+        f'<span class="pill">{html.escape(p)}</span>'
+        for p in [
+            "17/160 S · 10,6 %",
+            "6/51 WF · 11,8 %",
+            "E1 cerrada · G0",
+            "WF-30 en curso",
+        ]
+    )
+    meta = {
+        "desc": "Tablero de avance de la implementación del Marketplace B2B de Nexsys: porcentaje por sesiones, paquetes, etapas y gates, con el checklist de los 51 WF.",
+        "title": "Nexsys · Progreso de implementación",
+        "kicker": "Seguimiento · % de avance · 14 etapas · 51 WF",
+        "h1": 'Progreso de <span class="cover-accent">implementación</span>',
+        "lead": "Avance por fases del plan de 14 etapas y 51 paquetes: porcentaje por sesiones, paquetes, etapas y gates, checklist por etapa y bitácora de cada bloque cerrado.",
+        "note": "<strong>Fuente editable:</strong> <code>PROGRESO.md</code> (raíz del repo) · Se regenera con <code>python scripts\\build_docs.py</code> · Actualizado al 25-dic-2026.",
+        "pills": pills,
+        "prev": "10_story_bank.html",
+        "next": "index.html",
+        "short": "Progreso de implementación",
+        "anchor": "progreso",
+        "footer_left": "Seguimiento interno · Marketplace B2B Nexsys · 25 de diciembre de 2026",
+    }
+    footer_links = (
+        '<a href="index.html">index.html</a> · '
+        '<a href="06_plan_implementacion_detallado.html">Plan detallado</a> · '
+        '<a href="07_plan_90_dias.html">Plan de 90 días</a>'
+    )
+    output = (
+        template.replace("__DESC__", html.escape(meta["desc"], quote=True))
+        .replace("__TITLE__", html.escape(meta["title"]))
+        .replace("__BRAND_KICKER__", html.escape(meta["kicker"]))
+        .replace("__BRAND_TITLE__", html.escape(meta["title"]))
+        .replace("__NAV_PREV__", meta["prev"])
+        .replace("__NAV_NEXT__", meta["next"])
+        .replace("__KICKER__", html.escape(meta["kicker"]))
+        .replace("__H1__", meta["h1"])
+        .replace("__LEAD__", meta["lead"])
+        .replace("__NOTE__", meta["note"])
+        .replace("__PILLS__", pills)
+        .replace("__SHORT_TITLE__", html.escape(meta["short"]))
+        .replace("__ANCHOR__", meta["anchor"])
+        .replace("__TOC__", body_toc)
+        .replace("__BODY__", dashboard + body_html)
+        .replace("__FOOTER_LEFT__", meta["footer_left"])
+        .replace("__SOURCE__", "PROGRESO.md")
+        .replace("__FOOTER_LINKS__", footer_links)
+        .replace("__CSS__", css)
+        .replace("__JS__", js)
+    )
+    destination = DOCS / "progreso_implementacion.html"
+    destination.write_text(output, encoding="utf-8")
+    print(f"Generado: {destination}")
+    print(f"  {len(output):,} caracteres de HTML")
 
 
 if __name__ == "__main__":

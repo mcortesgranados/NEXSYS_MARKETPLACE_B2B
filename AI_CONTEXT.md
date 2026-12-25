@@ -15,7 +15,7 @@
 
 ## 2. Mapa de documentos
 
-**Avance de la implementación en %:** se sigue en `PROGRESO.md` (raíz del repo), con el tablero por etapa, el checklist de los 51 WF y la bitácora. Actualizarlo al cerrar cada bloque.
+**Avance de la implementación en %:** se sigue en `PROGRESO.md` (raíz del repo), con el tablero por etapa, el checklist de los 51 WF y la bitácora. Su vista HTML es `docs/progreso_implementacion.html` (tarjeta 12 del índice), que `build_docs.py` regenera desde `PROGRESO.md`. Actualizarlo al cerrar cada bloque.
 
 | Archivo | Contenido | Estado |
 |---|---|---|
@@ -110,11 +110,11 @@ Los HTML son autocontenidos (CSS y JS embebidos), funcionan con `file://`, respe
 
 ## 5. Build y convenciones de documentación
 
-- **Regenerar todo:** `python scripts\build_docs.py` (Python gestionado 3.12, paquete `markdown`). Genera `docs/index.html`, `docs/03_analisis_y_arquitectura.html`, `docs/04_diagramas_uml.html`, `docs/05_robustez.html`, `docs/06_plan_implementacion_detallado.html` y los HTML de `07_plan_90_dias`, `08_ai_copilot_y_mcp`, `09_integraciones_y_progress` y `10_story_bank` (lista `EXTRA_DOCS` en el script). Si un `@@UML(...)@@` queda sin resolver, el build falla.
+- **Regenerar todo:** `python scripts\build_docs.py` (Python gestionado 3.12, paquete `markdown`). Genera `docs/index.html`, `docs/03_analisis_y_arquitectura.html`, `docs/04_diagramas_uml.html`, `docs/05_robustez.html`, `docs/06_plan_implementacion_detallado.html` y los HTML de `07_plan_90_dias`, `08_ai_copilot_y_mcp`, `09_integraciones_y_progress` y `10_story_bank` (lista `EXTRA_DOCS` en el script), más `docs/progreso_implementacion.html` desde `PROGRESO.md` (raíz). Si un `@@UML(...)@@` queda sin resolver, el build falla.
 - **Pipeline:** cada `.md` se convierte con extensiones `tables`, `fenced_code`, `sane_lists`, `toc`, `attr_list`; tablas se envuelven en `.table-wrap`; TOC a nivel 3; slugs con prefijo (`plan-`, `modelo-`, `dominio-`, `arq-`, `uml-`, `rob-`).
 - **Plantillas:** `scripts/index_template.html`, `arch_template.html`, `uml_template.html`, `robustez_template.html`, `plan_template.html`, `doc_template.html` (genérica para 07–10); `scripts/docs.css`, `scripts/docs.js`.
 - **UML:** el markdown lleva `@@UML(clave)@@`; `scripts/uml_kit.py` (motor SVG: cajas, relaciones, estados, secuencias) y `scripts/uml_diagrams.py` (definición de los 28 diagramas + auditoría de geometría). No usar Mermaid ni librerías externas.
-- **Numeración:** los HTML aparte llevan numeración de tarjeta en el index (04–11) distinta del nombre de archivo (`03_`–`10_`); el pie del index ya lo advierte. Solo queda pendiente `11_prueba_tecnica/` (carpeta, sin tarjeta aún). Todo documento nuevo añade tarjeta en `index_template.html` y entrada en `EXTRA_DOCS` de `build_docs.py`.
+- **Numeración:** los HTML aparte llevan numeración de tarjeta en el index (04–12) distinta del nombre de archivo (`03_`–`10_` y `progreso_implementacion.html`); el pie del index ya lo advierte. Solo queda pendiente `11_prueba_tecnica/` (carpeta, sin tarjeta aún). Todo documento nuevo añade tarjeta en `index_template.html` y entrada en `EXTRA_DOCS` de `build_docs.py`.
 - **Idioma:** todo el contenido y las respuestas, en español. Sin emojis en documentos/diagramas.
 
 ## 6. Estilos de la interfaz (trabajados el 24-dic)
