@@ -55,7 +55,7 @@
 | 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 0 | 0 % | G3 | Pendiente |
 | 6 | E6 | Inventario y disponibilidad | WF-19…21 | 8 | 0 | 0 % | G3 | Pendiente |
 | 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 3 | 27,3 % | G4 | En curso (WF-29) |
-| 8 | E8 | Orden, crédito y consistencia | WF-25…28, WF-30 | 17 | 7 | 41,2 % | G4 | En curso (WF-26, WF-29; WF-30 en curso) |
+| 8 | E8 | Orden, crédito y consistencia | WF-25…28, WF-30 | 17 | 4 | 23,5 % | G4 | En curso (WF-26 cerrado; WF-30 en curso) |
 | 9 | E9 | Facturación | WF-31…33 | 9 | 0 | 0 % | G5 | Pendiente |
 | 10 | E10 | Suscripciones y renovaciones | WF-34…37 | 15 | 0 | 0 % | G5 | Pendiente |
 | 11 | E11 | Logística y fulfillment | WF-38…39 | 5 | 0 | 0 % | G6 | Pendiente |
@@ -65,7 +65,7 @@
 | — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 0 | 0 % | G9 | Pendiente |
 | | | **Total** | **59** | **192** | **17** | **8,9 %** | **1 de 10** | |
 
-Nota: WF-26 y WF-29 son de E8 pero se cerraron en el Corte A antes de completar la etapa; por eso E8 muestra 7 S cerradas (4 + 3) y no está cerrada.
+Nota: WF-29 (3 S) es de E7 y WF-26 (4 S) es de E8; ambos se cerraron en el Corte A antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 4 S cerradas, y ninguna de las dos etapas está cerrada. La suma de S cerradas de la tabla es 10 + 3 + 4 = 17, que coincide con el tablero de §2 (17 de 192).
 
 ---
 
