@@ -7,6 +7,7 @@ import com.nexsys.marketplace.identity.domain.Role;
 import com.nexsys.marketplace.identity.domain.RoleRepository;
 import com.nexsys.marketplace.identity.domain.UserAccount;
 import com.nexsys.marketplace.identity.domain.UserAccountRepository;
+import com.nexsys.marketplace.shared.audit.Audited;
 import com.nexsys.marketplace.shared.domain.DomainException;
 import com.nexsys.marketplace.shared.domain.ErrorCode;
 import com.nexsys.marketplace.shared.outbox.app.OutboxWriter;
@@ -49,6 +50,7 @@ public class IdentityService {
     }
 
     @Transactional
+    @Audited(action = "UserInvited", resourceType = "UserAccount")
     public UserResponse invite(InviteUserRequest request, UUID actorId) {
         UUID tenantId = TenantContextHolder.require();
         String email = request.email() == null ? null : request.email().trim().toLowerCase();
@@ -70,6 +72,7 @@ public class IdentityService {
     }
 
     @Transactional
+    @Audited(action = "RoleAssigned", resourceType = "UserAccount")
     public UserResponse assignRole(UUID userId, AssignRoleRequest request, UUID actorId) {
         UUID tenantId = TenantContextHolder.require();
         UserAccount user = load(tenantId, userId);
@@ -86,6 +89,7 @@ public class IdentityService {
     }
 
     @Transactional
+    @Audited(action = "AccessRevoked", resourceType = "UserAccount")
     public UserResponse revokeAccess(UUID userId, RevokeAccessRequest request, UUID actorId) {
         UUID tenantId = TenantContextHolder.require();
         UserAccount user = load(tenantId, userId);

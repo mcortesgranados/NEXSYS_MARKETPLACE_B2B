@@ -86,6 +86,11 @@ public class AuditEvent {
         this.ip = builder.ip;
         this.correlationId = builder.correlationId;
         this.occurredAt = Objects.requireNonNull(builder.occurredAt, "occurredAt");
+        this.sequence = builder.sequence;
+        this.hash = builder.hash;
+        this.previousHash = builder.previousHash;
+        this.beforeHash = builder.beforeHash;
+        this.afterHash = builder.afterHash;
     }
 
     public static Builder builder(UUID id, String action, String resourceType, Instant occurredAt) {
@@ -168,6 +173,11 @@ public class AuditEvent {
         private String afterJson;
         private String ip;
         private String correlationId;
+        private Long sequence;
+        private String hash;
+        private String previousHash;
+        private String beforeHash;
+        private String afterHash;
 
         private Builder(UUID id, String action, String resourceType, Instant occurredAt) {
             this.id = id;
@@ -208,6 +218,32 @@ public class AuditEvent {
 
         public Builder correlationId(String correlationId) {
             this.correlationId = correlationId;
+            return this;
+        }
+
+        /** Posicion del evento en la cadena del tenant (1, 2, 3...). */
+        public Builder sequence(long sequence) {
+            this.sequence = sequence;
+            return this;
+        }
+
+        public Builder hash(String hash) {
+            this.hash = hash;
+            return this;
+        }
+
+        public Builder previousHash(String previousHash) {
+            this.previousHash = previousHash;
+            return this;
+        }
+
+        public Builder beforeHash(String beforeHash) {
+            this.beforeHash = beforeHash;
+            return this;
+        }
+
+        public Builder afterHash(String afterHash) {
+            this.afterHash = afterHash;
             return this;
         }
 

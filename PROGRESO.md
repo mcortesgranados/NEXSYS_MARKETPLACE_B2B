@@ -3,9 +3,9 @@
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
 - **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-25 (cierre de **WF-13**: autorización por política y por atributo; `V8_1__access_policy.sql`, `PermissionCatalog`, `@RequiresPolicy` + `AuthorizationAspect`, `403 NOT_AUTHORIZED`, límite de tasa `429` con `Retry-After` y 58 pruebas nuevas; E4 en curso con 6 de 8 S).
-- **Línea base de código:** commit `19df7da`; último `mvn -B -o verify` con PostgreSQL real: **200 pruebas, 0 fallos, 0 errores, 0 omitidas**.
-- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 en curso: falta **WF-14** (auditoría con cadena de hash), que cierra la etapa y G2 → 29 S (15,1 %) y 10 paquetes (16,9 %); después **FE-01** (base del portal) y **E2** (WF-05…08).
+- **Última actualización:** 2026-12-25 (cierre de **WF-14**: auditoría íntegra con cadena de hash; `V8_2__audit_chain.sql`, `AuditChainService`, `AuditChainVerifier`, `@Audited` + `AuditAspect`, `POST /api/v1/audit/verify`, `GET /api/v1/audit-events` y job diario `audit-chain-verify`; **E4 y G2 cerrados**).
+- **Línea base de código:** commit `19df7da`; último `mvn -B -o verify` con PostgreSQL real: **213 pruebas, 0 fallos, 0 errores, 0 omitidas**.
+- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 y G2 cerrados (8 de 8 S); el siguiente bloque es **FE-01** (base del portal Next.js, tras E4) y después **E2** (WF-05…08, red comercial).
 
 ---
 
@@ -31,16 +31,16 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 27 de 192 | **14,1 %** |
-| Paquetes cerrados | 9 de 59 | **15,3 %** |
-| Etapas cerradas | 1 de 14 (E1) | **7,1 %** |
-| Gates verdes | 1 de 10 (G0) | **10,0 %** |
+| Sesiones cerradas | 29 de 192 | **15,1 %** |
+| Paquetes cerrados | 10 de 59 | **16,9 %** |
+| Etapas cerradas | 2 de 14 (E1, E4) | **14,3 %** |
+| Gates verdes | 2 de 10 (G0, G2) | **20,0 %** |
 | Track FE (portal) | 0 de 8 paquetes · 0 de 32 S · G9 pendiente | **0 %** |
-| Pruebas | 200 verdes, 0 fallos, 0 omitidas | — |
-| En curso | E4: WF-12 y WF-13 cerrados (6 de 8 S); falta WF-14 (2 S) | — |
+| Pruebas | 213 verdes, 0 fallos, 0 omitidas | — |
+| En curso | ninguno: E4 cerrada; siguiente FE-01 | — |
 | Rebanada R2 | 11 de 11 S (WF-26 + WF-29 + WF-30 cerrados) | **100 %** |
 
-**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más WF-12 (3 S) y WF-13 (3 S) = **27 de 192 sesiones (14,1 %)** y **9 de 59 paquetes (15,3 %)**. Siguiente hito: WF-14 cierra E4 y G2 → 29 S (15,1 %) y 10 paquetes (16,9 %).
+**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (WF-12, WF-13 y WF-14: 8 S) = **29 de 192 sesiones (15,1 %)** y **10 de 59 paquetes (16,9 %)**, con **E4 y G2 cerrados**. Siguiente hito: FE-01 → 33 S (17,2 %) y 11 paquetes (18,6 %).
 
 ---
 
@@ -49,7 +49,7 @@
 | # | Etapa | Nombre | Paquetes | S | S cerradas | % etapa | Gate | Estado |
 |---|---|---|---|---|---|---|---|---|
 | 1 | E1 | Plataforma y contrato técnico | WF-01…04 | 10 | 10 | 100 % | G0 | **Cerrada** |
-| 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 6 | 75,0 % | G2 | En curso (WF-12 y WF-13 cerrados) |
+| 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 8 | 100 % | G2 | **Cerrada** |
 | 3 | E2 | Red comercial | WF-05…08 | 12 | 0 | 0 % | G1 | Pendiente |
 | 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 0 | 0 % | G1 | Pendiente |
 | 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 0 | 0 % | G3 | Pendiente |
@@ -63,9 +63,9 @@
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
 | 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
 | — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 0 | 0 % | G9 | Pendiente |
-| | | **Total** | **59** | **192** | **27** | **14,1 %** | **1 de 10** | |
+| | | **Total** | **59** | **192** | **29** | **15,1 %** | **2 de 10** | |
 
-Nota: E4 muestra 6 S cerradas de 8 (WF-12 3 S + WF-13 3 S) y sigue en curso (falta WF-14, 2 S); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 6 + 3 + 8 = 27, que coincide con el tablero de §2 (27 de 192).
+Nota: E4 muestra 8 S cerradas de 8 (WF-12 3 S + WF-13 3 S + WF-14 2 S); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 8 + 3 + 8 = 29, que coincide con el tablero de §2 (29 de 192).
 
 ---
 
@@ -84,7 +84,7 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 - [x] WF-12 · Identidad, roles y credenciales (`V8`, parte 1) — resource server OAuth2/JWT, `/me`, RBAC `ADMIN`/`PLATFORM_ADMIN`, revocación por `token_version`, credenciales de API con BCrypt y rotación; 27 pruebas nuevas
 - [x] WF-13 · Autorización por política y por atributo (`V8_1`, parte 2) — `access_policy` con RLS, `PermissionCatalog` (matriz rol × acción), `PolicyEvaluator` (DENY gana; por defecto denegar), `@RequiresPolicy` + `AuthorizationAspect`, `403 NOT_AUTHORIZED` frente a `403 FORBIDDEN`, auditoría del intento, `429` con `Retry-After` y aislamiento por endpoint; 58 pruebas nuevas
-- [ ] WF-14 · Auditoría íntegra con cadena de hash (`V8`, parte 3)
+- [x] WF-14 · Auditoría íntegra con cadena de hash (`V8_2`, parte 3) — `AuditChainService` (secuencia con `FOR UPDATE` en `audit_chain_head`, `hash = SHA-256(prev ‖ … ‖ correlation_id)`), `@Audited` + `AuditAspect`, `AuditChainVerifier` (`SEQUENCE_GAP`/`LINK_MISMATCH`/`HASH_MISMATCH`/`HEAD_MISMATCH`), `POST /api/v1/audit/verify`, `GET /api/v1/audit-events` paginado con filtros, job diario `audit-chain-verify` y triggers `append-only`/`monotonic`; 13 pruebas nuevas
 
 ### E2 — Red comercial · 12 S · gate G1
 
@@ -185,6 +185,7 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
+| 2026-12-25 | WF-14 (E4): auditoría íntegra con cadena de hash — **cierra E4 y G2** | +2 | +1 | `V8_2__audit_chain.sql` (trigger `audit_chain_head_monotonic` que rechaza rebobinar, cambiar de tenant o borrar la cabeza; índice `(tenant_id, resource_type, resource_id, sequence DESC)`; función `tenants_with_audit_events()` `SECURITY DEFINER` para el job); `AuditHash` (`v1\|prev\|tenant\|occurred_at\|actor\|action\|resource_type\|resource_id\|before_hash\|after_hash\|correlation_id`, `occurred_at` truncado a microsegundos), `AuditChainHead`, `AuditChainService` (append en `REQUIRES_NEW` con `SELECT … FOR UPDATE` sobre la cabeza y reintento único si dos transacciones crean la cabeza a la vez), `AuditChainVerifier`, `AuditQueryService`; `@Audited` + `AuditAspect` (`@Order(300)`, `@AfterReturning`) en `IdentityService` (invite/assignRole/revokeAccess), `ApiCredentialService` (issue/rotate/revoke) y `OrderService` (confirm/cancel), con `AuditPayload` en `UserResponse`/`OrderResponse`; `POST /api/v1/audit/verify` y `GET /api/v1/audit-events` (ADMIN + `audit:verify`/`audit:read`, page ≤ 200); job diario `audit-chain-verify` (03:45); pruebas: `AuditHashTest` 4, `AuditApiTest` 5 (H2), `AuditChainPostgresTest` 4 (20 append concurrentes sin huecos, triggers, UPDATE con trigger desactivado → `HASH_MISMATCH`, función de tenants); `mvn -B -o verify` con PostgreSQL real (55432): **213 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 18 operaciones | 15,1 % | 16,9 % |
 | 2026-12-25 | WF-13 (E4): autorización por política y por atributo | +3 | +1 | `V8_1__access_policy.sql` (`access_policy` + RLS `ENABLE + FORCE`; `audit_event.correlation_id` a `varchar(64)`); `PermissionCatalog` (22 permisos, matriz de 7 roles), `PolicyCondition`/`PolicyContext`/`PolicyEvaluator` (DENY gana; por defecto denegar), `AuthorizationService` (roles efectivos de `user_role`, no del claim; auditoría `AuthorizationDenied`/`CrossTenantAccess` en `REQUIRES_NEW`), `AccessPolicyService` (`POST/GET /api/v1/access-policies`), `@RequiresPolicy` + `AuthorizationAspect` (`@Order(200)` tras `@PreAuthorize`), `RateLimitFilter` (`@Order(-50)`) con `429 TOO_MANY_REQUESTS` y `Retry-After`; `AuthorizationApiTest` 7, `RateLimitApiTest` 1, `AuthorizationPostgresTest` 2, `TenantEndpointIsolationTest` 8 (parametrizada por endpoint), unitarias 40; `mvn -B -o verify` con PostgreSQL real (55432): **200 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 16 operaciones; commit `5c3fc4f` | 14,1 % | 15,3 % |
 | 2026-12-25 | WF-12 (E4): identidad, roles y credenciales de API | +3 | +1 | `V8__identity_access.sql` (`user_account`, `role`, `permission`, `role_permission`, `user_role`, `api_credential` + RLS en las seis); resource server OAuth2/JWT (`oidc`/`local`, claims `sub`/`tid`/`tv`/`roles`/`scope`), `TenantContextFilter` con verificación de `token_version`, `401 UNAUTHENTICATED` y `403 FORBIDDEN` en RFC 9457; `GET /api/v1/me`, usuarios (`invite`, `assignRole`, `revokeAccess`) y credenciales de API (emisión, rotación con gracia de 24 h, revocación) con BCrypt; eventos `UserInvited`/`RoleAssigned`/`AccessRevoked`; `IdentityApiTest` 10, `IdentityPostgresTest` 4, unitarias 13; pruebas HTTP previas migradas a JWT real; `mvn -B -o verify` con PostgreSQL real (55432): **142 pruebas, 0 fallos, 0 errores, 0 omitidas**; commit `728fa36` | 12,5 % | 13,6 % |
 | 2026-12-25 | WF-30 (R2): outbox, relay, sweeper, replay e inbox | +4 | +1 | `V14_2__outbox_envelope.sql`; sobre con `aggregateVersion`/`correlationId`/`causationId`; `claim_outbox_events` ordenada por agregado; `OutboxRelayPostgresTest` (6 pruebas de integración: rollback sin evento, huérfano `PUBLISHING` + sweeper + doble entrega con un solo efecto, dos relays concurrentes en orden, 10 fallos → `FAILED` + bloqueo + replay con el mismo `eventId`, `eventVersion` futura → DLQ, sobre completo con `tenant_id`); `mvn -B -o verify` con PostgreSQL real (55432): **112 pruebas, 0 fallos, 0 errores, 0 omitidas**; commit `09648b8` | 10,9 % | 11,9 % |
@@ -199,11 +200,11 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | WF-14 (E4): auditoría con cadena de hash | WF-14 | 2 | 29 S (15,1 %), 10 paquetes (16,9 %), etapa E4 y gate G2 cerrados |
-| 2 | FE-01 (base del portal, tras E4) | FE-01 | 4 | 33 S (17,2 %), 11 paquetes (18,6 %) |
-| 3 | E2 | WF-05…08 | 12 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
-| 4 | E3 | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
-| 5 | E5 + FE-02 | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
+| 1 | FE-01 (base del portal, tras E4) | FE-01 | 4 | 33 S (17,2 %), 11 paquetes (18,6 %) |
+| 2 | E2 | WF-05…08 | 12 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
+| 3 | E3 | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
+| 4 | E5 + FE-02 | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
+| 5 | E6 | WF-19…21 | 8 | 81 S (42,2 %), 26 paquetes (44,1 %) |
 
 ---
 

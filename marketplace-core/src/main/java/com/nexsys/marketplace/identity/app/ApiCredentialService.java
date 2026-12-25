@@ -3,6 +3,7 @@ package com.nexsys.marketplace.identity.app;
 import com.nexsys.marketplace.identity.domain.ApiCredential;
 import com.nexsys.marketplace.identity.domain.ApiCredentialRepository;
 import com.nexsys.marketplace.identity.domain.SecretHasher;
+import com.nexsys.marketplace.shared.audit.Audited;
 import com.nexsys.marketplace.shared.domain.DomainException;
 import com.nexsys.marketplace.shared.domain.ErrorCode;
 import com.nexsys.marketplace.shared.tenant.TenantContextHolder;
@@ -39,6 +40,7 @@ public class ApiCredentialService {
     }
 
     @Transactional
+    @Audited(action = "ApiCredentialIssued", resourceType = "ApiCredential")
     public IssuedApiCredentialResponse issue(IssueApiCredentialRequest request, UUID actorId) {
         UUID tenantId = TenantContextHolder.require();
         String secret = generateSecret();
@@ -53,6 +55,7 @@ public class ApiCredentialService {
     }
 
     @Transactional
+    @Audited(action = "ApiCredentialRotated", resourceType = "ApiCredential")
     public IssuedApiCredentialResponse rotate(UUID id, UUID actorId) {
         ApiCredential credential = load(TenantContextHolder.require(), id);
         String secret = generateSecret();
@@ -65,6 +68,7 @@ public class ApiCredentialService {
     }
 
     @Transactional
+    @Audited(action = "ApiCredentialRevoked", resourceType = "ApiCredential")
     public void revoke(UUID id, UUID actorId) {
         ApiCredential credential = load(TenantContextHolder.require(), id);
         credential.revoke(Instant.now(), actorId);

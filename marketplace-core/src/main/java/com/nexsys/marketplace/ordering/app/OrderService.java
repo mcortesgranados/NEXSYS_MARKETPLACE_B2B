@@ -96,6 +96,7 @@ public class OrderService {
     }
 
     /** Confirma la orden: valida credito y reserva por linea, y la deja en {@code CONFIRMED}. */
+    @com.nexsys.marketplace.shared.audit.Audited(action = "OrderConfirmed", resourceType = "SalesOrder")
     public OrderResponse confirm(UUID id, ConfirmOrderRequest request, UUID actorId) {
         return retryExecutor.execute(() -> transactions.execute(status -> {
             SalesOrder order = load(id);
@@ -126,6 +127,7 @@ public class OrderService {
     }
 
     /** Cancela la orden, libera sus reservas y devuelve el cupo consumido. */
+    @com.nexsys.marketplace.shared.audit.Audited(action = "OrderCancelled", resourceType = "SalesOrder")
     public OrderResponse cancel(UUID id, CancelOrderRequest request, UUID actorId) {
         return retryExecutor.execute(() -> transactions.execute(status -> {
             SalesOrder order = load(id);

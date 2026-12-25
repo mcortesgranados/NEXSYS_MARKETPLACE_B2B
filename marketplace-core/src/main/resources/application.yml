@@ -36,6 +36,9 @@ nexsys:
     local:
       secret: ${NEXSYS_SECURITY_LOCAL_SECRET:}
       ttl: ${NEXSYS_SECURITY_LOCAL_TTL:PT15M}
+  audit:
+    # WF-14: verificacion diaria de la cadena de auditoria de cada tenant (job audit-chain-verify).
+    verify-cron: ${NEXSYS_AUDIT_VERIFY_CRON:0 45 3 * * *}
   rate-limit:
     # WF-13: cubo de fichas en memoria por tenant + sujeto + metodo + ruta (429 con Retry-After).
     enabled: ${NEXSYS_RATE_LIMIT_ENABLED:true}
