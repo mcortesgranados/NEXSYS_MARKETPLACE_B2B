@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Plan de implementación detallado del Marketplace B2B de Nexsys de Colombia: 4 macro-fases, 14 etapas, 51 paquetes de trabajo, 9 gates y 160 sesiones, con entregables, pruebas y trazabilidad a las 16 propiedades de robustez.">
+  <meta name="description" content="Plan de implementación detallado del Marketplace B2B de Nexsys de Colombia: 4 macro-fases, 14 etapas, 51 paquetes de backend más 8 de frontend (portal del reseller), 10 gates y 192 sesiones, con entregables, pruebas y trazabilidad a las 17 propiedades de robustez.">
   <meta name="color-scheme" content="light dark">
   <title>Nexsys · Plan de implementación detallado</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
@@ -1792,7 +1792,7 @@ html[data-theme="dark"] .doc blockquote {
 
   <main id="top">
     <section class="cover" aria-labelledby="cover-title">
-      <span class="eyebrow">Documento aparte · 14 etapas · 51 paquetes · 9 gates</span>
+      <span class="eyebrow">Documento aparte · 14 etapas · 51 WF + 8 FE · 10 gates</span>
       <h1 id="cover-title">Plan de implementación <span class="cover-accent">detallado</span></h1>
       <p class="cover-lead">
         Las 4 macro-fases ordenan el alcance; este documento las vuelve ejecutables. Cada paquete declara
@@ -1806,8 +1806,8 @@ html[data-theme="dark"] .doc blockquote {
       </p>
       <div class="cover-meta">
         <span class="pill accent">4 macro-fases → 14 etapas</span>
-        <span class="pill">51 paquetes de trabajo</span>
-        <span class="pill">160 sesiones · 320 h</span>
+        <span class="pill">51 WF + 8 FE (portal)</span>
+        <span class="pill">192 sesiones · 384 h</span>
         <span class="pill">24 módulos · 17 propiedades</span>
       </div>
     </section>
@@ -1817,7 +1817,7 @@ html[data-theme="dark"] .doc blockquote {
         <p class="sidebar-title">Contenido</p>
         <div class="toc-group">
           <a class="toc-doc" href="#top">Plan detallado</a>
-          <div class="toc"><ul class="toc-list"><li><a href="#impl-4-macro-fases-14-etapas-51-paquetes-de-trabajo-y-160-sesiones">4 macro-fases, 14 etapas, 51 paquetes de trabajo y 160 sesiones</a></li><li><a href="#impl-1-leyenda-y-por-que-este-plan-y-no-las-4-fases-solas">1. Leyenda y por qué este plan y no las 4 fases solas</a><ul class="toc-sub"><li><a href="#impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</a></li><li><a href="#impl-12-por-que-se-rompe-en-14-etapas-y-no-en-4">1.2 Por qué se rompe en 14 etapas y no en 4</a></li></ul></li><li><a href="#impl-2-punto-de-partida-verificado-al-inicio-24-de-diciembre-de-2026-antes-de-e1">2. Punto de partida verificado al inicio (24 de diciembre de 2026, antes de E1)</a></li><li><a href="#impl-3-reglas-de-ejecucion">3. Reglas de ejecución</a><ul class="toc-sub"><li><a href="#impl-31-definicion-de-listo-dor-para-tomar-un-paquete">3.1 Definición de listo (DoR) para tomar un paquete</a></li><li><a href="#impl-32-definicion-de-terminado-dod-aplica-a-todo-paquete">3.2 Definición de terminado (DoD) — aplica a todo paquete</a></li><li><a href="#impl-33-reglas-de-migracion-p-12">3.3 Reglas de migración (P-12)</a></li><li><a href="#impl-34-regla-de-robustez-por-paquete">3.4 Regla de robustez por paquete</a></li><li><a href="#impl-35-niveles-de-prueba-y-cuando-corre-cada-uno">3.5 Niveles de prueba y cuándo corre cada uno</a></li><li><a href="#impl-36-convenciones-de-codigo">3.6 Convenciones de código</a></li><li><a href="#impl-37-alcance-negativo-lo-que-este-plan-no-hace">3.7 Alcance negativo: lo que este plan NO hace</a></li><li><a href="#impl-38-estimacion-por-etapa">3.8 Estimación por etapa</a></li></ul></li><li><a href="#impl-4-mapa-de-etapas-gates-y-dependencias">4. Mapa de etapas, gates y dependencias</a></li><li><a href="#impl-5-macro-fase-1-fundaciones-comerciales">5. Macro-fase 1 — Fundaciones comerciales</a><ul class="toc-sub"><li><a href="#impl-51-etapa-e1-plataforma-y-contrato-tecnico">5.1 Etapa E1 — Plataforma y contrato técnico</a></li><li><a href="#impl-52-etapa-e2-red-comercial">5.2 Etapa E2 — Red comercial</a></li><li><a href="#impl-53-etapa-e3-catalogo-y-publicacion">5.3 Etapa E3 — Catálogo y publicación</a></li><li><a href="#impl-54-etapa-e4-identidad-autorizacion-y-auditoria">5.4 Etapa E4 — Identidad, autorización y auditoría</a></li></ul></li><li><a href="#impl-6-macro-fase-2-motor-transaccional">6. Macro-fase 2 — Motor transaccional</a><ul class="toc-sub"><li><a href="#impl-61-etapa-e5-pricing-engine-y-descuentos">6.1 Etapa E5 — Pricing Engine y descuentos</a></li><li><a href="#impl-62-etapa-e6-inventario-y-disponibilidad">6.2 Etapa E6 — Inventario y disponibilidad</a></li><li><a href="#impl-63-etapa-e7-carrito-cotizacion-versionada-e-idempotencia-http">6.3 Etapa E7 — Carrito, cotización versionada e idempotencia HTTP</a></li><li><a href="#impl-64-etapa-e8-orden-credito-y-consistencia-transaccional">6.4 Etapa E8 — Orden, crédito y consistencia transaccional</a></li></ul></li><li><a href="#impl-7-macro-fase-3-ingresos-recurrentes-y-cumplimiento">7. Macro-fase 3 — Ingresos recurrentes y cumplimiento</a><ul class="toc-sub"><li><a href="#impl-71-etapa-e9-facturacion">7.1 Etapa E9 — Facturación</a></li><li><a href="#impl-72-etapa-e10-suscripciones-y-renovaciones">7.2 Etapa E10 — Suscripciones y renovaciones</a></li><li><a href="#impl-73-etapa-e11-logistica-y-fulfillment">7.3 Etapa E11 — Logística y fulfillment</a></li><li><a href="#impl-74-etapa-e12-integraciones-erp-crm-y-fabricantes">7.4 Etapa E12 — Integraciones ERP, CRM y fabricantes</a></li></ul></li><li><a href="#impl-8-macro-fase-4-inteligencia-y-operacion">8. Macro-fase 4 — Inteligencia y operación</a><ul class="toc-sub"><li><a href="#impl-81-etapa-e13-copiloto-de-ventas-con-ia">8.1 Etapa E13 — Copiloto de ventas con IA</a></li><li><a href="#impl-82-etapa-e14-operacion-cicd-y-continuidad">8.2 Etapa E14 — Operación, CI/CD y continuidad</a></li></ul></li><li><a href="#impl-9-corte-de-preparacion-2427-de-diciembre">9. Corte de preparación: 24–27 de diciembre</a><ul class="toc-sub"><li><a href="#impl-91-rebanadas-de-demo">9.1 Rebanadas de demo</a></li><li><a href="#impl-92-calendario-realista-corte-b-21-sesiones">9.2 Calendario realista (Corte B, 21 sesiones)</a></li></ul></li><li><a href="#impl-10-horizonte-de-90-dias-despues-de-la-entrevista">10. Horizonte de 90 días (después de la entrevista)</a></li><li><a href="#impl-11-trazabilidad">11. Trazabilidad</a><ul class="toc-sub"><li><a href="#impl-111-los-24-modulos-etapa-y-paquete">11.1 Los 24 módulos → etapa y paquete</a></li><li><a href="#impl-112-las-17-propiedades-paquete-que-las-implanta-y-prueba-que-las-demuestra">11.2 Las 17 propiedades → paquete que las implanta y prueba que las demuestra</a></li><li><a href="#impl-113-catalogo-canonico-de-errores">11.3 Catálogo canónico de errores</a></li></ul></li><li><a href="#impl-12-riesgos-del-plan-y-decisiones-abiertas">12. Riesgos del plan y decisiones abiertas</a></li><li><a href="#impl-13-como-defender-este-plan-en-dos-minutos">13. Cómo defender este plan en dos minutos</a></li></ul></div>
+          <div class="toc"><ul class="toc-list"><li><a href="#impl-4-macro-fases-14-etapas-51-paquetes-de-backend-8-de-frontend-portal-y-192-sesiones">4 macro-fases, 14 etapas, 51 paquetes de backend + 8 de frontend (portal) y 192 sesiones</a></li><li><a href="#impl-1-leyenda-y-por-que-este-plan-y-no-las-4-fases-solas">1. Leyenda y por qué este plan y no las 4 fases solas</a><ul class="toc-sub"><li><a href="#impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</a></li><li><a href="#impl-12-por-que-se-rompe-en-14-etapas-y-no-en-4">1.2 Por qué se rompe en 14 etapas y no en 4</a></li></ul></li><li><a href="#impl-2-punto-de-partida-verificado-al-inicio-24-de-diciembre-de-2026-antes-de-e1">2. Punto de partida verificado al inicio (24 de diciembre de 2026, antes de E1)</a></li><li><a href="#impl-3-reglas-de-ejecucion">3. Reglas de ejecución</a><ul class="toc-sub"><li><a href="#impl-31-definicion-de-listo-dor-para-tomar-un-paquete">3.1 Definición de listo (DoR) para tomar un paquete</a></li><li><a href="#impl-32-definicion-de-terminado-dod-aplica-a-todo-paquete">3.2 Definición de terminado (DoD) — aplica a todo paquete</a></li><li><a href="#impl-33-reglas-de-migracion-p-12">3.3 Reglas de migración (P-12)</a></li><li><a href="#impl-34-regla-de-robustez-por-paquete">3.4 Regla de robustez por paquete</a></li><li><a href="#impl-35-niveles-de-prueba-y-cuando-corre-cada-uno">3.5 Niveles de prueba y cuándo corre cada uno</a></li><li><a href="#impl-36-convenciones-de-codigo">3.6 Convenciones de código</a></li><li><a href="#impl-37-alcance-negativo-lo-que-este-plan-no-hace">3.7 Alcance negativo: lo que este plan NO hace</a></li><li><a href="#impl-38-estimacion-por-etapa-backend">3.8 Estimación por etapa (backend)</a></li></ul></li><li><a href="#impl-4-mapa-de-etapas-gates-y-dependencias">4. Mapa de etapas, gates y dependencias</a><ul class="toc-sub"><li><a href="#impl-41-track-de-frontend-portal-del-reseller">4.1 Track de frontend — Portal del reseller</a></li></ul></li><li><a href="#impl-5-macro-fase-1-fundaciones-comerciales">5. Macro-fase 1 — Fundaciones comerciales</a><ul class="toc-sub"><li><a href="#impl-51-etapa-e1-plataforma-y-contrato-tecnico">5.1 Etapa E1 — Plataforma y contrato técnico</a></li><li><a href="#impl-52-etapa-e2-red-comercial">5.2 Etapa E2 — Red comercial</a></li><li><a href="#impl-53-etapa-e3-catalogo-y-publicacion">5.3 Etapa E3 — Catálogo y publicación</a></li><li><a href="#impl-54-etapa-e4-identidad-autorizacion-y-auditoria">5.4 Etapa E4 — Identidad, autorización y auditoría</a></li></ul></li><li><a href="#impl-6-macro-fase-2-motor-transaccional">6. Macro-fase 2 — Motor transaccional</a><ul class="toc-sub"><li><a href="#impl-61-etapa-e5-pricing-engine-y-descuentos">6.1 Etapa E5 — Pricing Engine y descuentos</a></li><li><a href="#impl-62-etapa-e6-inventario-y-disponibilidad">6.2 Etapa E6 — Inventario y disponibilidad</a></li><li><a href="#impl-63-etapa-e7-carrito-cotizacion-versionada-e-idempotencia-http">6.3 Etapa E7 — Carrito, cotización versionada e idempotencia HTTP</a></li><li><a href="#impl-64-etapa-e8-orden-credito-y-consistencia-transaccional">6.4 Etapa E8 — Orden, crédito y consistencia transaccional</a></li></ul></li><li><a href="#impl-7-macro-fase-3-ingresos-recurrentes-y-cumplimiento">7. Macro-fase 3 — Ingresos recurrentes y cumplimiento</a><ul class="toc-sub"><li><a href="#impl-71-etapa-e9-facturacion">7.1 Etapa E9 — Facturación</a></li><li><a href="#impl-72-etapa-e10-suscripciones-y-renovaciones">7.2 Etapa E10 — Suscripciones y renovaciones</a></li><li><a href="#impl-73-etapa-e11-logistica-y-fulfillment">7.3 Etapa E11 — Logística y fulfillment</a></li><li><a href="#impl-74-etapa-e12-integraciones-erp-crm-y-fabricantes">7.4 Etapa E12 — Integraciones ERP, CRM y fabricantes</a></li></ul></li><li><a href="#impl-8-macro-fase-4-inteligencia-y-operacion">8. Macro-fase 4 — Inteligencia y operación</a><ul class="toc-sub"><li><a href="#impl-81-etapa-e13-copiloto-de-ventas-con-ia">8.1 Etapa E13 — Copiloto de ventas con IA</a></li><li><a href="#impl-82-etapa-e14-operacion-cicd-y-continuidad">8.2 Etapa E14 — Operación, CI/CD y continuidad</a></li></ul></li><li><a href="#impl-9-corte-de-preparacion-2427-de-diciembre">9. Corte de preparación: 24–27 de diciembre</a><ul class="toc-sub"><li><a href="#impl-91-rebanadas-de-demo">9.1 Rebanadas de demo</a></li><li><a href="#impl-92-calendario-realista-corte-b-21-sesiones">9.2 Calendario realista (Corte B, 21 sesiones)</a></li></ul></li><li><a href="#impl-10-horizonte-90-dias-16-semanas-o-recorte-despues-de-la-entrevista">10. Horizonte: 90 días, 16 semanas o recorte (después de la entrevista)</a></li><li><a href="#impl-11-trazabilidad">11. Trazabilidad</a><ul class="toc-sub"><li><a href="#impl-111-los-24-modulos-etapa-y-paquete">11.1 Los 24 módulos → etapa y paquete</a></li><li><a href="#impl-112-las-17-propiedades-paquete-que-las-implanta-y-prueba-que-las-demuestra">11.2 Las 17 propiedades → paquete que las implanta y prueba que las demuestra</a></li><li><a href="#impl-113-catalogo-canonico-de-errores">11.3 Catálogo canónico de errores</a></li></ul></li><li><a href="#impl-12-riesgos-del-plan-y-decisiones-abiertas">12. Riesgos del plan y decisiones abiertas</a></li><li><a href="#impl-13-como-defender-este-plan-en-dos-minutos">13. Cómo defender este plan en dos minutos</a></li></ul></div>
         </div>
       </aside>
 
@@ -1827,16 +1827,16 @@ html[data-theme="dark"] .doc blockquote {
           <nav class="toc" aria-label="Contenido móvil">
             <div class="toc-group">
               <a class="toc-doc" href="#top">Plan detallado</a>
-              <ul class="toc-list"><li><a href="#impl-4-macro-fases-14-etapas-51-paquetes-de-trabajo-y-160-sesiones">4 macro-fases, 14 etapas, 51 paquetes de trabajo y 160 sesiones</a></li><li><a href="#impl-1-leyenda-y-por-que-este-plan-y-no-las-4-fases-solas">1. Leyenda y por qué este plan y no las 4 fases solas</a><ul class="toc-sub"><li><a href="#impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</a></li><li><a href="#impl-12-por-que-se-rompe-en-14-etapas-y-no-en-4">1.2 Por qué se rompe en 14 etapas y no en 4</a></li></ul></li><li><a href="#impl-2-punto-de-partida-verificado-al-inicio-24-de-diciembre-de-2026-antes-de-e1">2. Punto de partida verificado al inicio (24 de diciembre de 2026, antes de E1)</a></li><li><a href="#impl-3-reglas-de-ejecucion">3. Reglas de ejecución</a><ul class="toc-sub"><li><a href="#impl-31-definicion-de-listo-dor-para-tomar-un-paquete">3.1 Definición de listo (DoR) para tomar un paquete</a></li><li><a href="#impl-32-definicion-de-terminado-dod-aplica-a-todo-paquete">3.2 Definición de terminado (DoD) — aplica a todo paquete</a></li><li><a href="#impl-33-reglas-de-migracion-p-12">3.3 Reglas de migración (P-12)</a></li><li><a href="#impl-34-regla-de-robustez-por-paquete">3.4 Regla de robustez por paquete</a></li><li><a href="#impl-35-niveles-de-prueba-y-cuando-corre-cada-uno">3.5 Niveles de prueba y cuándo corre cada uno</a></li><li><a href="#impl-36-convenciones-de-codigo">3.6 Convenciones de código</a></li><li><a href="#impl-37-alcance-negativo-lo-que-este-plan-no-hace">3.7 Alcance negativo: lo que este plan NO hace</a></li><li><a href="#impl-38-estimacion-por-etapa">3.8 Estimación por etapa</a></li></ul></li><li><a href="#impl-4-mapa-de-etapas-gates-y-dependencias">4. Mapa de etapas, gates y dependencias</a></li><li><a href="#impl-5-macro-fase-1-fundaciones-comerciales">5. Macro-fase 1 — Fundaciones comerciales</a><ul class="toc-sub"><li><a href="#impl-51-etapa-e1-plataforma-y-contrato-tecnico">5.1 Etapa E1 — Plataforma y contrato técnico</a></li><li><a href="#impl-52-etapa-e2-red-comercial">5.2 Etapa E2 — Red comercial</a></li><li><a href="#impl-53-etapa-e3-catalogo-y-publicacion">5.3 Etapa E3 — Catálogo y publicación</a></li><li><a href="#impl-54-etapa-e4-identidad-autorizacion-y-auditoria">5.4 Etapa E4 — Identidad, autorización y auditoría</a></li></ul></li><li><a href="#impl-6-macro-fase-2-motor-transaccional">6. Macro-fase 2 — Motor transaccional</a><ul class="toc-sub"><li><a href="#impl-61-etapa-e5-pricing-engine-y-descuentos">6.1 Etapa E5 — Pricing Engine y descuentos</a></li><li><a href="#impl-62-etapa-e6-inventario-y-disponibilidad">6.2 Etapa E6 — Inventario y disponibilidad</a></li><li><a href="#impl-63-etapa-e7-carrito-cotizacion-versionada-e-idempotencia-http">6.3 Etapa E7 — Carrito, cotización versionada e idempotencia HTTP</a></li><li><a href="#impl-64-etapa-e8-orden-credito-y-consistencia-transaccional">6.4 Etapa E8 — Orden, crédito y consistencia transaccional</a></li></ul></li><li><a href="#impl-7-macro-fase-3-ingresos-recurrentes-y-cumplimiento">7. Macro-fase 3 — Ingresos recurrentes y cumplimiento</a><ul class="toc-sub"><li><a href="#impl-71-etapa-e9-facturacion">7.1 Etapa E9 — Facturación</a></li><li><a href="#impl-72-etapa-e10-suscripciones-y-renovaciones">7.2 Etapa E10 — Suscripciones y renovaciones</a></li><li><a href="#impl-73-etapa-e11-logistica-y-fulfillment">7.3 Etapa E11 — Logística y fulfillment</a></li><li><a href="#impl-74-etapa-e12-integraciones-erp-crm-y-fabricantes">7.4 Etapa E12 — Integraciones ERP, CRM y fabricantes</a></li></ul></li><li><a href="#impl-8-macro-fase-4-inteligencia-y-operacion">8. Macro-fase 4 — Inteligencia y operación</a><ul class="toc-sub"><li><a href="#impl-81-etapa-e13-copiloto-de-ventas-con-ia">8.1 Etapa E13 — Copiloto de ventas con IA</a></li><li><a href="#impl-82-etapa-e14-operacion-cicd-y-continuidad">8.2 Etapa E14 — Operación, CI/CD y continuidad</a></li></ul></li><li><a href="#impl-9-corte-de-preparacion-2427-de-diciembre">9. Corte de preparación: 24–27 de diciembre</a><ul class="toc-sub"><li><a href="#impl-91-rebanadas-de-demo">9.1 Rebanadas de demo</a></li><li><a href="#impl-92-calendario-realista-corte-b-21-sesiones">9.2 Calendario realista (Corte B, 21 sesiones)</a></li></ul></li><li><a href="#impl-10-horizonte-de-90-dias-despues-de-la-entrevista">10. Horizonte de 90 días (después de la entrevista)</a></li><li><a href="#impl-11-trazabilidad">11. Trazabilidad</a><ul class="toc-sub"><li><a href="#impl-111-los-24-modulos-etapa-y-paquete">11.1 Los 24 módulos → etapa y paquete</a></li><li><a href="#impl-112-las-17-propiedades-paquete-que-las-implanta-y-prueba-que-las-demuestra">11.2 Las 17 propiedades → paquete que las implanta y prueba que las demuestra</a></li><li><a href="#impl-113-catalogo-canonico-de-errores">11.3 Catálogo canónico de errores</a></li></ul></li><li><a href="#impl-12-riesgos-del-plan-y-decisiones-abiertas">12. Riesgos del plan y decisiones abiertas</a></li><li><a href="#impl-13-como-defender-este-plan-en-dos-minutos">13. Cómo defender este plan en dos minutos</a></li></ul>
+              <ul class="toc-list"><li><a href="#impl-4-macro-fases-14-etapas-51-paquetes-de-backend-8-de-frontend-portal-y-192-sesiones">4 macro-fases, 14 etapas, 51 paquetes de backend + 8 de frontend (portal) y 192 sesiones</a></li><li><a href="#impl-1-leyenda-y-por-que-este-plan-y-no-las-4-fases-solas">1. Leyenda y por qué este plan y no las 4 fases solas</a><ul class="toc-sub"><li><a href="#impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</a></li><li><a href="#impl-12-por-que-se-rompe-en-14-etapas-y-no-en-4">1.2 Por qué se rompe en 14 etapas y no en 4</a></li></ul></li><li><a href="#impl-2-punto-de-partida-verificado-al-inicio-24-de-diciembre-de-2026-antes-de-e1">2. Punto de partida verificado al inicio (24 de diciembre de 2026, antes de E1)</a></li><li><a href="#impl-3-reglas-de-ejecucion">3. Reglas de ejecución</a><ul class="toc-sub"><li><a href="#impl-31-definicion-de-listo-dor-para-tomar-un-paquete">3.1 Definición de listo (DoR) para tomar un paquete</a></li><li><a href="#impl-32-definicion-de-terminado-dod-aplica-a-todo-paquete">3.2 Definición de terminado (DoD) — aplica a todo paquete</a></li><li><a href="#impl-33-reglas-de-migracion-p-12">3.3 Reglas de migración (P-12)</a></li><li><a href="#impl-34-regla-de-robustez-por-paquete">3.4 Regla de robustez por paquete</a></li><li><a href="#impl-35-niveles-de-prueba-y-cuando-corre-cada-uno">3.5 Niveles de prueba y cuándo corre cada uno</a></li><li><a href="#impl-36-convenciones-de-codigo">3.6 Convenciones de código</a></li><li><a href="#impl-37-alcance-negativo-lo-que-este-plan-no-hace">3.7 Alcance negativo: lo que este plan NO hace</a></li><li><a href="#impl-38-estimacion-por-etapa-backend">3.8 Estimación por etapa (backend)</a></li></ul></li><li><a href="#impl-4-mapa-de-etapas-gates-y-dependencias">4. Mapa de etapas, gates y dependencias</a><ul class="toc-sub"><li><a href="#impl-41-track-de-frontend-portal-del-reseller">4.1 Track de frontend — Portal del reseller</a></li></ul></li><li><a href="#impl-5-macro-fase-1-fundaciones-comerciales">5. Macro-fase 1 — Fundaciones comerciales</a><ul class="toc-sub"><li><a href="#impl-51-etapa-e1-plataforma-y-contrato-tecnico">5.1 Etapa E1 — Plataforma y contrato técnico</a></li><li><a href="#impl-52-etapa-e2-red-comercial">5.2 Etapa E2 — Red comercial</a></li><li><a href="#impl-53-etapa-e3-catalogo-y-publicacion">5.3 Etapa E3 — Catálogo y publicación</a></li><li><a href="#impl-54-etapa-e4-identidad-autorizacion-y-auditoria">5.4 Etapa E4 — Identidad, autorización y auditoría</a></li></ul></li><li><a href="#impl-6-macro-fase-2-motor-transaccional">6. Macro-fase 2 — Motor transaccional</a><ul class="toc-sub"><li><a href="#impl-61-etapa-e5-pricing-engine-y-descuentos">6.1 Etapa E5 — Pricing Engine y descuentos</a></li><li><a href="#impl-62-etapa-e6-inventario-y-disponibilidad">6.2 Etapa E6 — Inventario y disponibilidad</a></li><li><a href="#impl-63-etapa-e7-carrito-cotizacion-versionada-e-idempotencia-http">6.3 Etapa E7 — Carrito, cotización versionada e idempotencia HTTP</a></li><li><a href="#impl-64-etapa-e8-orden-credito-y-consistencia-transaccional">6.4 Etapa E8 — Orden, crédito y consistencia transaccional</a></li></ul></li><li><a href="#impl-7-macro-fase-3-ingresos-recurrentes-y-cumplimiento">7. Macro-fase 3 — Ingresos recurrentes y cumplimiento</a><ul class="toc-sub"><li><a href="#impl-71-etapa-e9-facturacion">7.1 Etapa E9 — Facturación</a></li><li><a href="#impl-72-etapa-e10-suscripciones-y-renovaciones">7.2 Etapa E10 — Suscripciones y renovaciones</a></li><li><a href="#impl-73-etapa-e11-logistica-y-fulfillment">7.3 Etapa E11 — Logística y fulfillment</a></li><li><a href="#impl-74-etapa-e12-integraciones-erp-crm-y-fabricantes">7.4 Etapa E12 — Integraciones ERP, CRM y fabricantes</a></li></ul></li><li><a href="#impl-8-macro-fase-4-inteligencia-y-operacion">8. Macro-fase 4 — Inteligencia y operación</a><ul class="toc-sub"><li><a href="#impl-81-etapa-e13-copiloto-de-ventas-con-ia">8.1 Etapa E13 — Copiloto de ventas con IA</a></li><li><a href="#impl-82-etapa-e14-operacion-cicd-y-continuidad">8.2 Etapa E14 — Operación, CI/CD y continuidad</a></li></ul></li><li><a href="#impl-9-corte-de-preparacion-2427-de-diciembre">9. Corte de preparación: 24–27 de diciembre</a><ul class="toc-sub"><li><a href="#impl-91-rebanadas-de-demo">9.1 Rebanadas de demo</a></li><li><a href="#impl-92-calendario-realista-corte-b-21-sesiones">9.2 Calendario realista (Corte B, 21 sesiones)</a></li></ul></li><li><a href="#impl-10-horizonte-90-dias-16-semanas-o-recorte-despues-de-la-entrevista">10. Horizonte: 90 días, 16 semanas o recorte (después de la entrevista)</a></li><li><a href="#impl-11-trazabilidad">11. Trazabilidad</a><ul class="toc-sub"><li><a href="#impl-111-los-24-modulos-etapa-y-paquete">11.1 Los 24 módulos → etapa y paquete</a></li><li><a href="#impl-112-las-17-propiedades-paquete-que-las-implanta-y-prueba-que-las-demuestra">11.2 Las 17 propiedades → paquete que las implanta y prueba que las demuestra</a></li><li><a href="#impl-113-catalogo-canonico-de-errores">11.3 Catálogo canónico de errores</a></li></ul></li><li><a href="#impl-12-riesgos-del-plan-y-decisiones-abiertas">12. Riesgos del plan y decisiones abiertas</a></li><li><a href="#impl-13-como-defender-este-plan-en-dos-minutos">13. Cómo defender este plan en dos minutos</a></li></ul>
             </div>
           </nav>
         </details>
 
         <section class="doc" id="plan-implementacion" aria-label="Plan de implementación detallado">
           <h1 id="impl-modulo-6-plan-de-implementacion-detallado">Módulo 6 — Plan de implementación detallado</h1>
-<h2 id="impl-4-macro-fases-14-etapas-51-paquetes-de-trabajo-y-160-sesiones">4 macro-fases, 14 etapas, 51 paquetes de trabajo y 160 sesiones</h2>
+<h2 id="impl-4-macro-fases-14-etapas-51-paquetes-de-backend-8-de-frontend-portal-y-192-sesiones">4 macro-fases, 14 etapas, 51 paquetes de backend + 8 de frontend (portal) y 192 sesiones</h2>
 <blockquote>
-<p><strong>Qué es este documento.</strong> Las 4 fases de <code>00_plan_maestro.md</code> §6 y <code>03_analisis_y_arquitectura.md</code> §10 son macro-fases: ordenan el alcance, pero no dicen qué se escribe, en qué orden, con qué migración, con qué endpoint, con qué evento ni con qué prueba. Este documento las descompone en <strong>14 etapas</strong>, <strong>51 paquetes de trabajo (WF-01…WF-51)</strong> y <strong>9 gates (G0…G8)</strong>, cada uno con entregables concretos, pruebas y propiedad de robustez que protege. No reemplaza a los documentos 00–05: los aterriza.</p>
+<p><strong>Qué es este documento.</strong> Las 4 fases de <code>00_plan_maestro.md</code> §6 y <code>03_analisis_y_arquitectura.md</code> §10 son macro-fases: ordenan el alcance, pero no dicen qué se escribe, en qué orden, con qué migración, con qué endpoint, con qué evento ni con qué prueba. Este documento las descompone en <strong>14 etapas</strong>, <strong>51 paquetes de backend (WF-01…WF-51)</strong>, <strong>8 paquetes de frontend para el portal del reseller (FE-01…FE-08)</strong> y <strong>10 gates (G0…G9)</strong>, cada uno con entregables concretos, pruebas y propiedad de robustez que protege. No reemplaza a los documentos 00–05: los aterriza. El frontend se desarrolla en <code>11_frontend_portal.md</code>.</p>
 </blockquote>
 <p><strong>Estado honesto.</strong> El código tiene <code>V1</code>–<code>V3</code>, <code>V14</code>, <code>V14_1</code>, los agregados básicos de <code>tenancy</code>, <code>ordering</code> (WF-26/WF-29), <code>shared</code>, <code>audit</code>, <code>catalog</code>, <code>network</code>, <code>pricing</code> e <code>integration</code> (WF-30 en código), con <strong>106 pruebas verdes</strong> (<code>AI_CONTEXT.md</code> §3). Las pruebas de integración PostgreSQL de WF-30 están pendientes. Este plan parte de ese estado real: el primer paquete no construye dominio, construye el arnés que hace verificable todo lo demás.</p>
 <p><strong>Revisión de coherencia 24-dic (segunda pasada).</strong> Este plan se alineó con <code>02</code>, <code>03</code>, <code>04</code> y <code>05</code>: <code>Shipment</code> usa la máquina <code>SM-06</code> (<code>CREATED/PICKING/SHIPPED/IN_TRANSIT/DELIVERED</code>, alternos <code>FAILED/RETURNED/CANCELLED</code>) y los eventos <code>ShipmentDispatched</code>/<code>RmaRequested</code>/<code>RmaCompleted</code>; la aprobación de descuento es <code>DiscountRequest</code> (WF-17) y <code>quote_approval</code> es historial; <code>draft_quote</code> no persiste; el dominio admite anotaciones JPA en el agregado (WF-01); V3 añade <code>tenant_id</code> a <code>sku</code> y <code>price_list_item</code>; se crean <code>product.catalog_id</code>, <code>currency_config</code>, <code>credit_account</code>, <code>quote_transition</code>, <code>mapping_rule</code> y <code>tracking_event</code>/<code>proof_of_delivery</code>; los gates de IA y los SLO son los de <code>05</code> §7.5 y §9.1; el corte de §9 tiene aritmética explícita (Corte A 17 S / Corte B 21 S).</p>
@@ -1867,8 +1867,13 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td>WF-01…WF-51</td>
-<td>Paquetes de trabajo (<em>work packages</em>): la unidad real de ejecución</td>
+<td>Paquetes de trabajo de backend (<em>work packages</em>): la unidad real de ejecución</td>
 <td>este documento</td>
+</tr>
+<tr>
+<td>FE-01…FE-08</td>
+<td>Paquetes de frontend del portal del reseller (8 paquetes, 32 S, gate G9)</td>
+<td><code>11_frontend_portal.md</code>; aquí §4.1</td>
 </tr>
 <tr>
 <td>P-01…P-17</td>
@@ -1876,8 +1881,8 @@ html[data-theme="dark"] .doc blockquote {
 <td><code>05_robustez.md</code> §1</td>
 </tr>
 <tr>
-<td>G0…G8</td>
-<td>Gates: evidencia mínima para cerrar una etapa (G0…G8: 9 gates)</td>
+<td>G0…G9</td>
+<td>Gates: evidencia mínima para cerrar una etapa (G0…G8) o el portal (G9): 10 gates</td>
 <td>este documento §4</td>
 </tr>
 <tr>
@@ -1897,7 +1902,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 </tbody>
 </table></div>
-<p><strong>Cómo leer las siglas.</strong> En este documento <code>E</code> es etapa (no evento ni módulo), <code>G</code> es gate, <code>P</code> es propiedad de robustez, <code>V</code> es migración Flyway, <code>S</code> es sesión y <code>WF</code> es el prefijo de paquete de trabajo (<em>work package</em>, no un estado ni un flujo). Los módulos del producto se nombran con su número (1–24) o como «módulo N».</p>
+<p><strong>Cómo leer las siglas.</strong> En este documento <code>E</code> es etapa (no evento ni módulo), <code>G</code> es gate, <code>P</code> es propiedad de robustez, <code>V</code> es migración Flyway, <code>S</code> es sesión, <code>WF</code> es el prefijo de paquete de trabajo de backend (<em>work package</em>, no un estado ni un flujo) y <code>FE</code> el de paquete de frontend (portal del reseller). Los módulos del producto se nombran con su número (1–24) o como «módulo N».</p>
 <p><strong>No confundir</strong> los códigos M0–M8 de <code>00_plan_maestro.md</code> §4 (módulos de la preparación: negocio, núcleo, IA, DevOps, entrevista) con los <strong>módulos numerados 1–24</strong> de <code>02_modelo_dominio_completo.md</code> §3 (módulos del producto). Este plan usa «módulo» solo para los 24 del dominio; a los M0–M8 los llama por su nombre.</p>
 <h3 id="impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</h3>
 <div class="table-wrap"><table>
@@ -1940,11 +1945,18 @@ html[data-theme="dark"] .doc blockquote {
 <td>27</td>
 </tr>
 <tr>
+<td><strong>FE — Portal del reseller (frontend)</strong></td>
+<td>transversal (tras E4, E5, E7, E8, E9 y E14)</td>
+<td>8 (FE-01…FE-08)</td>
+<td>UI sobre 1–15 (catálogo, precio, carrito, cotización, orden, factura)</td>
+<td>32</td>
+</tr>
+<tr>
 <td><strong>Total</strong></td>
-<td><strong>14</strong></td>
-<td><strong>51</strong></td>
-<td><strong>24 módulos + transversales</strong></td>
-<td><strong>160 (320 h)</strong></td>
+<td><strong>14 etapas + track FE</strong></td>
+<td><strong>59 (51 WF + 8 FE)</strong></td>
+<td><strong>24 módulos + transversales + portal</strong></td>
+<td><strong>192 (384 h)</strong></td>
 </tr>
 </tbody>
 </table></div>
@@ -2152,7 +2164,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 </tbody>
 </table></div>
-<h3 id="impl-38-estimacion-por-etapa">3.8 Estimación por etapa</h3>
+<h3 id="impl-38-estimacion-por-etapa-backend">3.8 Estimación por etapa (backend)</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2202,11 +2214,12 @@ html[data-theme="dark"] .doc blockquote {
 <td>15</td>
 <td>E10</td>
 <td>15</td>
-<td><strong>Total</strong></td>
+<td><strong>Total backend</strong></td>
 <td><strong>160</strong></td>
 </tr>
 </tbody>
 </table></div>
+<p>El track de frontend (FE-01…FE-08, §4.1) suma <strong>32 S</strong> más: <strong>192 S y 59 paquetes</strong> en total.</p>
 <hr />
 <h2 id="impl-4-mapa-de-etapas-gates-y-dependencias">4. Mapa de etapas, gates y dependencias</h2>
 <div class="table-wrap"><table>
@@ -2405,9 +2418,77 @@ html[data-theme="dark"] .doc blockquote {
 <td>Stack reproducible y operable</td>
 <td><code>docker compose up</code> + smoke; restauración PITR medida; alertas de SLO probadas</td>
 </tr>
+<tr>
+<td>G9</td>
+<td>Portal del reseller operable de punta a punta</td>
+<td>Playwright: login → catálogo → precio → carrito → cotización → aprobación de descuento → orden → factura; axe sin violaciones críticas; doble clic en «Crear orden» → una sola orden; token ausente de <code>localStorage</code></td>
+</tr>
 </tbody>
 </table></div>
 <p><strong>Camino crítico:</strong> E1 → E4 → E2 → E3 → E5 → E7 → E8 → E9 → E10 → E12 → E14. E4 (identidad, autorización y auditoría) va antes de E2 para que la red comercial nazca con JWT, <code>@Audited</code> y <code>403 NOT_AUTHORIZED</code>; E6 (inventario) se puede ejecutar en paralelo con E3/E5 si hay dos personas; E11 y E13 tienen holgura.</p>
+<h3 id="impl-41-track-de-frontend-portal-del-reseller">4.1 Track de frontend — Portal del reseller</h3>
+<p>El marketplace se usa desde un portal, no desde Swagger. El frontend es un track con 8 paquetes (FE-01…FE-08), 32 sesiones y gate propio (G9); su diseño completo está en <code>11_frontend_portal.md</code>. Con una sola persona se intercala después de la etapa que le da API; no cambia el orden del backend.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Paquete</th>
+<th>Entrega</th>
+<th>Depende de</th>
+<th>S</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FE-01</td>
+<td>Base del portal: Next.js + TS, OIDC PKCE, BFF-lite con cookie <code>httpOnly</code>, <code>/me</code>, navegación por rol, <code>ProblemDetail</code>, CI</td>
+<td>E4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-02</td>
+<td>Catálogo y ficha de SKU: búsqueda, filtros, precio con desglose, disponibilidad con <code>observedAt</code></td>
+<td>E3, E5</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-03</td>
+<td>Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración</td>
+<td>E7</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-04</td>
+<td>Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con <code>If-Match</code>, solicitud y aprobación</td>
+<td>E7, E5, E4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-05</td>
+<td>Orden: crear con <code>Idempotency-Key</code>, confirmar, cancelar, línea de tiempo, diálogos <code>409</code>/<code>412</code>/<code>422</code></td>
+<td>E8</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-06</td>
+<td>Facturación: lista y detalle, impuestos, totales, notas crédito</td>
+<td>E9</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-07</td>
+<td>E2E (Playwright), accesibilidad (axe), contrato OpenAPI/MWS, matriz rol × acción</td>
+<td>FE-01…FE-06</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FE-08</td>
+<td>Operación del portal: contenedor en compose, web-vitals, <code>correlationId</code>, runbooks y guía de demo</td>
+<td>FE-07, E14</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Total:</strong> 59 paquetes (51 WF + 8 FE), <strong>192 sesiones</strong> (160 + 32) y 10 gates (G0–G9). El impacto en el calendario y en la holgura está en §10.</p>
 <hr />
 <h2 id="impl-5-macro-fase-1-fundaciones-comerciales">5. Macro-fase 1 — Fundaciones comerciales</h2>
 <h3 id="impl-51-etapa-e1-plataforma-y-contrato-tecnico">5.1 Etapa E1 — Plataforma y contrato técnico</h3>
@@ -2980,7 +3061,7 @@ html[data-theme="dark"] .doc blockquote {
 <strong>Riesgo.</strong> Kubernetes antes de que el stack local sea reproducible. Mitigación: WF-48 y WF-49 son puerta obligatoria de WF-51.</p>
 <hr />
 <h2 id="impl-9-corte-de-preparacion-2427-de-diciembre">9. Corte de preparación: 24–27 de diciembre</h2>
-<p>El plan completo son 160 sesiones. La entrevista es el <strong>lunes 28 a las 8:30 a. m.</strong> Entre el 24 y el 27 hay, con suerte, <strong>16–21 sesiones reales</strong> de 2 h (y el ensayo de la demo va aparte). Por eso el corte no es «E1 y E2», es una <strong>selección vertical</strong> que produce una demo defendible y deja el resto como plan.</p>
+<p>El plan completo son 192 sesiones (160 de backend + 32 de portal); el corte de entrevista usa solo backend. La entrevista es el <strong>lunes 28 a las 8:30 a. m.</strong> Entre el 24 y el 27 hay, con suerte, <strong>16–21 sesiones reales</strong> de 2 h (y el ensayo de la demo va aparte). Por eso el corte no es «E1 y E2», es una <strong>selección vertical</strong> que produce una demo defendible y deja el resto como plan.</p>
 <h3 id="impl-91-rebanadas-de-demo">9.1 Rebanadas de demo</h3>
 <p>Las sesiones de cada rebanada son la suma de las estimaciones de §3.8 para sus paquetes, no una cifra optimista:</p>
 <div class="table-wrap"><table>
@@ -3082,16 +3163,51 @@ html[data-theme="dark"] .doc blockquote {
 </tbody>
 </table></div>
 <p>Con 16–17 sesiones el calendario se corta después del viernes (Corte A): el fin de semana se dedica a ensayar y a preparar la explicación de lo que queda diseñado.</p>
-<p><strong>Lo que se dice y lo que no se dice.</strong> No se presenta como implementado nada que no pase <code>mvn verify</code>. La frase correcta: «tengo el segmento transaccional con estas garantías probadas; el resto de este plan está dimensionado en 51 paquetes y sé cuál es el siguiente». El plan es el argumento de criterio; el código es la evidencia de ejecución.</p>
+<p><strong>Lo que se dice y lo que no se dice.</strong> No se presenta como implementado nada que no pase <code>mvn verify</code>. La frase correcta: «tengo el segmento transaccional con estas garantías probadas; el resto de este plan está dimensionado en 59 paquetes (51 de backend y 8 del portal) y sé cuál es el siguiente». El plan es el argumento de criterio; el código es la evidencia de ejecución.</p>
 <hr />
-<h2 id="impl-10-horizonte-de-90-dias-despues-de-la-entrevista">10. Horizonte de 90 días (después de la entrevista)</h2>
-<p>Supuesto de capacidad: <strong>una persona dedicada, ~30 h efectivas por semana, 15 sesiones por semana</strong>. 13 semanas × 15 = 195 sesiones; el plan usa 160, lo que deja <strong>35 sesiones de holgura (18 %)</strong> para descubrimiento, retrabajo y ensayos. Si la capacidad es menor, el orden de sacrificio es E13 → E11 → E12, nunca E1–E8.</p>
+<h2 id="impl-10-horizonte-90-dias-16-semanas-o-recorte-despues-de-la-entrevista">10. Horizonte: 90 días, 16 semanas o recorte (después de la entrevista)</h2>
+<p>Supuesto de capacidad: <strong>una persona dedicada, ~30 h efectivas por semana, 15 sesiones por semana</strong>. Con el portal del reseller (§4.1) el plan son <strong>192 sesiones</strong> (160 de backend + 32 de frontend). En 13 semanas hay 195 sesiones: usarlas todas deja <strong>3 sesiones de holgura (1,5 %)</strong>, que no es holgura sino riesgo. Por eso hay dos salidas honestas y una que no se recomienda:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Escenario</th>
+<th>Capacidad</th>
+<th>Sesiones</th>
+<th>Holgura</th>
+<th>Qué implica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — 16 semanas (≈112 días), recomendado</strong></td>
+<td>240</td>
+<td>192</td>
+<td><strong>48 (20 %)</strong></td>
+<td>Alcance completo: 14 etapas + portal del reseller</td>
+</tr>
+<tr>
+<td><strong>B — 90 días exactos</strong></td>
+<td>195</td>
+<td><strong>172</strong></td>
+<td><strong>23 (11,8 %)</strong></td>
+<td>Se difieren E13 (copiloto, 15 S) y E11 (logística, 5 S) al mes 4; el portal completo, hasta factura, entra</td>
+</tr>
+<tr>
+<td>C — 192 en 13 semanas</td>
+<td>195</td>
+<td>192</td>
+<td>3 (1,5 %)</td>
+<td>No recomendado: cualquier imprevisto rompe el plazo</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Calendario del escenario A (16 semanas):</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Ventana</th>
 <th>Semanas</th>
-<th>Etapas</th>
+<th>Contenido</th>
 <th>Sesiones</th>
 <th>Acumulado</th>
 <th>Capacidad acumulada</th>
@@ -3100,46 +3216,55 @@ html[data-theme="dark"] .doc blockquote {
 </thead>
 <tbody>
 <tr>
-<td>Días 1–21</td>
 <td>S1–S3</td>
-<td>E1–E4</td>
-<td>39</td>
-<td>39</td>
+<td>1–3</td>
+<td>E1, E4, E2, FE-01</td>
+<td>34</td>
+<td>34</td>
 <td>45</td>
-<td>G0–G2: catálogo autorizado por partner, aislamiento y auditoría</td>
+<td>G0, G2: identidad, red comercial y portal con login y roles</td>
 </tr>
 <tr>
-<td>Días 22–42</td>
 <td>S4–S6</td>
-<td>E5, E6</td>
-<td>23</td>
+<td>4–6</td>
+<td>E3, E5, FE-02</td>
+<td>28</td>
 <td>62</td>
 <td>90</td>
-<td>G3: precio explicable y reserva que no sobrevende</td>
+<td>G1, G3: catálogo autorizado y precio explicable en el portal</td>
 </tr>
 <tr>
-<td>Días 43–63</td>
 <td>S7–S9</td>
-<td>E7, E8, E9</td>
-<td>37</td>
-<td>99</td>
+<td>7–9</td>
+<td>E6, E7, FE-03, FE-04</td>
+<td>27</td>
+<td>89</td>
 <td>135</td>
-<td>G4–G5: cotizar → ordenar → confirmar → facturar, extremo a extremo</td>
+<td>G4 parcial: carrito, cotización versionada y aprobación de descuento</td>
 </tr>
 <tr>
-<td>Días 64–90</td>
-<td>S10–S13</td>
-<td>E10–E14</td>
-<td>61</td>
-<td>160</td>
-<td>195</td>
-<td>G6–G8: suscripción, ERP con DLQ, copiloto evaluado, stack operable</td>
+<td>S10–S12</td>
+<td>10–12</td>
+<td>E8, E9, FE-05, FE-06</td>
+<td>34</td>
+<td>123</td>
+<td>180</td>
+<td>G4, G5: orden y factura desde el portal</td>
+</tr>
+<tr>
+<td>S13–S16</td>
+<td>13–16</td>
+<td>E10–E14, FE-07, FE-08</td>
+<td>69</td>
+<td>192</td>
+<td>240</td>
+<td>G6–G9: suscripción, integraciones, copiloto, operación y portal</td>
 </tr>
 <tr>
 <td>Holgura</td>
 <td>—</td>
 <td>—</td>
-<td>35</td>
+<td>48</td>
 <td>—</td>
 <td>—</td>
 <td>descubrimiento, retrabajo, ensayos</td>
@@ -3158,21 +3283,27 @@ html[data-theme="dark"] .doc blockquote {
 <tbody>
 <tr>
 <td>30</td>
-<td>Un reseller autorizado ve su catálogo, su contrato y un precio explicable</td>
-<td>100 % de precios con <code>breakdown</code>; 0 SKU no autorizados visibles</td>
+<td>Un reseller autorizado entra al portal, ve su red y su contrato</td>
+<td>Login OIDC; 403/404 con <code>code</code> y <code>correlationId</code>; 100 % de rutas por rol</td>
 </tr>
 <tr>
 <td>60</td>
-<td>Cotizar, aprobar descuento, convertir en orden y confirmar con stock reservado</td>
-<td>0 sobreventa en prueba de concurrencia; 0 órdenes duplicadas por reintento</td>
+<td>Ve su catálogo autorizado y un precio explicable en el portal</td>
+<td>100 % de precios con <code>breakdown</code>; 0 SKU no autorizados visibles; <code>observedAt</code> en toda disponibilidad</td>
 </tr>
 <tr>
 <td>90</td>
-<td>Suscripciones con entitlement conciliado, ERP integrado con DLQ operable, copiloto con evals</td>
+<td>Cotiza, aprueba descuento, convierte en orden y ve su factura desde el portal</td>
+<td>0 sobreventa en prueba de concurrencia; 0 órdenes duplicadas por reintento; <code>sum(line.total) = invoice.total</code></td>
+</tr>
+<tr>
+<td>112</td>
+<td>Suscripciones con entitlement conciliado, ERP con DLQ operable, copiloto con evals, portal operable</td>
 <td>0 <code>PROVISIONING_FAILED</code> sin alerta; 0 precios inventados en golden set; outbox p95 &lt; 5 s</td>
 </tr>
 </tbody>
 </table></div>
+<p>Si la capacidad es menor o hay que sostener 90 días exactos, el orden de sacrificio es <strong>E13 → E11 → E12</strong>, nunca E1–E8 ni el portal (FE-01…FE-06); el frontend se protege porque es el que usa el negocio.</p>
 <hr />
 <h2 id="impl-11-trazabilidad">11. Trazabilidad</h2>
 <h3 id="impl-111-los-24-modulos-etapa-y-paquete">11.1 Los 24 módulos → etapa y paquete</h3>
@@ -3817,7 +3948,7 @@ html[data-theme="dark"] .doc blockquote {
 <hr />
 <h2 id="impl-13-como-defender-este-plan-en-dos-minutos">13. Cómo defender este plan en dos minutos</h2>
 <ol>
-<li><strong>El número (15 s):</strong> «El alcance son 24 módulos. Las 4 fases del plan maestro ordenan el alcance pero no son ejecutables; las descompuse en 14 etapas, 51 paquetes y 9 gates, con 160 sesiones de 2 horas estimadas y 18 % de holgura a 90 días.»</li>
+<li><strong>El número (15 s):</strong> «El alcance son 24 módulos. Las 4 fases del plan maestro ordenan el alcance pero no son ejecutables; las descompuse en 14 etapas, 51 paquetes de backend y 8 de frontend (portal del reseller), 10 gates, con 192 sesiones de 2 horas estimadas: a 90 días con una sola persona no hay holgura razonable, así que propongo 16 semanas con 20 % de holgura o 90 días difiriendo copiloto y logística.»</li>
 <li><strong>La unidad de trabajo (30 s):</strong> «Un paquete no es una tarea: declara migración, tablas, agregado, endpoints, eventos, prueba y la propiedad de robustez que protege. Si un paquete no protege ninguna propiedad, está mal definido. El gate de la etapa es un comando que corre en CI, no una opinión.»</li>
 <li><strong>El orden (30 s):</strong> «Primero el arnés: ArchUnit, Testcontainers, errores RFC 9457, RLS y cadena de auditoría. Después red comercial, catálogo, precio, reserva, cotización y orden. El camino crítico es precio → reserva → cotización → orden → outbox, porque ahí están las invariantes que hacen que el dinero cuadre.»</li>
 <li><strong>El corte (30 s):</strong> «Para la entrevista no voy a fingir 24 módulos: tengo dos rebanadas con demo — aislamiento y orden idempotente con outbox —, otras dos diseñadas con su prueba definida — no sobreventa y precio determinista — y el resto está dimensionado con criterio de salida.»</li>

@@ -12,7 +12,7 @@
 
 **Versión base.** Se completa el primer párrafo con la experiencia real; el resto se puede decir tal cual.
 
-> «Soy [rol actual o más reciente] con [años] de experiencia en [dominio verificable]. En los últimos días construí un repositorio de un marketplace B2B para un mayorista de tecnología: el modelo de negocio y el dominio de 24 módulos, la arquitectura con sus decisiones, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de implementación en 14 etapas, 51 paquetes y 9 gates. Hay código Java 17 con Spring Boot 3 y PostgreSQL: un `SalesOrder` con máquina de estados, idempotencia HTTP, outbox transaccional y aislamiento multi-tenant con RLS, con 106 pruebas verdes contra PostgreSQL real.
+> «Soy [rol actual o más reciente] con [años] de experiencia en [dominio verificable]. En los últimos días construí un repositorio de un marketplace B2B para un mayorista de tecnología: el modelo de negocio y el dominio de 24 módulos, la arquitectura con sus decisiones, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de implementación en 14 etapas, 51 paquetes de backend, un track de 8 paquetes para el portal del reseller (Next.js + TypeScript) y 10 gates. Hay código Java 17 con Spring Boot 3 y PostgreSQL: un `SalesOrder` con máquina de estados, idempotencia HTTP, outbox transaccional y aislamiento multi-tenant con RLS, con 106 pruebas verdes contra PostgreSQL real.
 >
 > Me interesa este rol porque Nexsys no necesita que alguien reescriba su ERP: necesita a alguien que entienda el negocio, traduzca el problema a decisiones de arquitectura y acompañe la implementación con evidencia. Ya operan un marketplace de canal y tienen una red de resellers; mi propuesta es coordinar ese camino —precio, disponibilidad, cotización, orden— sin reemplazar los sistemas que ya son dueños de la contabilidad.
 >
@@ -24,15 +24,15 @@
 
 ## 2. Las seis historias STAR
 
-### Historia 1 — De 4 macro-fases a 51 paquetes ejecutables
+### Historia 1 — De 4 macro-fases a 59 paquetes ejecutables
 
 - **Competencia:** descomposición de ambigüedad; planeación ejecutable; criterio de «terminado» verificable.
 - **Situación:** el plan maestro tenía 4 macro-fases y 24 módulos, pero una fase no dice qué se escribe, en qué orden ni con qué prueba.
 - **Tarea:** convertir un alcance de 24 módulos en trabajo que alguien pudiera ejecutar sin ambigüedad y defender ante un panel.
-- **Acción:** descompuse el alcance en 14 etapas, 51 paquetes (WF-01…WF-51) y 9 gates; cada paquete declara migración, tablas, agregado, endpoints, eventos, pruebas y la propiedad de robustez que protege; definí DoR, DoD, reglas de migración expand/contract y la secuencia de migraciones V1–V18; estimé 160 sesiones de 2 h con 35 de holgura (18 %) sobre 195 de capacidad.
-- **Resultado:** un plan con aritmética explícita y trazabilidad 24 módulos → etapa → paquete: 4+4+3+3+4+3+4+5+3+4+2+4+4+4 paquetes por etapa y 160 sesiones en total; los 24 módulos tienen etapa y al menos un paquete; las 17 propiedades tienen un paquete dueño.
-- **Evidencia:** `docs/06_plan_implementacion_detallado.md` §1, §4, §11; `docs/00_plan_maestro.md` §6.
-- **Si preguntan «¿no es microgestión?»:** «No se gestiona con 51 tareas sueltas: se gestiona con 14 gates. Los paquetes sirven para estimar y para saber qué prueba demuestra cada incremento.»
+- **Acción:** descompuse el alcance en 14 etapas, 51 paquetes de backend (WF-01…WF-51), 8 paquetes de frontend para el portal del reseller (FE-01…FE-08) y 10 gates (G0–G9); cada paquete declara migración, tablas, agregado, endpoints, eventos, pruebas y la propiedad de robustez que protege; definí DoR, DoD, reglas de migración expand/contract y la secuencia de migraciones V1–V18; estimé 160 sesiones de backend y 32 de portal: 192 sesiones de 2 h en total. Con una sola persona, 192 sobre 195 de capacidad no deja holgura, así que propuse 16 semanas con 48 S de holgura (20 %) o 90 días difiriendo E13 y E11 (172 S, 23 de holgura).
+- **Resultado:** un plan con aritmética explícita y trazabilidad 24 módulos → etapa → paquete: 4+4+3+3+4+3+4+5+3+4+2+4+4+4 paquetes de backend por etapa, 8 FE y 192 sesiones en total; los 24 módulos tienen etapa y al menos un paquete; las 17 propiedades tienen un paquete dueño; el portal tiene su propio gate.
+- **Evidencia:** `docs/06_plan_implementacion_detallado.md` §1, §4, §11; `docs/11_frontend_portal.md`; `docs/00_plan_maestro.md` §6.
+- **Si preguntan «¿no es microgestión?»:** «No se gestiona con 59 tareas sueltas: se gestiona con 14 gates y un gate de portal. Los paquetes sirven para estimar y para saber qué prueba demuestra cada incremento.»
 - **Cierre:** «Si una etapa no cierra con un comando, no es una etapa; es una opinión.»
 
 ### Historia 2 — La auditoría que encontró 12 inconsistencias antes de programar
@@ -131,7 +131,7 @@ Preguntas de profundización si la conversación se abre: volumetría (resellers
 | Pregunta probable | Historia o recurso | Frase de anclaje |
 |---|---|---|
 | «Háblame de ti» | §1 Brief de posicionamiento | «Construí el repositorio y defiendo el criterio.» |
-| «Cuéntame un proyecto difícil» | Historia 1 o 2 | «Convertí ambigüedad en 51 paquetes verificables.» |
+| «Cuéntame un proyecto difícil» | Historia 1 o 2 | «Convertí ambigüedad en 59 paquetes verificables.» |
 | «¿Cómo aseguras que no se duplican órdenes?» | Historia 3 | «No prometo exactly-once; garantizo idempotencia y outbox.» |
 | «¿Cómo manejas multi-tenant?» | Historia 4 | «RLS y prueba negativa en cada endpoint.» |
 | «¿Qué opinas de usar IA en el marketplace?» | Historia 5 | «La IA propone y explica; el dominio decide.» |
@@ -146,7 +146,7 @@ Preguntas de profundización si la conversación se abre: volumetría (resellers
 
 1. **90 segundos por historia.** Si no cabe, falta un dato o sobra contexto. Grabar y escuchar.
 2. **Sin diapositivas.** La evidencia se nombra de memoria: archivo, prueba, número.
-3. **Una sola cifra por historia.** 51 paquetes; 106 pruebas; 12 hallazgos; 12 estados; 60 casos del golden set.
+3. **Una sola cifra por historia.** 59 paquetes (51 WF + 8 FE); 106 pruebas; 12 hallazgos; 12 estados; 60 casos del golden set.
 4. **Preparar tres «no sé»:** Progress/OpenEdge, sistemas internos de Nexsys, datos de experiencia previa que no estén verificados. La respuesta correcta es «no lo sé; lo pregunto en el descubrimiento».
 5. **Evitar:** «lideré un marketplace» si no es cierto; «usamos microservicios» sin trade-off; «exactly-once»; cualquier precio o cifra inventada en la explicación del copiloto.
 

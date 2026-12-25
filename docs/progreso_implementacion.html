@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Tablero de avance de la implementación del Marketplace B2B de Nexsys: porcentaje por sesiones, paquetes, etapas y gates, con el checklist de los 51 WF.">
+  <meta name="description" content="Tablero de avance de la implementación del Marketplace B2B de Nexsys: porcentaje por sesiones, paquetes, etapas y gates, con el checklist de los 51 WF y los 8 FE.">
   <meta name="color-scheme" content="light dark">
   <title>Nexsys · Progreso de implementación</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
@@ -1777,13 +1777,13 @@ html[data-theme="dark"] .doc blockquote {
       <div class="brand" aria-label="Preparación Nexsys">
         <span class="brand-mark" aria-hidden="true">N</span>
         <span class="brand-copy">
-          <span class="brand-kicker">Seguimiento · % de avance · 14 etapas · 51 WF</span>
+          <span class="brand-kicker">Seguimiento · % de avance · 14 etapas · 51 WF + 8 FE</span>
           <span class="brand-title">Nexsys · Progreso de implementación</span>
         </span>
       </div>
       <div class="actions">
         <a class="btn" href="index.html">← Documento principal</a>
-        <a class="btn" href="10_story_bank.html">Anterior</a>
+        <a class="btn" href="11_frontend_portal.html">Anterior</a>
         <a class="btn" href="index.html">Siguiente</a>
         <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
         <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
@@ -1793,7 +1793,7 @@ html[data-theme="dark"] .doc blockquote {
 
   <main id="top">
     <section class="cover" aria-labelledby="cover-title">
-      <span class="eyebrow">Seguimiento · % de avance · 14 etapas · 51 WF</span>
+      <span class="eyebrow">Seguimiento · % de avance · 14 etapas · 51 WF + 8 FE</span>
       <h1 id="cover-title">Progreso de <span class="cover-accent">implementación</span></h1>
       <p class="cover-lead">
         Avance por fases del plan de 14 etapas y 51 paquetes: porcentaje por sesiones, paquetes, etapas y gates, checklist por etapa y bitácora de cada bloque cerrado.
@@ -1802,7 +1802,7 @@ html[data-theme="dark"] .doc blockquote {
         <strong>Fuente editable:</strong> <code>PROGRESO.md</code> (raíz del repo) · Se regenera con <code>python scripts\build_docs.py</code> · Actualizado al 25-dic-2026.
       </p>
       <div class="cover-meta">
-        <span class="pill">17/160 S · 10,6 %</span><span class="pill">6/51 WF · 11,8 %</span><span class="pill">E1 cerrada · G0</span><span class="pill">WF-30 en curso</span>
+        <span class="pill">17/192 S · 8,9 %</span><span class="pill">6/59 paq. · 10,2 %</span><span class="pill">E1 cerrada · G0</span><span class="pill">WF-30 en curso</span>
       </div>
     </section>
 
@@ -1811,7 +1811,7 @@ html[data-theme="dark"] .doc blockquote {
         <p class="sidebar-title">Contenido</p>
         <div class="toc-group">
           <a class="toc-doc" href="#top">Progreso de implementación</a>
-          <div class="toc"><ul class="toc-list"><li><a href="#prog-1-como-se-calcula-el">1. Cómo se calcula el %</a></li><li><a href="#prog-2-tablero-al-dia-de-hoy">2. Tablero al día de hoy</a></li><li><a href="#prog-3-etapas-orden-de-ejecucion-e1-e4-e2-e3-e5">3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)</a></li><li><a href="#prog-4-paquetes-por-etapa">4. Paquetes por etapa</a><ul class="toc-sub"><li><a href="#prog-e1-plataforma-y-contrato-tecnico-10-s-gate-g0-cerrada">E1 — Plataforma y contrato técnico · 10 S · gate G0 — cerrada</a></li><li><a href="#prog-e4-identidad-autorizacion-y-auditoria-8-s-gate-g2">E4 — Identidad, autorización y auditoría · 8 S · gate G2</a></li><li><a href="#prog-e2-red-comercial-12-s-gate-g1">E2 — Red comercial · 12 S · gate G1</a></li><li><a href="#prog-e3-catalogo-y-publicacion-9-s-gate-g1">E3 — Catálogo y publicación · 9 S · gate G1</a></li><li><a href="#prog-e5-pricing-engine-y-descuentos-15-s-gate-g3">E5 — Pricing Engine y descuentos · 15 S · gate G3</a></li><li><a href="#prog-e6-inventario-y-disponibilidad-8-s-gate-g3">E6 — Inventario y disponibilidad · 8 S · gate G3</a></li><li><a href="#prog-e7-carrito-cotizacion-e-idempotencia-http-11-s-gate-g4">E7 — Carrito, cotización e idempotencia HTTP · 11 S · gate G4</a></li><li><a href="#prog-e8-orden-credito-y-consistencia-17-s-gate-g4">E8 — Orden, crédito y consistencia · 17 S · gate G4</a></li><li><a href="#prog-e9-facturacion-9-s-gate-g5">E9 — Facturación · 9 S · gate G5</a></li><li><a href="#prog-e10-suscripciones-y-renovaciones-15-s-gate-g5">E10 — Suscripciones y renovaciones · 15 S · gate G5</a></li><li><a href="#prog-e11-logistica-y-fulfillment-5-s-gate-g6">E11 — Logística y fulfillment · 5 S · gate G6</a></li><li><a href="#prog-e12-integraciones-erp-crm-y-fabricantes-14-s-gate-g6">E12 — Integraciones ERP, CRM y fabricantes · 14 S · gate G6</a></li><li><a href="#prog-e13-copiloto-de-ventas-con-ia-15-s-gate-g7">E13 — Copiloto de ventas con IA · 15 S · gate G7</a></li><li><a href="#prog-e14-operacion-cicd-y-continuidad-12-s-gate-g8">E14 — Operación, CI/CD y continuidad · 12 S · gate G8</a></li></ul></li><li><a href="#prog-5-bitacora-de-avance-lo-mas-reciente-primero">5. Bitácora de avance (lo más reciente primero)</a></li><li><a href="#prog-6-proximos-bloques">6. Próximos bloques</a></li><li><a href="#prog-7-lista-de-verificacion-para-actualizar-este-archivo">7. Lista de verificación para actualizar este archivo</a></li></ul></div>
+          <div class="toc"><ul class="toc-list"><li><a href="#prog-1-como-se-calcula-el">1. Cómo se calcula el %</a></li><li><a href="#prog-2-tablero-al-dia-de-hoy">2. Tablero al día de hoy</a></li><li><a href="#prog-3-etapas-orden-de-ejecucion-e1-e4-e2-e3-e5">3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)</a></li><li><a href="#prog-4-paquetes-por-etapa">4. Paquetes por etapa</a><ul class="toc-sub"><li><a href="#prog-e1-plataforma-y-contrato-tecnico-10-s-gate-g0-cerrada">E1 — Plataforma y contrato técnico · 10 S · gate G0 — cerrada</a></li><li><a href="#prog-e4-identidad-autorizacion-y-auditoria-8-s-gate-g2">E4 — Identidad, autorización y auditoría · 8 S · gate G2</a></li><li><a href="#prog-e2-red-comercial-12-s-gate-g1">E2 — Red comercial · 12 S · gate G1</a></li><li><a href="#prog-e3-catalogo-y-publicacion-9-s-gate-g1">E3 — Catálogo y publicación · 9 S · gate G1</a></li><li><a href="#prog-e5-pricing-engine-y-descuentos-15-s-gate-g3">E5 — Pricing Engine y descuentos · 15 S · gate G3</a></li><li><a href="#prog-e6-inventario-y-disponibilidad-8-s-gate-g3">E6 — Inventario y disponibilidad · 8 S · gate G3</a></li><li><a href="#prog-e7-carrito-cotizacion-e-idempotencia-http-11-s-gate-g4">E7 — Carrito, cotización e idempotencia HTTP · 11 S · gate G4</a></li><li><a href="#prog-e8-orden-credito-y-consistencia-17-s-gate-g4">E8 — Orden, crédito y consistencia · 17 S · gate G4</a></li><li><a href="#prog-e9-facturacion-9-s-gate-g5">E9 — Facturación · 9 S · gate G5</a></li><li><a href="#prog-e10-suscripciones-y-renovaciones-15-s-gate-g5">E10 — Suscripciones y renovaciones · 15 S · gate G5</a></li><li><a href="#prog-e11-logistica-y-fulfillment-5-s-gate-g6">E11 — Logística y fulfillment · 5 S · gate G6</a></li><li><a href="#prog-e12-integraciones-erp-crm-y-fabricantes-14-s-gate-g6">E12 — Integraciones ERP, CRM y fabricantes · 14 S · gate G6</a></li><li><a href="#prog-e13-copiloto-de-ventas-con-ia-15-s-gate-g7">E13 — Copiloto de ventas con IA · 15 S · gate G7</a></li><li><a href="#prog-fe-portal-del-reseller-frontend-32-s-gate-g9">FE — Portal del reseller (frontend) · 32 S · gate G9</a></li><li><a href="#prog-e14-operacion-cicd-y-continuidad-12-s-gate-g8">E14 — Operación, CI/CD y continuidad · 12 S · gate G8</a></li></ul></li><li><a href="#prog-5-bitacora-de-avance-lo-mas-reciente-primero">5. Bitácora de avance (lo más reciente primero)</a></li><li><a href="#prog-6-proximos-bloques">6. Próximos bloques</a></li><li><a href="#prog-7-lista-de-verificacion-para-actualizar-este-archivo">7. Lista de verificación para actualizar este archivo</a></li></ul></div>
         </div>
       </aside>
 
@@ -1821,7 +1821,7 @@ html[data-theme="dark"] .doc blockquote {
           <nav class="toc" aria-label="Contenido móvil">
             <div class="toc-group">
               <a class="toc-doc" href="#top">Progreso de implementación</a>
-              <ul class="toc-list"><li><a href="#prog-1-como-se-calcula-el">1. Cómo se calcula el %</a></li><li><a href="#prog-2-tablero-al-dia-de-hoy">2. Tablero al día de hoy</a></li><li><a href="#prog-3-etapas-orden-de-ejecucion-e1-e4-e2-e3-e5">3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)</a></li><li><a href="#prog-4-paquetes-por-etapa">4. Paquetes por etapa</a><ul class="toc-sub"><li><a href="#prog-e1-plataforma-y-contrato-tecnico-10-s-gate-g0-cerrada">E1 — Plataforma y contrato técnico · 10 S · gate G0 — cerrada</a></li><li><a href="#prog-e4-identidad-autorizacion-y-auditoria-8-s-gate-g2">E4 — Identidad, autorización y auditoría · 8 S · gate G2</a></li><li><a href="#prog-e2-red-comercial-12-s-gate-g1">E2 — Red comercial · 12 S · gate G1</a></li><li><a href="#prog-e3-catalogo-y-publicacion-9-s-gate-g1">E3 — Catálogo y publicación · 9 S · gate G1</a></li><li><a href="#prog-e5-pricing-engine-y-descuentos-15-s-gate-g3">E5 — Pricing Engine y descuentos · 15 S · gate G3</a></li><li><a href="#prog-e6-inventario-y-disponibilidad-8-s-gate-g3">E6 — Inventario y disponibilidad · 8 S · gate G3</a></li><li><a href="#prog-e7-carrito-cotizacion-e-idempotencia-http-11-s-gate-g4">E7 — Carrito, cotización e idempotencia HTTP · 11 S · gate G4</a></li><li><a href="#prog-e8-orden-credito-y-consistencia-17-s-gate-g4">E8 — Orden, crédito y consistencia · 17 S · gate G4</a></li><li><a href="#prog-e9-facturacion-9-s-gate-g5">E9 — Facturación · 9 S · gate G5</a></li><li><a href="#prog-e10-suscripciones-y-renovaciones-15-s-gate-g5">E10 — Suscripciones y renovaciones · 15 S · gate G5</a></li><li><a href="#prog-e11-logistica-y-fulfillment-5-s-gate-g6">E11 — Logística y fulfillment · 5 S · gate G6</a></li><li><a href="#prog-e12-integraciones-erp-crm-y-fabricantes-14-s-gate-g6">E12 — Integraciones ERP, CRM y fabricantes · 14 S · gate G6</a></li><li><a href="#prog-e13-copiloto-de-ventas-con-ia-15-s-gate-g7">E13 — Copiloto de ventas con IA · 15 S · gate G7</a></li><li><a href="#prog-e14-operacion-cicd-y-continuidad-12-s-gate-g8">E14 — Operación, CI/CD y continuidad · 12 S · gate G8</a></li></ul></li><li><a href="#prog-5-bitacora-de-avance-lo-mas-reciente-primero">5. Bitácora de avance (lo más reciente primero)</a></li><li><a href="#prog-6-proximos-bloques">6. Próximos bloques</a></li><li><a href="#prog-7-lista-de-verificacion-para-actualizar-este-archivo">7. Lista de verificación para actualizar este archivo</a></li></ul>
+              <ul class="toc-list"><li><a href="#prog-1-como-se-calcula-el">1. Cómo se calcula el %</a></li><li><a href="#prog-2-tablero-al-dia-de-hoy">2. Tablero al día de hoy</a></li><li><a href="#prog-3-etapas-orden-de-ejecucion-e1-e4-e2-e3-e5">3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)</a></li><li><a href="#prog-4-paquetes-por-etapa">4. Paquetes por etapa</a><ul class="toc-sub"><li><a href="#prog-e1-plataforma-y-contrato-tecnico-10-s-gate-g0-cerrada">E1 — Plataforma y contrato técnico · 10 S · gate G0 — cerrada</a></li><li><a href="#prog-e4-identidad-autorizacion-y-auditoria-8-s-gate-g2">E4 — Identidad, autorización y auditoría · 8 S · gate G2</a></li><li><a href="#prog-e2-red-comercial-12-s-gate-g1">E2 — Red comercial · 12 S · gate G1</a></li><li><a href="#prog-e3-catalogo-y-publicacion-9-s-gate-g1">E3 — Catálogo y publicación · 9 S · gate G1</a></li><li><a href="#prog-e5-pricing-engine-y-descuentos-15-s-gate-g3">E5 — Pricing Engine y descuentos · 15 S · gate G3</a></li><li><a href="#prog-e6-inventario-y-disponibilidad-8-s-gate-g3">E6 — Inventario y disponibilidad · 8 S · gate G3</a></li><li><a href="#prog-e7-carrito-cotizacion-e-idempotencia-http-11-s-gate-g4">E7 — Carrito, cotización e idempotencia HTTP · 11 S · gate G4</a></li><li><a href="#prog-e8-orden-credito-y-consistencia-17-s-gate-g4">E8 — Orden, crédito y consistencia · 17 S · gate G4</a></li><li><a href="#prog-e9-facturacion-9-s-gate-g5">E9 — Facturación · 9 S · gate G5</a></li><li><a href="#prog-e10-suscripciones-y-renovaciones-15-s-gate-g5">E10 — Suscripciones y renovaciones · 15 S · gate G5</a></li><li><a href="#prog-e11-logistica-y-fulfillment-5-s-gate-g6">E11 — Logística y fulfillment · 5 S · gate G6</a></li><li><a href="#prog-e12-integraciones-erp-crm-y-fabricantes-14-s-gate-g6">E12 — Integraciones ERP, CRM y fabricantes · 14 S · gate G6</a></li><li><a href="#prog-e13-copiloto-de-ventas-con-ia-15-s-gate-g7">E13 — Copiloto de ventas con IA · 15 S · gate G7</a></li><li><a href="#prog-fe-portal-del-reseller-frontend-32-s-gate-g9">FE — Portal del reseller (frontend) · 32 S · gate G9</a></li><li><a href="#prog-e14-operacion-cicd-y-continuidad-12-s-gate-g8">E14 — Operación, CI/CD y continuidad · 12 S · gate G8</a></li></ul></li><li><a href="#prog-5-bitacora-de-avance-lo-mas-reciente-primero">5. Bitácora de avance (lo más reciente primero)</a></li><li><a href="#prog-6-proximos-bloques">6. Próximos bloques</a></li><li><a href="#prog-7-lista-de-verificacion-para-actualizar-este-archivo">7. Lista de verificación para actualizar este archivo</a></li></ul>
             </div>
           </nav>
         </details>
@@ -1845,15 +1845,15 @@ html[data-theme="dark"] .doc blockquote {
   .prog-bar.done i { background: var(--gold); }
   .prog-caption { color: var(--muted); font-size: 0.82rem; margin: 0.5rem 0 1.1rem; }
 </style>
-<section class="prog-dashboard" aria-label="Tablero de avance"><div class="prog-kpis"><div class="prog-kpi"><span>Sesiones cerradas</span><strong>10,6 %</strong><small>17 de 160</small></div><div class="prog-kpi"><span>Paquetes cerrados</span><strong>11,8 %</strong><small>6 de 51</small></div><div class="prog-kpi"><span>Etapas cerradas</span><strong>7,1 %</strong><small>1 de 14 (E1)</small></div><div class="prog-kpi"><span>Gates verdes</span><strong>11,1 %</strong><small>1 de 9 (G0)</small></div></div><div class="prog-stages"><div class="prog-stage"><div class="prog-stage-head"><b>E1 · Plataforma y contrato técnico</b><span>10/10 S · 100 % · G0 · Cerrada</span></div><div class="prog-bar done"><i style="width:100.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E4 · Identidad, autorización y auditoría</b><span>0/8 S · 0 % · G2 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E2 · Red comercial</b><span>0/12 S · 0 % · G1 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E3 · Catálogo y publicación</b><span>0/9 S · 0 % · G1 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E5 · Pricing Engine y descuentos</b><span>0/15 S · 0 % · G3 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E6 · Inventario y disponibilidad</b><span>0/8 S · 0 % · G3 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E7 · Carrito, cotización e idempotencia HTTP</b><span>3/11 S · 27,3 % · G4 · En curso (WF-29)</span></div><div class="prog-bar"><i style="width:27.3%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E8 · Orden, crédito y consistencia</b><span>7/17 S · 41,2 % · G4 · En curso (WF-26, WF-29; WF-30 en curso)</span></div><div class="prog-bar"><i style="width:41.2%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E9 · Facturación</b><span>0/9 S · 0 % · G5 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E10 · Suscripciones y renovaciones</b><span>0/15 S · 0 % · G5 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E11 · Logística y fulfillment</b><span>0/5 S · 0 % · G6 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E12 · Integraciones ERP, CRM y fabricantes</b><span>0/14 S · 0 % · G6 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E13 · Copiloto de ventas con IA</b><span>0/15 S · 0 % · G7 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E14 · Operación, CI/CD y continuidad</b><span>0/12 S · 0 % · G8 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div></div><p class="prog-caption">Barras por etapa (S cerradas / S de la etapa). El detalle, el checklist de los 51 WF y la bitácora están abajo; el archivo editable es <code>PROGRESO.md</code>.</p></section><h1 id="prog-progreso-de-implementacion-marketplace-b2b-nexsys">Progreso de implementación — Marketplace B2B Nexsys</h1>
+<section class="prog-dashboard" aria-label="Tablero de avance"><div class="prog-kpis"><div class="prog-kpi"><span>Sesiones cerradas</span><strong>8,9 %</strong><small>17 de 192</small></div><div class="prog-kpi"><span>Paquetes cerrados</span><strong>10,2 %</strong><small>6 de 59</small></div><div class="prog-kpi"><span>Etapas cerradas</span><strong>7,1 %</strong><small>1 de 14 (E1)</small></div><div class="prog-kpi"><span>Gates verdes</span><strong>10,0 %</strong><small>1 de 10 (G0)</small></div><div class="prog-kpi"><span>Track FE (portal)</span><strong>0 %</strong><small>0 de 8 paquetes · 0 de 32 S · G9 pendiente</small></div></div><div class="prog-stages"><div class="prog-stage"><div class="prog-stage-head"><b>E1 · Plataforma y contrato técnico</b><span>10/10 S · 100 % · G0 · Cerrada</span></div><div class="prog-bar done"><i style="width:100.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E4 · Identidad, autorización y auditoría</b><span>0/8 S · 0 % · G2 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E2 · Red comercial</b><span>0/12 S · 0 % · G1 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E3 · Catálogo y publicación</b><span>0/9 S · 0 % · G1 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E5 · Pricing Engine y descuentos</b><span>0/15 S · 0 % · G3 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E6 · Inventario y disponibilidad</b><span>0/8 S · 0 % · G3 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E7 · Carrito, cotización e idempotencia HTTP</b><span>3/11 S · 27,3 % · G4 · En curso (WF-29)</span></div><div class="prog-bar"><i style="width:27.3%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E8 · Orden, crédito y consistencia</b><span>7/17 S · 41,2 % · G4 · En curso (WF-26, WF-29; WF-30 en curso)</span></div><div class="prog-bar"><i style="width:41.2%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E9 · Facturación</b><span>0/9 S · 0 % · G5 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E10 · Suscripciones y renovaciones</b><span>0/15 S · 0 % · G5 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E11 · Logística y fulfillment</b><span>0/5 S · 0 % · G6 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E12 · Integraciones ERP, CRM y fabricantes</b><span>0/14 S · 0 % · G6 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E13 · Copiloto de ventas con IA</b><span>0/15 S · 0 % · G7 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div><div class="prog-stage"><div class="prog-stage-head"><b>E14 · Operación, CI/CD y continuidad</b><span>0/12 S · 0 % · G8 · Pendiente</span></div><div class="prog-bar"><i style="width:0.0%"></i></div></div></div><p class="prog-caption">Barras por etapa (S cerradas / S de la etapa). El detalle, el checklist de los 51 WF y los 8 FE y la bitácora están abajo; el archivo editable es <code>PROGRESO.md</code>.</p></section><h1 id="prog-progreso-de-implementacion-marketplace-b2b-nexsys">Progreso de implementación — Marketplace B2B Nexsys</h1>
 <blockquote>
 <p><strong>Este es el archivo único para seguir el avance en %.</strong> Se actualiza al cerrar cada bloque de trabajo, junto con <code>AI_CONTEXT.md</code> §7 y el diario del agente. La referencia del plan es <code>docs/06_plan_implementacion_detallado.md</code> (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).</p>
 </blockquote>
 <ul>
-<li><strong>Vista HTML:</strong> <code>docs/progreso_implementacion.html</code> (tarjeta 12 del índice), generada desde este archivo con <code>python scripts\build_docs.py</code>.</li>
-<li><strong>Última actualización:</strong> 2026-12-25 (cierre de diseño y fix pack; sin sesiones de código nuevas).</li>
+<li><strong>Vista HTML:</strong> <code>docs/progreso_implementacion.html</code> (tarjeta 13 del índice), generada desde este archivo con <code>python scripts\build_docs.py</code>.</li>
+<li><strong>Última actualización:</strong> 2026-12-25 (se añade el track de frontend: portal del reseller, 8 FE / 32 S / gate G9; sin sesiones de código nuevas).</li>
 <li><strong>Línea base de código:</strong> commit <code>3f0c29f</code>; último <code>mvn -B -o verify</code> con PostgreSQL real: <strong>106 pruebas, 0 fallos, 0 errores, 0 omitidas</strong>.</li>
-<li><strong>Estado:</strong> listo para implementar. Siguiente bloque: <strong>WF-30</strong> (pruebas de integración PostgreSQL), después <strong>E4</strong> (WF-12…14) y <strong>E2</strong> (WF-05…08).</li>
+<li><strong>Estado:</strong> listo para implementar. Alcance total: <strong>59 paquetes</strong> (51 WF de backend + 8 FE de portal), <strong>192 sesiones</strong> (160 + 32) y <strong>10 gates</strong> (G0–G9). Siguiente bloque: <strong>WF-30</strong> (pruebas de integración PostgreSQL), después <strong>E4</strong> (WF-12…14) y <strong>FE-01</strong> (base del portal, tras E4).</li>
 </ul>
 <hr />
 <h2 id="prog-1-como-se-calcula-el">1. Cómo se calcula el %</h2>
@@ -1868,13 +1868,13 @@ html[data-theme="dark"] .doc blockquote {
 <tbody>
 <tr>
 <td><strong>% sesiones cerradas</strong></td>
-<td>Σ S de etapas con gate verde + Σ S de paquetes cerrados fuera de esas etapas cuando el plan les asigna S explícita (hoy solo WF-26 = 4, WF-29 = 3, WF-30 = 4 según <code>06</code> §9.1) ÷ <strong>160</strong></td>
+<td>Σ S de etapas con gate verde + Σ S de paquetes cerrados fuera de esas etapas cuando el plan les asigna S explícita (hoy solo WF-26 = 4, WF-29 = 3, WF-30 = 4 según <code>06</code> §9.1) ÷ <strong>192</strong> (160 backend + 32 frontend)</td>
 <td><code>06</code> §4 y §9.1</td>
 </tr>
 <tr>
 <td><strong>% paquetes cerrados</strong></td>
-<td>WF cerrados ÷ <strong>51</strong></td>
-<td><code>06</code> §4</td>
+<td>Paquetes cerrados (WF + FE) ÷ <strong>59</strong> (51 WF + 8 FE)</td>
+<td><code>06</code> §4, §4.1</td>
 </tr>
 <tr>
 <td><strong>% etapas cerradas</strong></td>
@@ -1883,7 +1883,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td><strong>% gates verdes</strong></td>
-<td>Gates con evidencia en verde ÷ <strong>9</strong> (G0…G8)</td>
+<td>Gates con evidencia en verde ÷ <strong>10</strong> (G0…G9)</td>
 <td><code>06</code> §4</td>
 </tr>
 </tbody>
@@ -1908,13 +1908,13 @@ html[data-theme="dark"] .doc blockquote {
 <tbody>
 <tr>
 <td>Sesiones cerradas</td>
-<td>17 de 160</td>
-<td><strong>10,6 %</strong></td>
+<td>17 de 192</td>
+<td><strong>8,9 %</strong></td>
 </tr>
 <tr>
 <td>Paquetes cerrados</td>
-<td>6 de 51</td>
-<td><strong>11,8 %</strong></td>
+<td>6 de 59</td>
+<td><strong>10,2 %</strong></td>
 </tr>
 <tr>
 <td>Etapas cerradas</td>
@@ -1923,8 +1923,13 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td>Gates verdes</td>
-<td>1 de 9 (G0)</td>
-<td><strong>11,1 %</strong></td>
+<td>1 de 10 (G0)</td>
+<td><strong>10,0 %</strong></td>
+</tr>
+<tr>
+<td>Track FE (portal)</td>
+<td>0 de 8 paquetes · 0 de 32 S · G9 pendiente</td>
+<td><strong>0 %</strong></td>
 </tr>
 <tr>
 <td>Pruebas</td>
@@ -1943,7 +1948,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 </tbody>
 </table></div>
-<p><strong>Cierre de referencia:</strong> Corte A al 100 % (R1 + WF-26 + WF-29 = 17 S). Al cerrar WF-30: 21 de 160 sesiones (<strong>13,1 %</strong>), 7 de 51 paquetes (<strong>13,7 %</strong>), R2 cerrada.</p>
+<p><strong>Cierre de referencia:</strong> Corte A al 100 % (R1 + WF-26 + WF-29 = 17 S). Al cerrar WF-30: 21 de 192 sesiones (<strong>10,9 %</strong>), 7 de 59 paquetes (<strong>11,9 %</strong>), R2 cerrada.</p>
 <hr />
 <h2 id="prog-3-etapas-orden-de-ejecucion-e1-e4-e2-e3-e5">3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)</h2>
 <div class="table-wrap"><table>
@@ -2116,14 +2121,25 @@ html[data-theme="dark"] .doc blockquote {
 <td>Pendiente</td>
 </tr>
 <tr>
+<td>—</td>
+<td>FE</td>
+<td>Portal del reseller (frontend, transversal)</td>
+<td>FE-01…08</td>
+<td>32</td>
+<td>0</td>
+<td>0 %</td>
+<td>G9</td>
+<td>Pendiente</td>
+</tr>
+<tr>
 <td></td>
 <td></td>
 <td><strong>Total</strong></td>
-<td><strong>51</strong></td>
-<td><strong>160</strong></td>
+<td><strong>59</strong></td>
+<td><strong>192</strong></td>
 <td><strong>17</strong></td>
-<td><strong>10,6 %</strong></td>
-<td><strong>1 de 9</strong></td>
+<td><strong>8,9 %</strong></td>
+<td><strong>1 de 10</strong></td>
 <td></td>
 </tr>
 </tbody>
@@ -2218,6 +2234,20 @@ html[data-theme="dark"] .doc blockquote {
 <li>[ ] WF-46 · <code>draft_quote</code> y borrador con confirmación humana</li>
 <li>[ ] WF-47 · Golden set, evaluación, red teaming y gobernanza</li>
 </ul>
+<h3 id="prog-fe-portal-del-reseller-frontend-32-s-gate-g9">FE — Portal del reseller (frontend) · 32 S · gate G9</h3>
+<ul>
+<li>[ ] FE-01 · Base del portal: Next.js + TS, OIDC PKCE, BFF-lite con cookie <code>httpOnly</code>, <code>/me</code>, navegación por rol, CI (depende de E4)</li>
+<li>[ ] FE-02 · Catálogo y ficha de SKU: búsqueda, filtros, precio con desglose, disponibilidad con <code>observedAt</code> (depende de E3, E5)</li>
+<li>[ ] FE-03 · Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración (depende de E7)</li>
+<li>[ ] FE-04 · Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con <code>If-Match</code>, aprobación (depende de E7, E5, E4)</li>
+<li>[ ] FE-05 · Orden: crear con <code>Idempotency-Key</code>, confirmar, cancelar, diálogos <code>409</code>/<code>412</code>/<code>422</code> (depende de E8)</li>
+<li>[ ] FE-06 · Facturación: lista y detalle, impuestos, totales, notas crédito (depende de E9)</li>
+<li>[ ] FE-07 · E2E (Playwright), accesibilidad (axe), contrato OpenAPI, matriz rol × acción (depende de FE-01…FE-06)</li>
+<li>[ ] FE-08 · Operación del portal: compose, web-vitals, <code>correlationId</code>, runbooks y guía de demo (depende de FE-07, E14)</li>
+</ul>
+<blockquote>
+<p>El portal es el único frontend del primer corte (<code>docs/11_frontend_portal.md</code>); la consola de operaciones, el copiloto en UI, suscripciones y logística en pantalla quedan fuera.</p>
+</blockquote>
 <h3 id="prog-e14-operacion-cicd-y-continuidad-12-s-gate-g8">E14 — Operación, CI/CD y continuidad · 12 S · gate G8</h3>
 <ul>
 <li>[ ] WF-48 · Docker Compose, seed y CI</li>
@@ -2242,12 +2272,21 @@ html[data-theme="dark"] .doc blockquote {
 <tbody>
 <tr>
 <td>2026-12-25</td>
+<td>Track FE adoptado (diseño; sin código nuevo)</td>
+<td>+0</td>
+<td>+0</td>
+<td><code>11_frontend_portal.md</code>; <code>06</code> §4.1 y §10; plan y tablero recalculados a 192 S / 59 paquetes / 10 gates</td>
+<td>8,9 %</td>
+<td>10,2 %</td>
+</tr>
+<tr>
+<td>2026-12-25</td>
 <td>Diseño y fix pack (sin código nuevo)</td>
 <td>+0</td>
 <td>+0</td>
 <td>Auditoría de coherencia, fix pack, glosario, docs 07–10, revisión 02–05; commits <code>ceb6ba5</code>, <code>47fc010</code>, <code>3f0c29f</code>; <code>mvn verify</code> 106 verdes</td>
-<td>10,6 %</td>
-<td>11,8 %</td>
+<td>8,9 %</td>
+<td>10,2 %</td>
 </tr>
 <tr>
 <td>2026-12-24</td>
@@ -2255,8 +2294,8 @@ html[data-theme="dark"] .doc blockquote {
 <td>17</td>
 <td>6</td>
 <td><code>mvn verify</code> con PostgreSQL real: 106 pruebas, 0 fallos, 0 omitidas; commit <code>d89ed04</code></td>
-<td>10,6 %</td>
-<td>11,8 %</td>
+<td>8,9 %</td>
+<td>10,2 %</td>
 </tr>
 <tr>
 <td>—</td>
@@ -2289,8 +2328,8 @@ html[data-theme="dark"] .doc blockquote {
 <td>+4</td>
 <td>+1</td>
 <td>Pegar salida de <code>mvn -B -o verify</code> y commit</td>
-<td>13,1 %</td>
-<td>13,7 %</td>
+<td>10,9 %</td>
+<td>11,9 %</td>
 </tr>
 </tbody>
 </table></div>
@@ -2312,35 +2351,42 @@ html[data-theme="dark"] .doc blockquote {
 <td>Cerrar WF-30 (R2)</td>
 <td>WF-30</td>
 <td>4</td>
-<td>21 S (13,1 %), 7 WF (13,7 %), R2 cerrada</td>
+<td>21 S (10,9 %), 7 paquetes (11,9 %), R2 cerrada</td>
 </tr>
 <tr>
 <td>2</td>
 <td>E4</td>
 <td>WF-12, WF-13, WF-14</td>
 <td>8</td>
-<td>29 S (18,1 %), 10 WF (19,6 %), etapa E4 y gate G2 cerrados</td>
+<td>29 S (15,1 %), 10 paquetes (16,9 %), etapa E4 y gate G2 cerrados</td>
 </tr>
 <tr>
 <td>3</td>
-<td>E2</td>
-<td>WF-05…08</td>
-<td>12</td>
-<td>41 S (25,6 %), 14 WF (27,5 %), etapa E2 y gate G1 cerrados</td>
+<td>FE-01 (base del portal, tras E4)</td>
+<td>FE-01</td>
+<td>4</td>
+<td>33 S (17,2 %), 11 paquetes (18,6 %)</td>
 </tr>
 <tr>
 <td>4</td>
-<td>E3</td>
-<td>WF-09…11</td>
-<td>9</td>
-<td>50 S (31,3 %), 17 WF (33,3 %), etapa E3 cerrada</td>
+<td>E2</td>
+<td>WF-05…08</td>
+<td>12</td>
+<td>45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados</td>
 </tr>
 <tr>
 <td>5</td>
-<td>E5 y E6</td>
-<td>WF-15…21</td>
-<td>23</td>
-<td>73 S (45,6 %), 24 WF (47,1 %), gates G3 cerrados</td>
+<td>E3</td>
+<td>WF-09…11</td>
+<td>9</td>
+<td>54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada</td>
+</tr>
+<tr>
+<td>6</td>
+<td>E5 + FE-02</td>
+<td>WF-15…18, FE-02</td>
+<td>19</td>
+<td>73 S (38,0 %), 23 paquetes (39,0 %), gate G3</td>
 </tr>
 </tbody>
 </table></div>

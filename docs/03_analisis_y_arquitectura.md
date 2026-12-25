@@ -3,7 +3,7 @@
 
 > **Cómo usar este documento en entrevista.** Se distinguen tres capas y no se mezclan: (1) **hechos públicos** de Nexsys, con fuente; (2) **propuesta arquitectónica** de esta preparación, presentada como decisión con alternativas y trade-offs; (3) **supuestos por validar** en el descubrimiento. Nunca presentar la propuesta como experiencia vivida.
 
-> **Actualización 24-dic-2026.** El alcance de producto no cambia: siguen los 24 módulos y las 4 macro-fases. Se alineó el detalle con el diseño vigente: estados y fallo de aprovisionamiento de `Subscription` (`PROVISIONING_FAILED`) y evento `ProvisioningFailed`; evento `ReconciliationMismatch`; evento de reserva `InventoryReserved`; SLO y RTO/RPO iguales a `05_robustez.md` §9; y la §10 se declara mapa de macro-fases, con el plan ejecutable (14 etapas, 51 paquetes, 9 gates, 160 sesiones) en `06_plan_implementacion_detallado.md`. El estado de construcción se actualizó al 24-dic.
+> **Actualización 24-dic-2026.** El alcance de producto no cambia: siguen los 24 módulos y las 4 macro-fases. Se alineó el detalle con el diseño vigente: estados y fallo de aprovisionamiento de `Subscription` (`PROVISIONING_FAILED`) y evento `ProvisioningFailed`; evento `ReconciliationMismatch`; evento de reserva `InventoryReserved`; SLO y RTO/RPO iguales a `05_robustez.md` §9; y la §10 se declara mapa de macro-fases, con el plan ejecutable (14 etapas, 51 paquetes de backend + 8 FE de portal, 10 gates, 192 sesiones) en `06_plan_implementacion_detallado.md`. El estado de construcción se actualizó al 24-dic.
 
 > **Revisión de coherencia 24-dic-2026 (segunda pasada).** Se eliminaron las referencias a la ruta de 5 días y a los bloques `M2.x`: la §10.2–§10.6 hablan en etapas E1–E14 y paquetes WF. El ciclo de dependencias `billing` ↔ `subscriptions` se rompió (billing consume eventos; subscriptions no conoce a billing). El catálogo de tools quedó en 11 (`draft_quote` no persiste; `get_order_status`, `get_quote`, `search_knowledge` añadidas). El endpoint de pricing es `POST /api/v1/pricing/calculations`. Los criterios de IA y los SLO son los de `05` §7.5 y §9.1.
 
@@ -15,7 +15,7 @@
 
 La propuesta no es "crear un marketplace desde cero". Es **evolucionar el marketplace de canal que Nexsys ya opera** hacia una plataforma B2B unificada que cubre los dos motores de ingreso —hardware transaccional y suscripción cloud— sobre un mismo modelo de socios, precios, disponibilidad y trazabilidad, **integrándose con ERP, CRM y portales de fabricantes en lugar de reemplazarlos**.
 
-Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox transaccional → Kafka** para integración, **FastAPI** separado para el AI Sales Copilot y un **portal web** como cliente de la API. La construcción se ordena en **4 fases** —fundaciones comerciales, motor transaccional, ingresos recurrentes y cumplimiento, inteligencia y operación—; el detalle ejecutable de esas fases (14 etapas, 51 paquetes, 9 gates, 160 sesiones) está en `06_plan_implementacion_detallado.md`.
+Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox transaccional → Kafka** para integración, **FastAPI** separado para el AI Sales Copilot y un **portal web** como cliente de la API. La construcción se ordena en **4 fases** —fundaciones comerciales, motor transaccional, ingresos recurrentes y cumplimiento, inteligencia y operación—; el detalle ejecutable de esas fases (14 etapas, 51 paquetes de backend + 8 FE de portal, 10 gates, 192 sesiones) está en `06_plan_implementacion_detallado.md`.
 
 **Seis decisiones sostienen la propuesta**
 
@@ -289,6 +289,8 @@ Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox tr
   <text x="20" y="580" font-size="10.5" fill="var(--muted)">Redis: solo si hay evidencia de cuello de botella (caché de catálogo/precio con TTL corto e invalidación por evento). No aparece en el camino crítico.</text>
 </svg>
 <figcaption class="chain-caption">El núcleo es un único despliegue Spring Boot con módulos internos; el copiloto nace separado por lenguaje y cadencia; Kafka solo transporta integración con sistemas externos. El diagrama muestra los módulos comerciales principales; `logistics`, `integration`, `audit` e `identity` (dentro de `platform`) se omiten por claridad.</figcaption>
+
+**Portal web (frontend).** El contenedor «Portal web» es una aplicación Next.js + TypeScript que consume `/api/v1` a través de un BFF-lite con cookie `httpOnly` (OIDC PKCE), sin lógica de negocio en el cliente; su primer corte es el portal del reseller (login, catálogo, precio explicable, carrito, cotización, orden y factura), con 8 paquetes FE, 32 sesiones y gate G9. Diseño completo en `11_frontend_portal.md`; decisión en ADR-13.
 </figure>
 
 ### 3.3 Nivel 3 — Componentes internos del núcleo
@@ -338,6 +340,7 @@ Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox tr
 | ADR-10 | **Eventos de dominio versionados** con sobre (`eventId`, `type`, `version`, `occurredAt`, `tenantId`, `correlationId`, `causationId`, `payload`) | Publicar entidades completas | Evolución sin romper consumidores; trazabilidad causal | Gobierno de esquemas y compatibilidad hacia atrás | Consumidores que exigen el estado completo → proyecciones |
 | ADR-11 | **Redis solo con evidencia**; caché de catálogo/precio con TTL corto e invalidación por evento | Caché desde el día uno | Evitar una fuente de inconsistencia de precios | Si aparece, requiere invalidación explícita y observabilidad | p95 de lectura fuera de objetivo con causa medida en BD |
 | ADR-12 | **Auditoría append-only** y correlación por `correlationId` en API, eventos y logs | Logs de aplicación como auditoría | Evidencia reconstruible para disputas y auditoría interna | Volumen y retención definidos; exportación a SIEM | Exigencia de retención regulatoria específica |
+| ADR-13 | **Portal web Next.js/TypeScript con BFF-lite**: OIDC PKCE, cookie `httpOnly`, tipos desde OpenAPI, sin lógica de negocio en el cliente | SPA sin BFF con token en `localStorage`; o añadir lógica de precio en la UI | El navegador no ve el JWT, no hay CORS y el contrato manda sobre la UI; P-13 y ADR-09 se mantienen | 8 paquetes FE, 32 S y gate G9 (`11_frontend_portal.md`); exige CI de frontend y pruebas E2E | Equipo sin capacidad de frontend o cambio de framework |
 
 ---
 
@@ -516,7 +519,7 @@ Los contratos verificables que derivan de aquí —las 17 propiedades P-01…P-1
 
 ## 10. Plan de macro-fases
 
-Esta sección es el mapa de las **4 macro-fases** que ordenan el alcance; no es el plan de ejecución. La descomposición ejecutable —**14 etapas (E1–E14), 51 paquetes (WF-01…WF-51), 9 gates (G0–G8) y 160 sesiones de 2 h**, con DoR/DoD, secuencia de migraciones V2–V18, rebanadas de demo 24–27 dic, horizonte de 90 días y alcance negativo— vive en `06_plan_implementacion_detallado.md`.
+Esta sección es el mapa de las **4 macro-fases** que ordenan el alcance; no es el plan de ejecución. La descomposición ejecutable —**14 etapas (E1–E14), 51 paquetes de backend (WF-01…WF-51), 8 paquetes de frontend para el portal del reseller (FE-01…FE-08), 10 gates (G0–G9) y 192 sesiones de 2 h** (160 backend + 32 portal), con DoR/DoD, secuencia de migraciones V2–V18, rebanadas de demo 24–27 dic, horizonte de 90 días y alcance negativo— vive en `06_plan_implementacion_detallado.md` y `11_frontend_portal.md`.
 
 ### 10.1 Cómo leer el plan y Definition of Done
 
@@ -603,7 +606,7 @@ Las 4 fases no cambian el alcance: **los 24 módulos siguen en el mapa**; las fa
 
 ### 10.8 Estado al cierre del 24 de diciembre
 
-- **Hecho (documentación):** `00_plan_maestro.md`, `01_modelo_negocio.md`, `02_modelo_dominio_completo.md`, este documento, `04_diagramas_uml.md` (28 diagramas, alineado con robustez), `05_robustez.md` (17 propiedades verificables P-01…P-17) y `06_plan_implementacion_detallado.md` (14 etapas, 51 paquetes, 9 gates, 160 sesiones), más el sitio HTML.
+- **Hecho (documentación):** `00_plan_maestro.md`, `01_modelo_negocio.md`, `02_modelo_dominio_completo.md`, este documento, `04_diagramas_uml.md` (28 diagramas, alineado con robustez), `05_robustez.md` (17 propiedades verificables P-01…P-17) y `06_plan_implementacion_detallado.md` (14 etapas, 51 paquetes de backend + 8 FE de portal, 10 gates, 192 sesiones), más el sitio HTML.
 - **Hecho (código):** `marketplace-core` con `Tenant`, `Partner`, `Product`, `Sku`, `PriceList`, `PriceListItem`, `Money`, `V1`–`V3`, `V14` y `V14_1`, `SalesOrder` (WF-26/WF-29), RLS, idempotencia HTTP, outbox/inbox y relay/sweeper/replay (WF-30 en código) y **106 pruebas en verde** (0 fallos, 0 omitidas). La prueba de integración PostgreSQL de WF-30 está pendiente.
 - **Siguiente bloque:** cerrar la prueba de integración de WF-30 (8 criterios); después E4 → E2 → E3 según `06` §4–§8 (el primer commit ya existe: línea base `d89ed04` del 24-dic-2026).
 - **Planificado, no iniciado:** etapas E2–E14 (Fase 1 restante y Fases 2–4). Documentos pendientes con numeración fijada: `07_plan_90_dias.md`, `08_ai_copilot_y_mcp.md`, `09_integraciones_y_progress.md`, `10_story_bank.md` y `11_prueba_tecnica/`; repos `ai-copilot/`, `erp-integration/`, `infra/`.
@@ -632,6 +635,6 @@ Las 4 fases no cambian el alcance: **los 24 módulos siguen en el mapa**; las fa
 2. **Forma de la solución (45 s):** "Propongo un monolito modular Spring Boot con PostgreSQL: los módulos reflejan los bounded contexts del dominio. El outbox transaccional publica a Kafka solo hacia fuera; el copiloto va separado en FastAPI y solo consulta tools."
 3. **Decisiones y trade-offs (60 s):** "Elegí monolito modular sobre microservicios porque las fronteras aún no son estables y las invariantes entre precio, cotización, orden y stock son fuertes; extraeré Pricing u Order Management cuando haya una señal medida. El ERP sigue siendo dueño de la contabilidad: acepto consistencia eventual a cambio de cero pérdida de órdenes."
 4. **Riesgos y gobierno (30 s):** "Los riesgos son doble fuente de verdad, fuga entre tenants y un LLM inventando datos. Los mitigo con propiedad de datos explícita, aislamiento probado en CI y tool calling obligatorio con evaluación y human-in-the-loop."
-5. **Estado y siguiente paso (15 s):** "Tengo el dominio documentado, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de 14 etapas con 51 paquetes y 9 gates; en código hay 106 pruebas verdes sobre aislamiento, contrato de error, idempotencia, orden y outbox, y la prueba de integración del relay de WF-30 está pendiente. El repositorio ya tiene línea base y fix pack de coherencia; el siguiente bloque es cerrar esa prueba y después seguir E4 → E2 → E3."
+5. **Estado y siguiente paso (15 s):** "Tengo el dominio documentado, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de 14 etapas con 51 paquetes de backend, 8 de portal y 10 gates; en código hay 106 pruebas verdes sobre aislamiento, contrato de error, idempotencia, orden y outbox, y la prueba de integración del relay de WF-30 está pendiente. El repositorio ya tiene línea base y fix pack de coherencia; el siguiente bloque es cerrar esa prueba y después seguir E4 → E2 → E3."
 
 > **Regla de honestidad:** todo lo anterior es **propuesta**, salvo lo que se pueda mostrar en el repositorio: `marketplace-core`, `docs/` y las pruebas. Si preguntan "¿lo has hecho?", la respuesta es "he construido este núcleo y esta documentación; mi propuesta para Nexsys es…".

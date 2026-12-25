@@ -393,7 +393,7 @@ EXTRA_DOCS = [
         "note": "<strong>Fuente editable:</strong> <code>docs/07_plan_90_dias.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.",
         "pills": [
             "4 tramos · 13 semanas",
-            "160 sesiones · 35 de holgura",
+            "192 S · 160 backend + 32 portal",
             "Hitos día 30 · 60 · 90",
             "SLO de 05 §9.1",
         ],
@@ -464,8 +464,30 @@ EXTRA_DOCS = [
             "Regla de honestidad",
         ],
         "prev": "09_integraciones_y_progress.html",
-        "next": "index.html",
+        "next": "11_frontend_portal.html",
         "footer_left": "Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026",
+    },
+    {
+        "src": "11_frontend_portal.md",
+        "out": "11_frontend_portal.html",
+        "prefix": "fe-",
+        "anchor": "frontend-portal",
+        "short": "Portal del reseller (frontend)",
+        "title": "Nexsys · Portal del reseller (frontend)",
+        "desc": "Track de frontend del Marketplace B2B: portal del reseller en Next.js y TypeScript, 8 paquetes FE, 32 sesiones, BFF-lite, OIDC PKCE, reglas de UX y gate G9.",
+        "kicker": "Documento aparte · Track FE · Portal del reseller · 8 paquetes · 32 S",
+        "h1": 'Portal del reseller: <span class="cover-accent">frontend</span>',
+        "lead": "Ocho paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz: login, catálogo, precio explicable, carrito, cotización con aprobación de descuento, orden y factura.",
+        "note": "<strong>Fuente editable:</strong> <code>docs/11_frontend_portal.md</code> · Primer corte: portal del reseller (la consola de operaciones y el copiloto en UI quedan fuera).",
+        "pills": [
+            "8 paquetes FE · 32 S",
+            "Next.js + TypeScript",
+            "Cookie httpOnly · OIDC PKCE",
+            "Gate G9 · Playwright + axe",
+        ],
+        "prev": "10_story_bank.html",
+        "next": "progreso_implementacion.html",
+        "footer_left": "Documento de preparación · Nexsys de Colombia · 25 de diciembre de 2026",
     },
 ]
 
@@ -545,7 +567,7 @@ def build_progress(css, js):
     kpis = []
     for line in text.splitlines():
         m = re.match(
-            r"^\|\s*(Sesiones cerradas|Paquetes cerrados|Etapas cerradas|Gates verdes)\s*\|\s*([^|]+?)\s*\|\s*\*\*(.+?)\*\*\s*\|",
+            r"^\|\s*(Sesiones cerradas|Paquetes cerrados|Etapas cerradas|Gates verdes|Track FE \(portal\))\s*\|\s*([^|]+?)\s*\|\s*\*\*(.+?)\*\*\s*\|",
             line,
         )
         if m:
@@ -598,28 +620,28 @@ def build_progress(css, js):
         + '<div class="prog-stages">'
         + "".join(bars)
         + "</div>"
-        + '<p class="prog-caption">Barras por etapa (S cerradas / S de la etapa). El detalle, el checklist de los 51 WF y la bitácora están abajo; el archivo editable es <code>PROGRESO.md</code>.</p>'
+        + '<p class="prog-caption">Barras por etapa (S cerradas / S de la etapa). El detalle, el checklist de los 51 WF y los 8 FE y la bitácora están abajo; el archivo editable es <code>PROGRESO.md</code>.</p>'
         + "</section>"
     )
 
     pills = "".join(
         f'<span class="pill">{html.escape(p)}</span>'
         for p in [
-            "17/160 S · 10,6 %",
-            "6/51 WF · 11,8 %",
+            "17/192 S · 8,9 %",
+            "6/59 paq. · 10,2 %",
             "E1 cerrada · G0",
             "WF-30 en curso",
         ]
     )
     meta = {
-        "desc": "Tablero de avance de la implementación del Marketplace B2B de Nexsys: porcentaje por sesiones, paquetes, etapas y gates, con el checklist de los 51 WF.",
+        "desc": "Tablero de avance de la implementación del Marketplace B2B de Nexsys: porcentaje por sesiones, paquetes, etapas y gates, con el checklist de los 51 WF y los 8 FE.",
         "title": "Nexsys · Progreso de implementación",
-        "kicker": "Seguimiento · % de avance · 14 etapas · 51 WF",
+        "kicker": "Seguimiento · % de avance · 14 etapas · 51 WF + 8 FE",
         "h1": 'Progreso de <span class="cover-accent">implementación</span>',
         "lead": "Avance por fases del plan de 14 etapas y 51 paquetes: porcentaje por sesiones, paquetes, etapas y gates, checklist por etapa y bitácora de cada bloque cerrado.",
         "note": "<strong>Fuente editable:</strong> <code>PROGRESO.md</code> (raíz del repo) · Se regenera con <code>python scripts\\build_docs.py</code> · Actualizado al 25-dic-2026.",
         "pills": pills,
-        "prev": "10_story_bank.html",
+        "prev": "11_frontend_portal.html",
         "next": "index.html",
         "short": "Progreso de implementación",
         "anchor": "progreso",

@@ -1,7 +1,7 @@
 # Módulo 6 — Plan de implementación detallado
-## 4 macro-fases, 14 etapas, 51 paquetes de trabajo y 160 sesiones
+## 4 macro-fases, 14 etapas, 51 paquetes de backend + 8 de frontend (portal) y 192 sesiones
 
-> **Qué es este documento.** Las 4 fases de `00_plan_maestro.md` §6 y `03_analisis_y_arquitectura.md` §10 son macro-fases: ordenan el alcance, pero no dicen qué se escribe, en qué orden, con qué migración, con qué endpoint, con qué evento ni con qué prueba. Este documento las descompone en **14 etapas**, **51 paquetes de trabajo (WF-01…WF-51)** y **9 gates (G0…G8)**, cada uno con entregables concretos, pruebas y propiedad de robustez que protege. No reemplaza a los documentos 00–05: los aterriza.
+> **Qué es este documento.** Las 4 fases de `00_plan_maestro.md` §6 y `03_analisis_y_arquitectura.md` §10 son macro-fases: ordenan el alcance, pero no dicen qué se escribe, en qué orden, con qué migración, con qué endpoint, con qué evento ni con qué prueba. Este documento las descompone en **14 etapas**, **51 paquetes de backend (WF-01…WF-51)**, **8 paquetes de frontend para el portal del reseller (FE-01…FE-08)** y **10 gates (G0…G9)**, cada uno con entregables concretos, pruebas y propiedad de robustez que protege. No reemplaza a los documentos 00–05: los aterriza. El frontend se desarrolla en `11_frontend_portal.md`.
 
 **Estado honesto.** El código tiene `V1`–`V3`, `V14`, `V14_1`, los agregados básicos de `tenancy`, `ordering` (WF-26/WF-29), `shared`, `audit`, `catalog`, `network`, `pricing` e `integration` (WF-30 en código), con **106 pruebas verdes** (`AI_CONTEXT.md` §3). Las pruebas de integración PostgreSQL de WF-30 están pendientes. Este plan parte de ese estado real: el primer paquete no construye dominio, construye el arnés que hace verificable todo lo demás.
 
@@ -19,14 +19,15 @@
 |---|---|---|
 | F1–F4 | Macro-fases del producto | `00_plan_maestro.md` §6, `03` §10.2 |
 | E1–E14 | Etapas: sub-fases del plan, cada una con un gate propio (E = etapa) | este documento |
-| WF-01…WF-51 | Paquetes de trabajo (*work packages*): la unidad real de ejecución | este documento |
+| WF-01…WF-51 | Paquetes de trabajo de backend (*work packages*): la unidad real de ejecución | este documento |
+| FE-01…FE-08 | Paquetes de frontend del portal del reseller (8 paquetes, 32 S, gate G9) | `11_frontend_portal.md`; aquí §4.1 |
 | P-01…P-17 | Propiedades verificables de robustez | `05_robustez.md` §1 |
-| G0…G8 | Gates: evidencia mínima para cerrar una etapa (G0…G8: 9 gates) | este documento §4 |
+| G0…G9 | Gates: evidencia mínima para cerrar una etapa (G0…G8) o el portal (G9): 10 gates | este documento §4 |
 | V1…V18 | Migraciones Flyway en orden global de ejecución (V = versión): V1 núcleo, V2 robustez transversal, V3 RLS; V4–V18 la secuencia planificada de E2–E12; `V14_1` es la migración del relay ya aplicada en el código | §3.3, §5–§8 |
 | R1–R4 | Rebanadas de demo para el corte de entrevista | este documento §9 |
 | S | Sesión de 2 h de trabajo efectivo con pruebas | — |
 
-**Cómo leer las siglas.** En este documento `E` es etapa (no evento ni módulo), `G` es gate, `P` es propiedad de robustez, `V` es migración Flyway, `S` es sesión y `WF` es el prefijo de paquete de trabajo (*work package*, no un estado ni un flujo). Los módulos del producto se nombran con su número (1–24) o como «módulo N».
+**Cómo leer las siglas.** En este documento `E` es etapa (no evento ni módulo), `G` es gate, `P` es propiedad de robustez, `V` es migración Flyway, `S` es sesión, `WF` es el prefijo de paquete de trabajo de backend (*work package*, no un estado ni un flujo) y `FE` el de paquete de frontend (portal del reseller). Los módulos del producto se nombran con su número (1–24) o como «módulo N».
 
 **No confundir** los códigos M0–M8 de `00_plan_maestro.md` §4 (módulos de la preparación: negocio, núcleo, IA, DevOps, entrevista) con los **módulos numerados 1–24** de `02_modelo_dominio_completo.md` §3 (módulos del producto). Este plan usa «módulo» solo para los 24 del dominio; a los M0–M8 los llama por su nombre.
 
@@ -38,7 +39,8 @@
 | **F2 — Motor transaccional** | E5–E8 | 16 (WF-15…WF-30) | 6, 7, 9, 10, 11, 12, 13, 14 | 51 |
 | **F3 — Ingresos recurrentes y cumplimiento** | E9–E12 | 13 (WF-31…WF-43) | 15, 16, 17, 18, 20, 21, 22 | 43 |
 | **F4 — Inteligencia y operación** | E13–E14 | 8 (WF-44…WF-51) | Copiloto, RAG, agentes; CI/CD, observabilidad, K8s | 27 |
-| **Total** | **14** | **51** | **24 módulos + transversales** | **160 (320 h)** |
+| **FE — Portal del reseller (frontend)** | transversal (tras E4, E5, E7, E8, E9 y E14) | 8 (FE-01…FE-08) | UI sobre 1–15 (catálogo, precio, carrito, cotización, orden, factura) | 32 |
+| **Total** | **14 etapas + track FE** | **59 (51 WF + 8 FE)** | **24 módulos + transversales + portal** | **192 (384 h)** |
 
 ### 1.2 Por qué se rompe en 14 etapas y no en 4
 
@@ -136,7 +138,7 @@ Ningún paquete se cierra sin declarar en su fila **qué propiedad P protege** y
 | «Exactly once» en Kafka | No existe de forma honesta; se implementa idempotencia + deduplicación por inbox | `05` §12 |
 | Migración de datos legados | No hay fuente conocida todavía | discovery |
 
-### 3.8 Estimación por etapa
+### 3.8 Estimación por etapa (backend)
 
 | Etapa | Sesiones | Etapa | Sesiones | Etapa | Sesiones |
 |---|---|---|---|---|---|
@@ -144,7 +146,9 @@ Ningún paquete se cierra sin declarar en su fila **qué propiedad P protege** y
 | E2 | 12 | E7 | 11 | E12 | 14 |
 | E3 | 9 | E8 | 17 | E13 | 15 |
 | E4 | 8 | E9 | 9 | E14 | 12 |
-| E5 | 15 | E10 | 15 | **Total** | **160** |
+| E5 | 15 | E10 | 15 | **Total backend** | **160** |
+
+El track de frontend (FE-01…FE-08, §4.1) suma **32 S** más: **192 S y 59 paquetes** en total.
 
 ---
 
@@ -180,8 +184,26 @@ Ningún paquete se cierra sin declarar en su fila **qué propiedad P protege** y
 | G6 | Logística e integraciones toleran fallos | ERP caído → orden local confirmada y una sola entrega al volver; DLQ con replay |
 | G7 | Copiloto con tools, citas y HITL | 0 precios inventados en golden set; borrador no persiste sin confirmación |
 | G8 | Stack reproducible y operable | `docker compose up` + smoke; restauración PITR medida; alertas de SLO probadas |
+| G9 | Portal del reseller operable de punta a punta | Playwright: login → catálogo → precio → carrito → cotización → aprobación de descuento → orden → factura; axe sin violaciones críticas; doble clic en «Crear orden» → una sola orden; token ausente de `localStorage` |
 
 **Camino crítico:** E1 → E4 → E2 → E3 → E5 → E7 → E8 → E9 → E10 → E12 → E14. E4 (identidad, autorización y auditoría) va antes de E2 para que la red comercial nazca con JWT, `@Audited` y `403 NOT_AUTHORIZED`; E6 (inventario) se puede ejecutar en paralelo con E3/E5 si hay dos personas; E11 y E13 tienen holgura.
+
+### 4.1 Track de frontend — Portal del reseller
+
+El marketplace se usa desde un portal, no desde Swagger. El frontend es un track con 8 paquetes (FE-01…FE-08), 32 sesiones y gate propio (G9); su diseño completo está en `11_frontend_portal.md`. Con una sola persona se intercala después de la etapa que le da API; no cambia el orden del backend.
+
+| Paquete | Entrega | Depende de | S |
+|---|---|---|---|
+| FE-01 | Base del portal: Next.js + TS, OIDC PKCE, BFF-lite con cookie `httpOnly`, `/me`, navegación por rol, `ProblemDetail`, CI | E4 | 4 |
+| FE-02 | Catálogo y ficha de SKU: búsqueda, filtros, precio con desglose, disponibilidad con `observedAt` | E3, E5 | 4 |
+| FE-03 | Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración | E7 | 4 |
+| FE-04 | Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con `If-Match`, solicitud y aprobación | E7, E5, E4 | 4 |
+| FE-05 | Orden: crear con `Idempotency-Key`, confirmar, cancelar, línea de tiempo, diálogos `409`/`412`/`422` | E8 | 4 |
+| FE-06 | Facturación: lista y detalle, impuestos, totales, notas crédito | E9 | 4 |
+| FE-07 | E2E (Playwright), accesibilidad (axe), contrato OpenAPI/MWS, matriz rol × acción | FE-01…FE-06 | 4 |
+| FE-08 | Operación del portal: contenedor en compose, web-vitals, `correlationId`, runbooks y guía de demo | FE-07, E14 | 4 |
+
+**Total:** 59 paquetes (51 WF + 8 FE), **192 sesiones** (160 + 32) y 10 gates (G0–G9). El impacto en el calendario y en la holgura está en §10.
 
 ---
 
@@ -436,7 +458,7 @@ Ningún paquete se cierra sin declarar en su fila **qué propiedad P protege** y
 
 ## 9. Corte de preparación: 24–27 de diciembre
 
-El plan completo son 160 sesiones. La entrevista es el **lunes 28 a las 8:30 a. m.** Entre el 24 y el 27 hay, con suerte, **16–21 sesiones reales** de 2 h (y el ensayo de la demo va aparte). Por eso el corte no es «E1 y E2», es una **selección vertical** que produce una demo defendible y deja el resto como plan.
+El plan completo son 192 sesiones (160 de backend + 32 de portal); el corte de entrevista usa solo backend. La entrevista es el **lunes 28 a las 8:30 a. m.** Entre el 24 y el 27 hay, con suerte, **16–21 sesiones reales** de 2 h (y el ensayo de la demo va aparte). Por eso el corte no es «E1 y E2», es una **selección vertical** que produce una demo defendible y deja el resto como plan.
 
 ### 9.1 Rebanadas de demo
 
@@ -471,29 +493,41 @@ Las sesiones de cada rebanada son la suma de las estimaciones de §3.8 para sus 
 
 Con 16–17 sesiones el calendario se corta después del viernes (Corte A): el fin de semana se dedica a ensayar y a preparar la explicación de lo que queda diseñado.
 
-**Lo que se dice y lo que no se dice.** No se presenta como implementado nada que no pase `mvn verify`. La frase correcta: «tengo el segmento transaccional con estas garantías probadas; el resto de este plan está dimensionado en 51 paquetes y sé cuál es el siguiente». El plan es el argumento de criterio; el código es la evidencia de ejecución.
+**Lo que se dice y lo que no se dice.** No se presenta como implementado nada que no pase `mvn verify`. La frase correcta: «tengo el segmento transaccional con estas garantías probadas; el resto de este plan está dimensionado en 59 paquetes (51 de backend y 8 del portal) y sé cuál es el siguiente». El plan es el argumento de criterio; el código es la evidencia de ejecución.
 
 ---
 
-## 10. Horizonte de 90 días (después de la entrevista)
+## 10. Horizonte: 90 días, 16 semanas o recorte (después de la entrevista)
 
-Supuesto de capacidad: **una persona dedicada, ~30 h efectivas por semana, 15 sesiones por semana**. 13 semanas × 15 = 195 sesiones; el plan usa 160, lo que deja **35 sesiones de holgura (18 %)** para descubrimiento, retrabajo y ensayos. Si la capacidad es menor, el orden de sacrificio es E13 → E11 → E12, nunca E1–E8.
+Supuesto de capacidad: **una persona dedicada, ~30 h efectivas por semana, 15 sesiones por semana**. Con el portal del reseller (§4.1) el plan son **192 sesiones** (160 de backend + 32 de frontend). En 13 semanas hay 195 sesiones: usarlas todas deja **3 sesiones de holgura (1,5 %)**, que no es holgura sino riesgo. Por eso hay dos salidas honestas y una que no se recomienda:
 
-| Ventana | Semanas | Etapas | Sesiones | Acumulado | Capacidad acumulada | Hito verificable |
+| Escenario | Capacidad | Sesiones | Holgura | Qué implica |
+|---|---|---|---|---|
+| **A — 16 semanas (≈112 días), recomendado** | 240 | 192 | **48 (20 %)** | Alcance completo: 14 etapas + portal del reseller |
+| **B — 90 días exactos** | 195 | **172** | **23 (11,8 %)** | Se difieren E13 (copiloto, 15 S) y E11 (logística, 5 S) al mes 4; el portal completo, hasta factura, entra |
+| C — 192 en 13 semanas | 195 | 192 | 3 (1,5 %) | No recomendado: cualquier imprevisto rompe el plazo |
+
+**Calendario del escenario A (16 semanas):**
+
+| Ventana | Semanas | Contenido | Sesiones | Acumulado | Capacidad acumulada | Hito verificable |
 |---|---|---|---|---|---|---|
-| Días 1–21 | S1–S3 | E1–E4 | 39 | 39 | 45 | G0–G2: catálogo autorizado por partner, aislamiento y auditoría |
-| Días 22–42 | S4–S6 | E5, E6 | 23 | 62 | 90 | G3: precio explicable y reserva que no sobrevende |
-| Días 43–63 | S7–S9 | E7, E8, E9 | 37 | 99 | 135 | G4–G5: cotizar → ordenar → confirmar → facturar, extremo a extremo |
-| Días 64–90 | S10–S13 | E10–E14 | 61 | 160 | 195 | G6–G8: suscripción, ERP con DLQ, copiloto evaluado, stack operable |
-| Holgura | — | — | 35 | — | — | descubrimiento, retrabajo, ensayos |
+| S1–S3 | 1–3 | E1, E4, E2, FE-01 | 34 | 34 | 45 | G0, G2: identidad, red comercial y portal con login y roles |
+| S4–S6 | 4–6 | E3, E5, FE-02 | 28 | 62 | 90 | G1, G3: catálogo autorizado y precio explicable en el portal |
+| S7–S9 | 7–9 | E6, E7, FE-03, FE-04 | 27 | 89 | 135 | G4 parcial: carrito, cotización versionada y aprobación de descuento |
+| S10–S12 | 10–12 | E8, E9, FE-05, FE-06 | 34 | 123 | 180 | G4, G5: orden y factura desde el portal |
+| S13–S16 | 13–16 | E10–E14, FE-07, FE-08 | 69 | 192 | 240 | G6–G9: suscripción, integraciones, copiloto, operación y portal |
+| Holgura | — | — | 48 | — | — | descubrimiento, retrabajo, ensayos |
 
 **Hitos de negocio, no solo técnicos:**
 
 | Día | Qué puede hacer el negocio | Cómo se mide |
 |---|---|---|
-| 30 | Un reseller autorizado ve su catálogo, su contrato y un precio explicable | 100 % de precios con `breakdown`; 0 SKU no autorizados visibles |
-| 60 | Cotizar, aprobar descuento, convertir en orden y confirmar con stock reservado | 0 sobreventa en prueba de concurrencia; 0 órdenes duplicadas por reintento |
-| 90 | Suscripciones con entitlement conciliado, ERP integrado con DLQ operable, copiloto con evals | 0 `PROVISIONING_FAILED` sin alerta; 0 precios inventados en golden set; outbox p95 < 5 s |
+| 30 | Un reseller autorizado entra al portal, ve su red y su contrato | Login OIDC; 403/404 con `code` y `correlationId`; 100 % de rutas por rol |
+| 60 | Ve su catálogo autorizado y un precio explicable en el portal | 100 % de precios con `breakdown`; 0 SKU no autorizados visibles; `observedAt` en toda disponibilidad |
+| 90 | Cotiza, aprueba descuento, convierte en orden y ve su factura desde el portal | 0 sobreventa en prueba de concurrencia; 0 órdenes duplicadas por reintento; `sum(line.total) = invoice.total` |
+| 112 | Suscripciones con entitlement conciliado, ERP con DLQ operable, copiloto con evals, portal operable | 0 `PROVISIONING_FAILED` sin alerta; 0 precios inventados en golden set; outbox p95 < 5 s |
+
+Si la capacidad es menor o hay que sostener 90 días exactos, el orden de sacrificio es **E13 → E11 → E12**, nunca E1–E8 ni el portal (FE-01…FE-06); el frontend se protege porque es el que usa el negocio.
 
 ---
 
@@ -632,7 +666,7 @@ El catálogo es `ErrorCode` (WF-02). Cada paquete que introduce una condición a
 
 ## 13. Cómo defender este plan en dos minutos
 
-1. **El número (15 s):** «El alcance son 24 módulos. Las 4 fases del plan maestro ordenan el alcance pero no son ejecutables; las descompuse en 14 etapas, 51 paquetes y 9 gates, con 160 sesiones de 2 horas estimadas y 18 % de holgura a 90 días.»
+1. **El número (15 s):** «El alcance son 24 módulos. Las 4 fases del plan maestro ordenan el alcance pero no son ejecutables; las descompuse en 14 etapas, 51 paquetes de backend y 8 de frontend (portal del reseller), 10 gates, con 192 sesiones de 2 horas estimadas: a 90 días con una sola persona no hay holgura razonable, así que propongo 16 semanas con 20 % de holgura o 90 días difiriendo copiloto y logística.»
 2. **La unidad de trabajo (30 s):** «Un paquete no es una tarea: declara migración, tablas, agregado, endpoints, eventos, prueba y la propiedad de robustez que protege. Si un paquete no protege ninguna propiedad, está mal definido. El gate de la etapa es un comando que corre en CI, no una opinión.»
 3. **El orden (30 s):** «Primero el arnés: ArchUnit, Testcontainers, errores RFC 9457, RLS y cadena de auditoría. Después red comercial, catálogo, precio, reserva, cotización y orden. El camino crítico es precio → reserva → cotización → orden → outbox, porque ahí están las invariantes que hacen que el dinero cuadre.»
 4. **El corte (30 s):** «Para la entrevista no voy a fingir 24 módulos: tengo dos rebanadas con demo — aislamiento y orden idempotente con outbox —, otras dos diseñadas con su prueba definida — no sobreventa y precio determinista — y el resto está dimensionado con criterio de salida.»

@@ -1802,7 +1802,7 @@ html[data-theme="dark"] .doc blockquote {
       <div class="cover-meta">
         <span class="pill accent">Entrevista · lun 28 dic 2026 · 8:30 a. m.</span>
         <span class="pill">24 módulos</span>
-        <span class="pill">14 etapas · 51 paquetes</span>
+        <span class="pill">14 etapas · 59 paquetes (51 + 8 FE)</span>
         <span class="pill">Java 17 · Spring Boot 3 · FastAPI</span>
       </div>
       <div class="route-kpis" aria-label="Ruta hasta la entrevista">
@@ -1850,7 +1850,7 @@ html[data-theme="dark"] .doc blockquote {
       <a class="doc-card" href="06_plan_implementacion_detallado.html">
         <span class="doc-card-kicker">07</span>
         <strong>Plan detallado</strong>
-        <span>Documento aparte: 4 macro-fases en 14 etapas, 51 paquetes, 9 gates y 160 sesiones con pruebas y trazabilidad.</span>
+        <span>Documento aparte: 4 macro-fases en 14 etapas, 51 paquetes de backend + 8 de portal, 10 gates y 192 sesiones con pruebas y trazabilidad.</span>
       </a>
       <a class="doc-card" href="07_plan_90_dias.html">
         <span class="doc-card-kicker">08</span>
@@ -1872,10 +1872,15 @@ html[data-theme="dark"] .doc blockquote {
         <strong>Story bank</strong>
         <span>Documento aparte: brief de posicionamiento, seis historias STAR verificables, preguntas de descubrimiento y ensayo.</span>
       </a>
-      <a class="doc-card" href="progreso_implementacion.html">
+      <a class="doc-card" href="11_frontend_portal.html">
         <span class="doc-card-kicker">12</span>
+        <strong>Portal del reseller (frontend)</strong>
+        <span>Track FE: Next.js y TypeScript, 8 paquetes, 32 sesiones, BFF-lite, OIDC PKCE, reglas de UX y gate G9.</span>
+      </a>
+      <a class="doc-card" href="progreso_implementacion.html">
+        <span class="doc-card-kicker">13</span>
         <strong>Progreso de implementación</strong>
-        <span>Tablero interno: % por sesiones, paquetes, etapas y gates, checklist de los 51 WF y bitácora.</span>
+        <span>Tablero interno: % por sesiones (192), paquetes (59), etapas y gates (10), checklist de WF y FE, y bitácora.</span>
       </a>
     </nav>
 
@@ -2262,14 +2267,16 @@ html[data-theme="dark"] .doc blockquote {
 │  ├─ 08_ai_copilot_y_mcp.md/.html
 │  ├─ 09_integraciones_y_progress.md/.html
 │  ├─ 10_story_bank.md/.html
-│  └─ 11_prueba_tecnica/                  (pendiente)
+│  ├─ 11_frontend_portal.md/.html         (track FE: portal del reseller)
+│  └─ 12_prueba_tecnica/                  (pendiente)
 ├─ marketplace-core/        # Java 17 + Spring Boot 3 + PostgreSQL
+├─ frontend/                # Next.js + TypeScript, portal del reseller (pendiente; ver 11_frontend_portal.md)
 ├─ ai-copilot/              # Python + FastAPI + tool calling + RAG (pendiente)
 ├─ erp-integration/         # Kafka, outbox, idempotencia, DLQ (pendiente)
 └─ infra/                   # Docker Compose, CI, K8s, observabilidad (pendiente)
 </code></pre>
 <blockquote>
-<p>Los números de tarjeta del índice (04–07) van un dígito por delante del prefijo del archivo (<code>03_</code>–<code>06_</code>) porque las tarjetas 01–03 son el plan maestro y los dos módulos embebidos en <code>index.html</code>. El plan de 90 días ocupa <code>07_</code>.</p>
+<p>Los números de tarjeta del índice (04–13) van un dígito por delante del prefijo del archivo (<code>03_</code>–<code>11_</code>) porque las tarjetas 01–03 son el plan maestro y los dos módulos embebidos en <code>index.html</code>. El plan de 90 días ocupa <code>07_</code>; el track de frontend, <code>11_</code>; la tarjeta 13 es el tablero de progreso (<code>docs/progreso_implementacion.html</code>).</p>
 </blockquote>
 <hr />
 <h2 id="plan-10-rubrica-de-autoevaluacion">10. Rúbrica de autoevaluación</h2>
@@ -4498,6 +4505,9 @@ ShipmentLine 0..1 ── 1 Serial
 </blockquote>
 <hr />
 <h2 id="dominio-9-superficie-de-api">9. Superficie de API</h2>
+<blockquote>
+<p>El <strong>portal web</strong> (<code>11_frontend_portal.md</code>) consume esta superficie a través de un BFF-lite: no tiene endpoints propios ni lógica de negocio; todo el contrato es el de esta sección.</p>
+</blockquote>
 <h3 id="dominio-convenciones">Convenciones</h3>
 <ul>
 <li>Base: <code>/api/v1</code>.</li>
@@ -4797,9 +4807,9 @@ Content-Type: application/json
 
   <footer class="site-footer">
     <p>Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026</p>
-    <p>Los números de tarjeta (01–12) no coinciden con el prefijo del archivo: las tarjetas 04–11 son <code>03_</code>–<code>10_</code> (el plan de 90 días es <code>07_</code>) y la tarjeta 12 es <code>progreso_implementacion.html</code>, generada desde <code>PROGRESO.md</code>.</p>
+    <p>Los números de tarjeta (01–13) no coinciden con el prefijo del archivo: las tarjetas 04–12 son <code>03_</code>–<code>11_</code> (el plan de 90 días es <code>07_</code> y el portal, <code>11_</code>) y la tarjeta 13 es <code>progreso_implementacion.html</code>, generada desde <code>PROGRESO.md</code>.</p>
     <p>Fuentes editables: <code>docs/00_plan_maestro.md</code>, <code>docs/01_modelo_negocio.md</code> y <code>docs/02_modelo_dominio_completo.md</code> ·
-      documentos aparte: <a href="03_analisis_y_arquitectura.html">arquitectura</a>, <a href="04_diagramas_uml.html">diagramas UML</a>, <a href="05_robustez.html">diseño robusto</a>, <a href="06_plan_implementacion_detallado.html">plan detallado</a>, <a href="07_plan_90_dias.html">plan de 90 días</a>, <a href="08_ai_copilot_y_mcp.html">copiloto y MCP</a>, <a href="09_integraciones_y_progress.html">integraciones</a> y <a href="10_story_bank.html">story bank</a> y <a href="progreso_implementacion.html">progreso</a></p>
+      documentos aparte: <a href="03_analisis_y_arquitectura.html">arquitectura</a>, <a href="04_diagramas_uml.html">diagramas UML</a>, <a href="05_robustez.html">diseño robusto</a>, <a href="06_plan_implementacion_detallado.html">plan detallado</a>, <a href="07_plan_90_dias.html">plan de 90 días</a>, <a href="08_ai_copilot_y_mcp.html">copiloto y MCP</a>, <a href="09_integraciones_y_progress.html">integraciones</a> y <a href="10_story_bank.html">story bank</a>, <a href="11_frontend_portal.html">portal del reseller</a> y <a href="progreso_implementacion.html">progreso</a></p>
   </footer>
 
   <script>

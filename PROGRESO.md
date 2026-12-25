@@ -2,10 +2,10 @@
 
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
-- **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 12 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-25 (cierre de diseño y fix pack; sin sesiones de código nuevas).
+- **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
+- **Última actualización:** 2026-12-25 (se añade el track de frontend: portal del reseller, 8 FE / 32 S / gate G9; sin sesiones de código nuevas).
 - **Línea base de código:** commit `3f0c29f`; último `mvn -B -o verify` con PostgreSQL real: **106 pruebas, 0 fallos, 0 errores, 0 omitidas**.
-- **Estado:** listo para implementar. Siguiente bloque: **WF-30** (pruebas de integración PostgreSQL), después **E4** (WF-12…14) y **E2** (WF-05…08).
+- **Estado:** listo para implementar. Alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). Siguiente bloque: **WF-30** (pruebas de integración PostgreSQL), después **E4** (WF-12…14) y **FE-01** (base del portal, tras E4).
 
 ---
 
@@ -13,10 +13,10 @@
 
 | Indicador | Fórmula | Fuente |
 |---|---|---|
-| **% sesiones cerradas** | Σ S de etapas con gate verde + Σ S de paquetes cerrados fuera de esas etapas cuando el plan les asigna S explícita (hoy solo WF-26 = 4, WF-29 = 3, WF-30 = 4 según `06` §9.1) ÷ **160** | `06` §4 y §9.1 |
-| **% paquetes cerrados** | WF cerrados ÷ **51** | `06` §4 |
+| **% sesiones cerradas** | Σ S de etapas con gate verde + Σ S de paquetes cerrados fuera de esas etapas cuando el plan les asigna S explícita (hoy solo WF-26 = 4, WF-29 = 3, WF-30 = 4 según `06` §9.1) ÷ **192** (160 backend + 32 frontend) | `06` §4 y §9.1 |
+| **% paquetes cerrados** | Paquetes cerrados (WF + FE) ÷ **59** (51 WF + 8 FE) | `06` §4, §4.1 |
 | **% etapas cerradas** | Etapas con gate verde ÷ **14** | `06` §4 |
-| **% gates verdes** | Gates con evidencia en verde ÷ **9** (G0…G8) | `06` §4 |
+| **% gates verdes** | Gates con evidencia en verde ÷ **10** (G0…G9) | `06` §4 |
 
 **Reglas:**
 
@@ -31,15 +31,16 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 17 de 160 | **10,6 %** |
-| Paquetes cerrados | 6 de 51 | **11,8 %** |
+| Sesiones cerradas | 17 de 192 | **8,9 %** |
+| Paquetes cerrados | 6 de 59 | **10,2 %** |
 | Etapas cerradas | 1 de 14 (E1) | **7,1 %** |
-| Gates verdes | 1 de 9 (G0) | **11,1 %** |
+| Gates verdes | 1 de 10 (G0) | **10,0 %** |
+| Track FE (portal) | 0 de 8 paquetes · 0 de 32 S · G9 pendiente | **0 %** |
 | Pruebas | 106 verdes, 0 fallos, 0 omitidas | — |
 | En curso | WF-30 (4 S): código y 8 pruebas unitarias; faltan los 8 criterios de integración PostgreSQL | — |
 | Rebanada R2 | 7 de 11 S (WF-26 + WF-29 cerrados; WF-30 en curso) | 63,6 % |
 
-**Cierre de referencia:** Corte A al 100 % (R1 + WF-26 + WF-29 = 17 S). Al cerrar WF-30: 21 de 160 sesiones (**13,1 %**), 7 de 51 paquetes (**13,7 %**), R2 cerrada.
+**Cierre de referencia:** Corte A al 100 % (R1 + WF-26 + WF-29 = 17 S). Al cerrar WF-30: 21 de 192 sesiones (**10,9 %**), 7 de 59 paquetes (**11,9 %**), R2 cerrada.
 
 ---
 
@@ -61,7 +62,8 @@
 | 12 | E12 | Integraciones ERP, CRM y fabricantes | WF-40…43 | 14 | 0 | 0 % | G6 | Pendiente |
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
 | 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
-| | | **Total** | **51** | **160** | **17** | **10,6 %** | **1 de 9** | |
+| — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 0 | 0 % | G9 | Pendiente |
+| | | **Total** | **59** | **192** | **17** | **8,9 %** | **1 de 10** | |
 
 Nota: WF-26 y WF-29 son de E8 pero se cerraron en el Corte A antes de completar la etapa; por eso E8 muestra 7 S cerradas (4 + 3) y no está cerrada.
 
@@ -157,6 +159,19 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 - [ ] WF-46 · `draft_quote` y borrador con confirmación humana
 - [ ] WF-47 · Golden set, evaluación, red teaming y gobernanza
 
+### FE — Portal del reseller (frontend) · 32 S · gate G9
+
+- [ ] FE-01 · Base del portal: Next.js + TS, OIDC PKCE, BFF-lite con cookie `httpOnly`, `/me`, navegación por rol, CI (depende de E4)
+- [ ] FE-02 · Catálogo y ficha de SKU: búsqueda, filtros, precio con desglose, disponibilidad con `observedAt` (depende de E3, E5)
+- [ ] FE-03 · Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración (depende de E7)
+- [ ] FE-04 · Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con `If-Match`, aprobación (depende de E7, E5, E4)
+- [ ] FE-05 · Orden: crear con `Idempotency-Key`, confirmar, cancelar, diálogos `409`/`412`/`422` (depende de E8)
+- [ ] FE-06 · Facturación: lista y detalle, impuestos, totales, notas crédito (depende de E9)
+- [ ] FE-07 · E2E (Playwright), accesibilidad (axe), contrato OpenAPI, matriz rol × acción (depende de FE-01…FE-06)
+- [ ] FE-08 · Operación del portal: compose, web-vitals, `correlationId`, runbooks y guía de demo (depende de FE-07, E14)
+
+> El portal es el único frontend del primer corte (`docs/11_frontend_portal.md`); la consola de operaciones, el copiloto en UI, suscripciones y logística en pantalla quedan fuera.
+
 ### E14 — Operación, CI/CD y continuidad · 12 S · gate G8
 
 - [ ] WF-48 · Docker Compose, seed y CI
@@ -170,15 +185,16 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
-| 2026-12-25 | Diseño y fix pack (sin código nuevo) | +0 | +0 | Auditoría de coherencia, fix pack, glosario, docs 07–10, revisión 02–05; commits `ceb6ba5`, `47fc010`, `3f0c29f`; `mvn verify` 106 verdes | 10,6 % | 11,8 % |
-| 2026-12-24 | E1 + Corte A (WF-01…04, WF-26, WF-29) | 17 | 6 | `mvn verify` con PostgreSQL real: 106 pruebas, 0 fallos, 0 omitidas; commit `d89ed04` | 10,6 % | 11,8 % |
+| 2026-12-25 | Track FE adoptado (diseño; sin código nuevo) | +0 | +0 | `11_frontend_portal.md`; `06` §4.1 y §10; plan y tablero recalculados a 192 S / 59 paquetes / 10 gates | 8,9 % | 10,2 % |
+| 2026-12-25 | Diseño y fix pack (sin código nuevo) | +0 | +0 | Auditoría de coherencia, fix pack, glosario, docs 07–10, revisión 02–05; commits `ceb6ba5`, `47fc010`, `3f0c29f`; `mvn verify` 106 verdes | 8,9 % | 10,2 % |
+| 2026-12-24 | E1 + Corte A (WF-01…04, WF-26, WF-29) | 17 | 6 | `mvn verify` con PostgreSQL real: 106 pruebas, 0 fallos, 0 omitidas; commit `d89ed04` | 8,9 % | 10,2 % |
 | — | Línea base (antes de E1) | 0 | 0 | `V1`, 17 pruebas unitarias | 0 % | 0 % |
 
 **Formato para la próxima fila** (rellenar al cerrar WF-30):
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
-| 2026-12-__ | WF-30 (R2) | +4 | +1 | Pegar salida de `mvn -B -o verify` y commit | 13,1 % | 13,7 % |
+| 2026-12-__ | WF-30 (R2) | +4 | +1 | Pegar salida de `mvn -B -o verify` y commit | 10,9 % | 11,9 % |
 
 ---
 
@@ -186,11 +202,12 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | Cerrar WF-30 (R2) | WF-30 | 4 | 21 S (13,1 %), 7 WF (13,7 %), R2 cerrada |
-| 2 | E4 | WF-12, WF-13, WF-14 | 8 | 29 S (18,1 %), 10 WF (19,6 %), etapa E4 y gate G2 cerrados |
-| 3 | E2 | WF-05…08 | 12 | 41 S (25,6 %), 14 WF (27,5 %), etapa E2 y gate G1 cerrados |
-| 4 | E3 | WF-09…11 | 9 | 50 S (31,3 %), 17 WF (33,3 %), etapa E3 cerrada |
-| 5 | E5 y E6 | WF-15…21 | 23 | 73 S (45,6 %), 24 WF (47,1 %), gates G3 cerrados |
+| 1 | Cerrar WF-30 (R2) | WF-30 | 4 | 21 S (10,9 %), 7 paquetes (11,9 %), R2 cerrada |
+| 2 | E4 | WF-12, WF-13, WF-14 | 8 | 29 S (15,1 %), 10 paquetes (16,9 %), etapa E4 y gate G2 cerrados |
+| 3 | FE-01 (base del portal, tras E4) | FE-01 | 4 | 33 S (17,2 %), 11 paquetes (18,6 %) |
+| 4 | E2 | WF-05…08 | 12 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
+| 5 | E3 | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
+| 6 | E5 + FE-02 | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
 
 ---
 

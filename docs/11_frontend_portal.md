@@ -1,0 +1,159 @@
+# Frontend — Portal del reseller
+
+## 8 paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz, no solo desde Swagger
+
+> **Alcance.** Primer corte del frontend: el portal del reseller. Entra login, catálogo y búsqueda, precio explicable, carrito, cotización con versiones y aprobación de descuento, orden y factura. Queda fuera de este corte la consola de operaciones interna, el chat del copiloto, suscripciones y logística en UI, y la app móvil. Este documento aterriza el contenedor «Portal web (SPA React / Next.js)» de `03` §3.2 y el ADR-09 (API-first), que hasta ahora estaban en la arquitectura pero no en el plan de `06`.
+
+> **Regla de honestidad.** El portal **no existe en código todavía**: no hay carpeta `frontend/`. Lo que sí existe es el contrato OpenAPI de 7 operaciones y el diseño de las pantallas. Los paquetes FE-01…FE-08 son trabajo planificado, con el mismo DoD que el backend.
+
+---
+
+## 1. Por qué faltaba y qué se corrige
+
+El plan original de `06` era solo backend: 51 paquetes (WF-01…WF-51), 160 sesiones y 9 gates (G0…G8), todos Spring Boot o FastAPI. `03` §3.2 dibujaba el portal web como contenedor y `06` §3.7 dejaba «App móvil / portal de autoservicio» fuera del camino. Un marketplace que solo se usa por API no es el producto que Nexsys necesita: el comprador del reseller, el aprobador y el vendedor trabajan en pantalla.
+
+Con la decisión tomada (misma persona, primer corte = portal del reseller):
+
+| Antes | Ahora |
+|---|---|
+| 51 paquetes, 160 sesiones, 9 gates | **59 paquetes** (51 backend + 8 frontend), **192 sesiones** (160 + 32), **10 gates** (G0–G8 + **G9**) |
+| Frontend solo como contenedor en el diagrama | Track FE con paquetes, sesiones, gate y pruebas E2E |
+| Sin fecha para el portal | FE-01 tras E4; FE-02 tras E5; FE-03/04 tras E7; FE-05 tras E8; FE-06 tras E9; FE-07/08 al final |
+
+---
+
+## 2. Usuarios y roles del portal
+
+Del modelo de negocio (`01` §3): el **comprador** es la cuenta del reseller; el **usuario** es la persona que inicia sesión y puede tener rol de comprador, aprobador, vendedor, administrador o consulta (ver `01` §3 «comprador, usuario y cliente final»). La UI **oculta o deshabilita** lo que el rol no puede hacer, pero la autorización real la impone el backend (E4, `03` §6). Un `403` del API se muestra tal cual, con su `code` y su `correlationId`.
+
+| Rol | Qué hace en el portal (primer corte) |
+|---|---|
+| Comprador | Cataloga, cotiza, convierte a orden, consulta facturas |
+| Aprobador | Revisa y aprueba o rechaza solicitudes de descuento de una versión concreta; no puede aprobar la propia |
+| Vendedor | Prepara cotizaciones para sus cuentas |
+| Administrador | Gestiona usuarios del propio tenant (solo lectura en este corte) |
+| Consulta | Solo lectura de catálogo, cotizaciones y facturas |
+
+---
+
+## 3. Stack y arquitectura
+
+Decisión alineada con `03` §3.2 («SPA React / Next.js») y ADR-09 (API-first, `ProblemDetail`, `ETag`, `Idempotency-Key`):
+
+| Pieza | Elección | Por qué |
+|---|---|---|
+| Framework | **Next.js (App Router) + React + TypeScript** | Es lo que ya declara `03` §3.2; SSR útil para catálogo; un solo repo y un solo despliegue |
+| Estilos | Tailwind CSS + componentes tipo shadcn/ui | Sin librería pesada; accesibilidad por defecto; tokens de diseño propios |
+| Estado de servidor | TanStack Query | Caché, reintentos y invalidación explícita; nada de precios en estado cliente |
+| Formularios | React Hook Form + Zod | Validación de formato en el borde; las reglas de negocio las valida el API |
+| Cliente API | Tipos generados desde `docs/api/openapi.json` (`openapi-typescript`) | El contrato manda: si cambia el OpenAPI, falla el typecheck |
+| Sesión | OIDC **Authorization Code + PKCE** contra el IdP; tokens en cookie `httpOnly`/`Secure`/`SameSite=Lax` gestionada por Route Handlers de Next.js | Nada de tokens en `localStorage`; el navegador no ve el JWT |
+| Llamadas al API | **BFF-lite** en Next.js: los Route Handlers reenvían el token del usuario a `/api/v1` y no usan identidad de servicio | Evita CORS, oculta el token y mantiene el `tenant_id` derivado del usuario; cero lógica de negocio |
+| Errores | Interceptor que lee `ProblemDetail` (`code`, `detail`, `correlationId`) y lo mapea por `code`, nunca por el texto | Los mensajes se pueden traducir sin romperse |
+| Idempotencia | `Idempotency-Key` generada una vez por intención de envío de orden y reutilizada en los reintentos | Un doble clic no crea dos órdenes |
+| Concurrencia | `ETag` de la versión de cotización + `If-Match` en `PATCH`/`PUT`; `412` muestra conflicto, no «último gana» | Regla de `05` §2.2; WF-23/WF-26 ya la exigen |
+| Observabilidad | `correlationId` que devuelve el API se muestra en el detalle del error; web-vitals de las rutas clave | Un usuario puede reportar «el error ABC» y se encuentra en logs |
+
+**Lo que el portal nunca hace:** calcular precios, impuestos ni totales; decidir permisos; firmar ni aprobar en nombre de otro; llamar al API con una credencial de servicio; persistir el borrador del copiloto (fuera del corte).
+
+---
+
+## 4. Mapa de pantallas
+
+| Ruta | Pantalla | Qué muestra / hace | API que usa | Paquete |
+|---|---|---|---|---|
+| `/login` | Inicio de sesión | Redirección OIDC por PKCE; retorno con cookie de sesión | IdP + `GET /api/v1/me` | FE-01 |
+| `/` | Inicio | Accesos a catálogo, cotizaciones, órdenes y facturas según rol | `GET /me` | FE-01 |
+| `/catalog` | Catálogo | Búsqueda por texto y atributos, categoría, fabricante; solo SKUs autorizados para el partner; paginación | `GET /catalog/search`, `GET /manufacturers` (authorized) | FE-02 |
+| `/catalog/[skuId]` | Ficha de SKU | Descripción, atributos, precio con desglose, disponibilidad con `observedAt` y lead time, documentos | `POST /pricing/calculations`, `GET /inventory/availability` | FE-02 |
+| `/cart` | Carrito | Líneas, cantidades, recálculo, expiración; avisa si un precio venció | `/cart*` | FE-03 |
+| `/quotes` · `/quotes/[id]` | Cotizaciones | Listado y detalle con versiones; estados; enviar, aceptar, rechazar, cancelar con `If-Match` | `/quotes*` | FE-04 |
+| `/quotes/[id]/discount` | Descuento | Solicitud; vista del aprobador con aprobar/rechazar; oculto para quien no aprueba | `/discount-requests*` | FE-04 |
+| `/orders` · `/orders/[id]` | Órdenes | Crear desde versión aceptada con `Idempotency-Key`; confirmar; cancelar; línea de tiempo de estados | `/orders*` | FE-05 |
+| `/invoices` · `/invoices/[id]` | Facturas | Estado, líneas, impuestos, totales, notas crédito | `/invoices*` | FE-06 |
+| `*` (transversal) | Errores y permisos | `ProblemDetail` con `code` + `correlationId`; 403/404/409/412/422 con acción siguiente | — | FE-01, FE-07 |
+
+Fuera de este corte: `/admin` (consola de operaciones), `/copilot`, `/subscriptions`, `/shipments`.
+
+---
+
+## 5. Reglas de UX y de dominio en pantalla
+
+1. **El precio se muestra, no se calcula.** Todo importe viene del API (`priceCalculationId`, `breakdown` de 7 pasos, moneda, `validUntil`). El portal solo formatea; si el desglose no viene, no se inventa.
+2. **La vigencia es visible.** La ficha y el carrito muestran `validUntil`; si vence, el portal llama a recalcular y avisa antes de que el usuario falle al confirmar (`PRICE_EXPIRED`).
+3. **La idempotencia se vive, no se explica.** El botón «Crear orden» genera la clave al iniciar la intención y la mantiene durante los reintentos; un doble clic devuelve la misma orden, no dos.
+4. **Los conflictos no se esconden.** `409`, `412`, `422` abren un diálogo con la acción siguiente: recargar la versión, resolver el descuento pendiente, corregir la cantidad, reintentar.
+5. **Los permisos se muestran, no se otorgan.** La UI deshabilita lo que el rol no puede; el servidor decide siempre. Un `403` no se convierte en «algo salió mal».
+6. **Los estados vacíos enseñan.** Sin SKU autorizados, sin cotizaciones, sin facturas: mensaje claro y siguiente paso, no una tabla en blanco.
+7. **Accesibilidad AA.** Foco visible, navegación por teclado en los flujos críticos, etiquetas en formularios, contraste, mensajes de error asociados al campo; se verifica con axe en CI.
+8. **Idioma y moneda.** Español e inglés en la interfaz; moneda y formato regional salen del contrato/moneda de la orden, no de la configuración del navegador.
+9. **Sin jerga interna.** El usuario ve «precio vigente hasta» y «stock disponible al…», no `PriceCalculation` ni `availability_promise`.
+
+---
+
+## 6. Paquetes de frontend
+
+Cada paquete FE son **4 sesiones** (2 semanas de una persona al 25 % o una semana de dedicación). Suma **32 sesiones**. Todos pasan el DoD de `06` §3.2 adaptado: `npm run lint`, `typecheck`, `test`, `build` verdes; E2E del flujo tocado; sin tokens en `localStorage`; sin cálculo de precios en cliente.
+
+| Paquete | Entrega | Depende de | S |
+|---|---|---|---|
+| **FE-01** | Base del portal: Next.js + TS + Tailwind, layout, i18n es/en, OIDC PKCE, BFF-lite con cookie `httpOnly`, `GET /me`, navegación por rol, manejo de `ProblemDetail`, CI (`lint`, `typecheck`, `test`, `build`) | E4 (WF-12…14) | 4 |
+| **FE-02** | Catálogo y ficha de SKU: búsqueda, filtros, paginación, precio con desglose, disponibilidad con `observedAt`, estados vacío/carga/error | E3, E5 (WF-10, WF-11, WF-15, WF-16) | 4 |
+| **FE-03** | Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, líneas, recálculo, expiración y `PRICE_EXPIRED` | E7 (WF-22) | 4 |
+| **FE-04** | Cotizaciones versionadas y descuentos: listado, detalle, versiones, enviar/aceptar/rechazar/cancelar con `If-Match`, solicitud y aprobación de descuento, bloqueo de auto-aprobación | E7 (WF-23, WF-24), E5 (WF-17), E4 (WF-13) | 4 |
+| **FE-05** | Orden: crear desde versión aceptada con `Idempotency-Key`, confirmar, cancelar, línea de tiempo de estados, diálogos de `409`/`412`/`422` | E8 (WF-25…WF-29) | 4 |
+| **FE-06** | Facturación: lista y detalle de factura, estado, líneas, impuestos, totales, notas crédito | E9 (WF-31…WF-33) | 4 |
+| **FE-07** | E2E, accesibilidad y contrato: Playwright de los flujos felices y de error, axe en rutas clave, contract tests contra OpenAPI/MWS, matriz rol × acción | FE-01…FE-06 | 4 |
+| **FE-08** | Operación del portal: contenedor Next.js en compose, variables y secretos, web-vitals y `correlationId`, `error.tsx`, runbook de sesión expirada y guía de demo | FE-07, E14 | 4 |
+
+**Gate G9 (cierra el portal del reseller):** E2E en verde del flujo login → catálogo → precio → carrito → cotización → aprobación de descuento → orden → factura; axe sin violaciones críticas en las rutas del flujo; 0 llamadas de escritura desde el navegador con token en `localStorage`; doble clic en «Crear orden» devuelve una sola orden; `403`, `409`, `412` y `422` muestran su `code` y su `correlationId`.
+
+**Pruebas por nivel:** Vitest + Testing Library (componentes y permisos), MSW (API simulada), Playwright (flujos E2E), axe-core (accesibilidad). El CI del portal corre en cada PR y el job de E2E se ejecuta contra el backend real en compose.
+
+---
+
+## 7. Impacto en el plan y en los 90 días
+
+| Concepto | Antes | Con el portal |
+|---|---|---|
+| Paquetes | 51 (WF-01…WF-51) | **59** (51 + FE-01…FE-08) |
+| Sesiones | 160 | **192** (160 + 32) |
+| Gates | 9 (G0…G8) | **10** (G0…G8 + G9) |
+| Capacidad de 13 semanas (15 S/semana) | 195 → holgura 35 (18 %) | 195 → holgura **3 (1,5 %)** si se meten las 192 |
+
+**192 sesiones en 195 de capacidad no es un plan: es un riesgo.** Con una sola persona hay dos salidas honestas:
+
+- **A — Extender el horizonte a 16 semanas (≈112 días):** 240 S de capacidad, 192 usadas, **48 S de holgura (20 %)**. Es la opción recomendada y la que usan `06` §10 y `07` §5.
+- **B — 90 días exactos:** se difieren E13 (copiloto, 15 S) y E11 (logística, 5 S) al mes 4; quedan **172 S en 195**, con **23 S de holgura (11,8 %)**. El portal completo, hasta factura, sí entra.
+
+| Ventana (plan A) | Semanas | Contenido | Sesiones | Acumulado | Capacidad |
+|---|---|---|---|---|---|
+| S1–S3 | 1–3 | E1, E4, E2, FE-01 | 34 | 34 | 45 |
+| S4–S6 | 4–6 | E3, E5, FE-02 | 28 | 62 | 90 |
+| S7–S9 | 7–9 | E6, E7, FE-03, FE-04 | 27 | 89 | 135 |
+| S10–S12 | 10–12 | E8, E9, FE-05, FE-06 | 34 | 123 | 180 |
+| S13–S16 | 13–16 | E10, E11, E12, E13, E14, FE-07, FE-08 | 69 | 192 | 240 |
+| Holgura | — | — | 48 | — | — |
+
+---
+
+## 8. Riesgos y mitigaciones
+
+| Riesgo | Señal temprana | Mitigación |
+|---|---|---|
+| Deriva entre API y UI | El OpenAPI cambia y la UI falla en runtime | Tipos generados desde `docs/api/openapi.json` en CI; el build falla si el contrato cambia sin regenerar |
+| Tokens expuestos (XSS) | Token en `localStorage` o en la URL | Cookie `httpOnly` + `Secure` + `SameSite`; CSP estricta; prueba que busca `localStorage` en el bundle |
+| Lógica de negocio en el cliente | Un total que no coincide con el API | El portal solo formatea; prueba E2E de que el total mostrado es el del API |
+| Doble envío de orden | Dos órdenes tras doble clic o reintento | `Idempotency-Key` por intención; E2E de doble clic |
+| Permisos solo en la UI | Un `403` inesperado en producción | La UI oculta, el backend decide; matriz rol × acción en E2E |
+| Accesibilidad como añadido | axe con violaciones al final | axe en CI desde FE-01; AA como DoD |
+| Portal que llega tarde | Backend listo sin interfaz | FE intercalado desde E4; el portal del reseller es parte del gate de demo |
+
+---
+
+## 9. Cómo defenderlo en dos minutos
+
+1. **El encuadre:** «El marketplace no se usa por Swagger. El comprador, el aprobador y el vendedor trabajan en un portal; por eso el frontend es un track del plan, no un anexo.»
+2. **La arquitectura:** «Next.js + TypeScript con un BFF-lite: el token vive en una cookie `httpOnly`, el navegador nunca lo ve y no hay lógica de negocio en el cliente; los tipos salen del OpenAPI, así que la UI no puede divergir del contrato.»
+3. **Las garantías:** «El portal no calcula precios ni permisos: muestra el desglose del servidor, respeta `ETag`/`If-Match`, manda `Idempotency-Key` en la orden y muestra `code` + `correlationId` cuando algo falla.»
+4. **El número:** «Ocho paquetes, 32 sesiones, un gate G9. Con una sola persona, 192 sesiones no caben con holgura en 13 semanas: o 16 semanas con 20 % de holgura, o 90 días difiriendo copiloto y logística. Lo digo antes de que lo descubra el calendario.»

@@ -237,14 +237,16 @@ NEXSYS_MARKETPLACE_B2B/
 │  ├─ 08_ai_copilot_y_mcp.md/.html
 │  ├─ 09_integraciones_y_progress.md/.html
 │  ├─ 10_story_bank.md/.html
-│  └─ 11_prueba_tecnica/                  (pendiente)
+│  ├─ 11_frontend_portal.md/.html         (track FE: portal del reseller)
+│  └─ 12_prueba_tecnica/                  (pendiente)
 ├─ marketplace-core/        # Java 17 + Spring Boot 3 + PostgreSQL
+├─ frontend/                # Next.js + TypeScript, portal del reseller (pendiente; ver 11_frontend_portal.md)
 ├─ ai-copilot/              # Python + FastAPI + tool calling + RAG (pendiente)
 ├─ erp-integration/         # Kafka, outbox, idempotencia, DLQ (pendiente)
 └─ infra/                   # Docker Compose, CI, K8s, observabilidad (pendiente)
 ```
 
-> Los números de tarjeta del índice (04–07) van un dígito por delante del prefijo del archivo (`03_`–`06_`) porque las tarjetas 01–03 son el plan maestro y los dos módulos embebidos en `index.html`. El plan de 90 días ocupa `07_`.
+> Los números de tarjeta del índice (04–13) van un dígito por delante del prefijo del archivo (`03_`–`11_`) porque las tarjetas 01–03 son el plan maestro y los dos módulos embebidos en `index.html`. El plan de 90 días ocupa `07_`; el track de frontend, `11_`; la tarjeta 13 es el tablero de progreso (`docs/progreso_implementacion.html`).
 
 ---
 

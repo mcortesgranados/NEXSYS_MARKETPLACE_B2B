@@ -573,6 +573,8 @@ ShipmentLine 0..1 ── 1 Serial
 
 ## 9. Superficie de API
 
+> El **portal web** (`11_frontend_portal.md`) consume esta superficie a través de un BFF-lite: no tiene endpoints propios ni lógica de negocio; todo el contrato es el de esta sección.
+
 ### Convenciones
 
 - Base: `/api/v1`.

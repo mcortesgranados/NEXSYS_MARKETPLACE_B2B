@@ -1,0 +1,2409 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track de frontend del Marketplace B2B: portal del reseller en Next.js y TypeScript, 8 paquetes FE, 32 sesiones, BFF-lite, OIDC PKCE, reglas de UX y gate G9.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · Portal del reseller (frontend)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Documento aparte · Track FE · Portal del reseller · 8 paquetes · 32 S</span>
+          <span class="brand-title">Nexsys · Portal del reseller (frontend)</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="10_story_bank.html">Anterior</a>
+        <a class="btn" href="progreso_implementacion.html">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · Track FE · Portal del reseller · 8 paquetes · 32 S</span>
+      <h1 id="cover-title">Portal del reseller: <span class="cover-accent">frontend</span></h1>
+      <p class="cover-lead">
+        Ocho paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz: login, catálogo, precio explicable, carrito, cotización con aprobación de descuento, orden y factura.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/11_frontend_portal.md</code> · Primer corte: portal del reseller (la consola de operaciones y el copiloto en UI quedan fuera).
+      </p>
+      <div class="cover-meta">
+        <span class="pill">8 paquetes FE · 32 S</span><span class="pill">Next.js + TypeScript</span><span class="pill">Cookie httpOnly · OIDC PKCE</span><span class="pill">Gate G9 · Playwright + axe</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">Portal del reseller (frontend)</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#fe-8-paquetes-32-sesiones-y-un-gate-g9-para-que-el-marketplace-se-use-desde-una-interfaz-no-solo-desde-swagger">8 paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz, no solo desde Swagger</a></li><li><a href="#fe-1-por-que-faltaba-y-que-se-corrige">1. Por qué faltaba y qué se corrige</a></li><li><a href="#fe-2-usuarios-y-roles-del-portal">2. Usuarios y roles del portal</a></li><li><a href="#fe-3-stack-y-arquitectura">3. Stack y arquitectura</a></li><li><a href="#fe-4-mapa-de-pantallas">4. Mapa de pantallas</a></li><li><a href="#fe-5-reglas-de-ux-y-de-dominio-en-pantalla">5. Reglas de UX y de dominio en pantalla</a></li><li><a href="#fe-6-paquetes-de-frontend">6. Paquetes de frontend</a></li><li><a href="#fe-7-impacto-en-el-plan-y-en-los-90-dias">7. Impacto en el plan y en los 90 días</a></li><li><a href="#fe-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</a></li><li><a href="#fe-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">Portal del reseller (frontend)</a>
+              <ul class="toc-list"><li><a href="#fe-8-paquetes-32-sesiones-y-un-gate-g9-para-que-el-marketplace-se-use-desde-una-interfaz-no-solo-desde-swagger">8 paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz, no solo desde Swagger</a></li><li><a href="#fe-1-por-que-faltaba-y-que-se-corrige">1. Por qué faltaba y qué se corrige</a></li><li><a href="#fe-2-usuarios-y-roles-del-portal">2. Usuarios y roles del portal</a></li><li><a href="#fe-3-stack-y-arquitectura">3. Stack y arquitectura</a></li><li><a href="#fe-4-mapa-de-pantallas">4. Mapa de pantallas</a></li><li><a href="#fe-5-reglas-de-ux-y-de-dominio-en-pantalla">5. Reglas de UX y de dominio en pantalla</a></li><li><a href="#fe-6-paquetes-de-frontend">6. Paquetes de frontend</a></li><li><a href="#fe-7-impacto-en-el-plan-y-en-los-90-dias">7. Impacto en el plan y en los 90 días</a></li><li><a href="#fe-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</a></li><li><a href="#fe-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="frontend-portal" aria-label="Portal del reseller (frontend)">
+          <h1 id="fe-frontend-portal-del-reseller">Frontend — Portal del reseller</h1>
+<h2 id="fe-8-paquetes-32-sesiones-y-un-gate-g9-para-que-el-marketplace-se-use-desde-una-interfaz-no-solo-desde-swagger">8 paquetes, 32 sesiones y un gate (G9) para que el marketplace se use desde una interfaz, no solo desde Swagger</h2>
+<blockquote>
+<p><strong>Alcance.</strong> Primer corte del frontend: el portal del reseller. Entra login, catálogo y búsqueda, precio explicable, carrito, cotización con versiones y aprobación de descuento, orden y factura. Queda fuera de este corte la consola de operaciones interna, el chat del copiloto, suscripciones y logística en UI, y la app móvil. Este documento aterriza el contenedor «Portal web (SPA React / Next.js)» de <code>03</code> §3.2 y el ADR-09 (API-first), que hasta ahora estaban en la arquitectura pero no en el plan de <code>06</code>.</p>
+<p><strong>Regla de honestidad.</strong> El portal <strong>no existe en código todavía</strong>: no hay carpeta <code>frontend/</code>. Lo que sí existe es el contrato OpenAPI de 7 operaciones y el diseño de las pantallas. Los paquetes FE-01…FE-08 son trabajo planificado, con el mismo DoD que el backend.</p>
+</blockquote>
+<hr />
+<h2 id="fe-1-por-que-faltaba-y-que-se-corrige">1. Por qué faltaba y qué se corrige</h2>
+<p>El plan original de <code>06</code> era solo backend: 51 paquetes (WF-01…WF-51), 160 sesiones y 9 gates (G0…G8), todos Spring Boot o FastAPI. <code>03</code> §3.2 dibujaba el portal web como contenedor y <code>06</code> §3.7 dejaba «App móvil / portal de autoservicio» fuera del camino. Un marketplace que solo se usa por API no es el producto que Nexsys necesita: el comprador del reseller, el aprobador y el vendedor trabajan en pantalla.</p>
+<p>Con la decisión tomada (misma persona, primer corte = portal del reseller):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Antes</th>
+<th>Ahora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>51 paquetes, 160 sesiones, 9 gates</td>
+<td><strong>59 paquetes</strong> (51 backend + 8 frontend), <strong>192 sesiones</strong> (160 + 32), <strong>10 gates</strong> (G0–G8 + <strong>G9</strong>)</td>
+</tr>
+<tr>
+<td>Frontend solo como contenedor en el diagrama</td>
+<td>Track FE con paquetes, sesiones, gate y pruebas E2E</td>
+</tr>
+<tr>
+<td>Sin fecha para el portal</td>
+<td>FE-01 tras E4; FE-02 tras E5; FE-03/04 tras E7; FE-05 tras E8; FE-06 tras E9; FE-07/08 al final</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="fe-2-usuarios-y-roles-del-portal">2. Usuarios y roles del portal</h2>
+<p>Del modelo de negocio (<code>01</code> §3): el <strong>comprador</strong> es la cuenta del reseller; el <strong>usuario</strong> es la persona que inicia sesión y puede tener rol de comprador, aprobador, vendedor, administrador o consulta (ver <code>01</code> §3 «comprador, usuario y cliente final»). La UI <strong>oculta o deshabilita</strong> lo que el rol no puede hacer, pero la autorización real la impone el backend (E4, <code>03</code> §6). Un <code>403</code> del API se muestra tal cual, con su <code>code</code> y su <code>correlationId</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Qué hace en el portal (primer corte)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comprador</td>
+<td>Cataloga, cotiza, convierte a orden, consulta facturas</td>
+</tr>
+<tr>
+<td>Aprobador</td>
+<td>Revisa y aprueba o rechaza solicitudes de descuento de una versión concreta; no puede aprobar la propia</td>
+</tr>
+<tr>
+<td>Vendedor</td>
+<td>Prepara cotizaciones para sus cuentas</td>
+</tr>
+<tr>
+<td>Administrador</td>
+<td>Gestiona usuarios del propio tenant (solo lectura en este corte)</td>
+</tr>
+<tr>
+<td>Consulta</td>
+<td>Solo lectura de catálogo, cotizaciones y facturas</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="fe-3-stack-y-arquitectura">3. Stack y arquitectura</h2>
+<p>Decisión alineada con <code>03</code> §3.2 («SPA React / Next.js») y ADR-09 (API-first, <code>ProblemDetail</code>, <code>ETag</code>, <code>Idempotency-Key</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Elección</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Framework</td>
+<td><strong>Next.js (App Router) + React + TypeScript</strong></td>
+<td>Es lo que ya declara <code>03</code> §3.2; SSR útil para catálogo; un solo repo y un solo despliegue</td>
+</tr>
+<tr>
+<td>Estilos</td>
+<td>Tailwind CSS + componentes tipo shadcn/ui</td>
+<td>Sin librería pesada; accesibilidad por defecto; tokens de diseño propios</td>
+</tr>
+<tr>
+<td>Estado de servidor</td>
+<td>TanStack Query</td>
+<td>Caché, reintentos y invalidación explícita; nada de precios en estado cliente</td>
+</tr>
+<tr>
+<td>Formularios</td>
+<td>React Hook Form + Zod</td>
+<td>Validación de formato en el borde; las reglas de negocio las valida el API</td>
+</tr>
+<tr>
+<td>Cliente API</td>
+<td>Tipos generados desde <code>docs/api/openapi.json</code> (<code>openapi-typescript</code>)</td>
+<td>El contrato manda: si cambia el OpenAPI, falla el typecheck</td>
+</tr>
+<tr>
+<td>Sesión</td>
+<td>OIDC <strong>Authorization Code + PKCE</strong> contra el IdP; tokens en cookie <code>httpOnly</code>/<code>Secure</code>/<code>SameSite=Lax</code> gestionada por Route Handlers de Next.js</td>
+<td>Nada de tokens en <code>localStorage</code>; el navegador no ve el JWT</td>
+</tr>
+<tr>
+<td>Llamadas al API</td>
+<td><strong>BFF-lite</strong> en Next.js: los Route Handlers reenvían el token del usuario a <code>/api/v1</code> y no usan identidad de servicio</td>
+<td>Evita CORS, oculta el token y mantiene el <code>tenant_id</code> derivado del usuario; cero lógica de negocio</td>
+</tr>
+<tr>
+<td>Errores</td>
+<td>Interceptor que lee <code>ProblemDetail</code> (<code>code</code>, <code>detail</code>, <code>correlationId</code>) y lo mapea por <code>code</code>, nunca por el texto</td>
+<td>Los mensajes se pueden traducir sin romperse</td>
+</tr>
+<tr>
+<td>Idempotencia</td>
+<td><code>Idempotency-Key</code> generada una vez por intención de envío de orden y reutilizada en los reintentos</td>
+<td>Un doble clic no crea dos órdenes</td>
+</tr>
+<tr>
+<td>Concurrencia</td>
+<td><code>ETag</code> de la versión de cotización + <code>If-Match</code> en <code>PATCH</code>/<code>PUT</code>; <code>412</code> muestra conflicto, no «último gana»</td>
+<td>Regla de <code>05</code> §2.2; WF-23/WF-26 ya la exigen</td>
+</tr>
+<tr>
+<td>Observabilidad</td>
+<td><code>correlationId</code> que devuelve el API se muestra en el detalle del error; web-vitals de las rutas clave</td>
+<td>Un usuario puede reportar «el error ABC» y se encuentra en logs</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lo que el portal nunca hace:</strong> calcular precios, impuestos ni totales; decidir permisos; firmar ni aprobar en nombre de otro; llamar al API con una credencial de servicio; persistir el borrador del copiloto (fuera del corte).</p>
+<hr />
+<h2 id="fe-4-mapa-de-pantallas">4. Mapa de pantallas</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ruta</th>
+<th>Pantalla</th>
+<th>Qué muestra / hace</th>
+<th>API que usa</th>
+<th>Paquete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/login</code></td>
+<td>Inicio de sesión</td>
+<td>Redirección OIDC por PKCE; retorno con cookie de sesión</td>
+<td>IdP + <code>GET /api/v1/me</code></td>
+<td>FE-01</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>Inicio</td>
+<td>Accesos a catálogo, cotizaciones, órdenes y facturas según rol</td>
+<td><code>GET /me</code></td>
+<td>FE-01</td>
+</tr>
+<tr>
+<td><code>/catalog</code></td>
+<td>Catálogo</td>
+<td>Búsqueda por texto y atributos, categoría, fabricante; solo SKUs autorizados para el partner; paginación</td>
+<td><code>GET /catalog/search</code>, <code>GET /manufacturers</code> (authorized)</td>
+<td>FE-02</td>
+</tr>
+<tr>
+<td><code>/catalog/[skuId]</code></td>
+<td>Ficha de SKU</td>
+<td>Descripción, atributos, precio con desglose, disponibilidad con <code>observedAt</code> y lead time, documentos</td>
+<td><code>POST /pricing/calculations</code>, <code>GET /inventory/availability</code></td>
+<td>FE-02</td>
+</tr>
+<tr>
+<td><code>/cart</code></td>
+<td>Carrito</td>
+<td>Líneas, cantidades, recálculo, expiración; avisa si un precio venció</td>
+<td><code>/cart*</code></td>
+<td>FE-03</td>
+</tr>
+<tr>
+<td><code>/quotes</code> · <code>/quotes/[id]</code></td>
+<td>Cotizaciones</td>
+<td>Listado y detalle con versiones; estados; enviar, aceptar, rechazar, cancelar con <code>If-Match</code></td>
+<td><code>/quotes*</code></td>
+<td>FE-04</td>
+</tr>
+<tr>
+<td><code>/quotes/[id]/discount</code></td>
+<td>Descuento</td>
+<td>Solicitud; vista del aprobador con aprobar/rechazar; oculto para quien no aprueba</td>
+<td><code>/discount-requests*</code></td>
+<td>FE-04</td>
+</tr>
+<tr>
+<td><code>/orders</code> · <code>/orders/[id]</code></td>
+<td>Órdenes</td>
+<td>Crear desde versión aceptada con <code>Idempotency-Key</code>; confirmar; cancelar; línea de tiempo de estados</td>
+<td><code>/orders*</code></td>
+<td>FE-05</td>
+</tr>
+<tr>
+<td><code>/invoices</code> · <code>/invoices/[id]</code></td>
+<td>Facturas</td>
+<td>Estado, líneas, impuestos, totales, notas crédito</td>
+<td><code>/invoices*</code></td>
+<td>FE-06</td>
+</tr>
+<tr>
+<td><code>*</code> (transversal)</td>
+<td>Errores y permisos</td>
+<td><code>ProblemDetail</code> con <code>code</code> + <code>correlationId</code>; 403/404/409/412/422 con acción siguiente</td>
+<td>—</td>
+<td>FE-01, FE-07</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fuera de este corte: <code>/admin</code> (consola de operaciones), <code>/copilot</code>, <code>/subscriptions</code>, <code>/shipments</code>.</p>
+<hr />
+<h2 id="fe-5-reglas-de-ux-y-de-dominio-en-pantalla">5. Reglas de UX y de dominio en pantalla</h2>
+<ol>
+<li><strong>El precio se muestra, no se calcula.</strong> Todo importe viene del API (<code>priceCalculationId</code>, <code>breakdown</code> de 7 pasos, moneda, <code>validUntil</code>). El portal solo formatea; si el desglose no viene, no se inventa.</li>
+<li><strong>La vigencia es visible.</strong> La ficha y el carrito muestran <code>validUntil</code>; si vence, el portal llama a recalcular y avisa antes de que el usuario falle al confirmar (<code>PRICE_EXPIRED</code>).</li>
+<li><strong>La idempotencia se vive, no se explica.</strong> El botón «Crear orden» genera la clave al iniciar la intención y la mantiene durante los reintentos; un doble clic devuelve la misma orden, no dos.</li>
+<li><strong>Los conflictos no se esconden.</strong> <code>409</code>, <code>412</code>, <code>422</code> abren un diálogo con la acción siguiente: recargar la versión, resolver el descuento pendiente, corregir la cantidad, reintentar.</li>
+<li><strong>Los permisos se muestran, no se otorgan.</strong> La UI deshabilita lo que el rol no puede; el servidor decide siempre. Un <code>403</code> no se convierte en «algo salió mal».</li>
+<li><strong>Los estados vacíos enseñan.</strong> Sin SKU autorizados, sin cotizaciones, sin facturas: mensaje claro y siguiente paso, no una tabla en blanco.</li>
+<li><strong>Accesibilidad AA.</strong> Foco visible, navegación por teclado en los flujos críticos, etiquetas en formularios, contraste, mensajes de error asociados al campo; se verifica con axe en CI.</li>
+<li><strong>Idioma y moneda.</strong> Español e inglés en la interfaz; moneda y formato regional salen del contrato/moneda de la orden, no de la configuración del navegador.</li>
+<li><strong>Sin jerga interna.</strong> El usuario ve «precio vigente hasta» y «stock disponible al…», no <code>PriceCalculation</code> ni <code>availability_promise</code>.</li>
+</ol>
+<hr />
+<h2 id="fe-6-paquetes-de-frontend">6. Paquetes de frontend</h2>
+<p>Cada paquete FE son <strong>4 sesiones</strong> (2 semanas de una persona al 25 % o una semana de dedicación). Suma <strong>32 sesiones</strong>. Todos pasan el DoD de <code>06</code> §3.2 adaptado: <code>npm run lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code> verdes; E2E del flujo tocado; sin tokens en <code>localStorage</code>; sin cálculo de precios en cliente.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Paquete</th>
+<th>Entrega</th>
+<th>Depende de</th>
+<th>S</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FE-01</strong></td>
+<td>Base del portal: Next.js + TS + Tailwind, layout, i18n es/en, OIDC PKCE, BFF-lite con cookie <code>httpOnly</code>, <code>GET /me</code>, navegación por rol, manejo de <code>ProblemDetail</code>, CI (<code>lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code>)</td>
+<td>E4 (WF-12…14)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-02</strong></td>
+<td>Catálogo y ficha de SKU: búsqueda, filtros, paginación, precio con desglose, disponibilidad con <code>observedAt</code>, estados vacío/carga/error</td>
+<td>E3, E5 (WF-10, WF-11, WF-15, WF-16)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-03</strong></td>
+<td>Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, líneas, recálculo, expiración y <code>PRICE_EXPIRED</code></td>
+<td>E7 (WF-22)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-04</strong></td>
+<td>Cotizaciones versionadas y descuentos: listado, detalle, versiones, enviar/aceptar/rechazar/cancelar con <code>If-Match</code>, solicitud y aprobación de descuento, bloqueo de auto-aprobación</td>
+<td>E7 (WF-23, WF-24), E5 (WF-17), E4 (WF-13)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-05</strong></td>
+<td>Orden: crear desde versión aceptada con <code>Idempotency-Key</code>, confirmar, cancelar, línea de tiempo de estados, diálogos de <code>409</code>/<code>412</code>/<code>422</code></td>
+<td>E8 (WF-25…WF-29)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-06</strong></td>
+<td>Facturación: lista y detalle de factura, estado, líneas, impuestos, totales, notas crédito</td>
+<td>E9 (WF-31…WF-33)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-07</strong></td>
+<td>E2E, accesibilidad y contrato: Playwright de los flujos felices y de error, axe en rutas clave, contract tests contra OpenAPI/MWS, matriz rol × acción</td>
+<td>FE-01…FE-06</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>FE-08</strong></td>
+<td>Operación del portal: contenedor Next.js en compose, variables y secretos, web-vitals y <code>correlationId</code>, <code>error.tsx</code>, runbook de sesión expirada y guía de demo</td>
+<td>FE-07, E14</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gate G9 (cierra el portal del reseller):</strong> E2E en verde del flujo login → catálogo → precio → carrito → cotización → aprobación de descuento → orden → factura; axe sin violaciones críticas en las rutas del flujo; 0 llamadas de escritura desde el navegador con token en <code>localStorage</code>; doble clic en «Crear orden» devuelve una sola orden; <code>403</code>, <code>409</code>, <code>412</code> y <code>422</code> muestran su <code>code</code> y su <code>correlationId</code>.</p>
+<p><strong>Pruebas por nivel:</strong> Vitest + Testing Library (componentes y permisos), MSW (API simulada), Playwright (flujos E2E), axe-core (accesibilidad). El CI del portal corre en cada PR y el job de E2E se ejecuta contra el backend real en compose.</p>
+<hr />
+<h2 id="fe-7-impacto-en-el-plan-y-en-los-90-dias">7. Impacto en el plan y en los 90 días</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concepto</th>
+<th>Antes</th>
+<th>Con el portal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paquetes</td>
+<td>51 (WF-01…WF-51)</td>
+<td><strong>59</strong> (51 + FE-01…FE-08)</td>
+</tr>
+<tr>
+<td>Sesiones</td>
+<td>160</td>
+<td><strong>192</strong> (160 + 32)</td>
+</tr>
+<tr>
+<td>Gates</td>
+<td>9 (G0…G8)</td>
+<td><strong>10</strong> (G0…G8 + G9)</td>
+</tr>
+<tr>
+<td>Capacidad de 13 semanas (15 S/semana)</td>
+<td>195 → holgura 35 (18 %)</td>
+<td>195 → holgura <strong>3 (1,5 %)</strong> si se meten las 192</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>192 sesiones en 195 de capacidad no es un plan: es un riesgo.</strong> Con una sola persona hay dos salidas honestas:</p>
+<ul>
+<li><strong>A — Extender el horizonte a 16 semanas (≈112 días):</strong> 240 S de capacidad, 192 usadas, <strong>48 S de holgura (20 %)</strong>. Es la opción recomendada y la que usan <code>06</code> §10 y <code>07</code> §5.</li>
+<li><strong>B — 90 días exactos:</strong> se difieren E13 (copiloto, 15 S) y E11 (logística, 5 S) al mes 4; quedan <strong>172 S en 195</strong>, con <strong>23 S de holgura (11,8 %)</strong>. El portal completo, hasta factura, sí entra.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ventana (plan A)</th>
+<th>Semanas</th>
+<th>Contenido</th>
+<th>Sesiones</th>
+<th>Acumulado</th>
+<th>Capacidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1–S3</td>
+<td>1–3</td>
+<td>E1, E4, E2, FE-01</td>
+<td>34</td>
+<td>34</td>
+<td>45</td>
+</tr>
+<tr>
+<td>S4–S6</td>
+<td>4–6</td>
+<td>E3, E5, FE-02</td>
+<td>28</td>
+<td>62</td>
+<td>90</td>
+</tr>
+<tr>
+<td>S7–S9</td>
+<td>7–9</td>
+<td>E6, E7, FE-03, FE-04</td>
+<td>27</td>
+<td>89</td>
+<td>135</td>
+</tr>
+<tr>
+<td>S10–S12</td>
+<td>10–12</td>
+<td>E8, E9, FE-05, FE-06</td>
+<td>34</td>
+<td>123</td>
+<td>180</td>
+</tr>
+<tr>
+<td>S13–S16</td>
+<td>13–16</td>
+<td>E10, E11, E12, E13, E14, FE-07, FE-08</td>
+<td>69</td>
+<td>192</td>
+<td>240</td>
+</tr>
+<tr>
+<td>Holgura</td>
+<td>—</td>
+<td>—</td>
+<td>48</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="fe-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Riesgo</th>
+<th>Señal temprana</th>
+<th>Mitigación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deriva entre API y UI</td>
+<td>El OpenAPI cambia y la UI falla en runtime</td>
+<td>Tipos generados desde <code>docs/api/openapi.json</code> en CI; el build falla si el contrato cambia sin regenerar</td>
+</tr>
+<tr>
+<td>Tokens expuestos (XSS)</td>
+<td>Token en <code>localStorage</code> o en la URL</td>
+<td>Cookie <code>httpOnly</code> + <code>Secure</code> + <code>SameSite</code>; CSP estricta; prueba que busca <code>localStorage</code> en el bundle</td>
+</tr>
+<tr>
+<td>Lógica de negocio en el cliente</td>
+<td>Un total que no coincide con el API</td>
+<td>El portal solo formatea; prueba E2E de que el total mostrado es el del API</td>
+</tr>
+<tr>
+<td>Doble envío de orden</td>
+<td>Dos órdenes tras doble clic o reintento</td>
+<td><code>Idempotency-Key</code> por intención; E2E de doble clic</td>
+</tr>
+<tr>
+<td>Permisos solo en la UI</td>
+<td>Un <code>403</code> inesperado en producción</td>
+<td>La UI oculta, el backend decide; matriz rol × acción en E2E</td>
+</tr>
+<tr>
+<td>Accesibilidad como añadido</td>
+<td>axe con violaciones al final</td>
+<td>axe en CI desde FE-01; AA como DoD</td>
+</tr>
+<tr>
+<td>Portal que llega tarde</td>
+<td>Backend listo sin interfaz</td>
+<td>FE intercalado desde E4; el portal del reseller es parte del gate de demo</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="fe-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</h2>
+<ol>
+<li><strong>El encuadre:</strong> «El marketplace no se usa por Swagger. El comprador, el aprobador y el vendedor trabajan en un portal; por eso el frontend es un track del plan, no un anexo.»</li>
+<li><strong>La arquitectura:</strong> «Next.js + TypeScript con un BFF-lite: el token vive en una cookie <code>httpOnly</code>, el navegador nunca lo ve y no hay lógica de negocio en el cliente; los tipos salen del OpenAPI, así que la UI no puede divergir del contrato.»</li>
+<li><strong>Las garantías:</strong> «El portal no calcula precios ni permisos: muestra el desglose del servidor, respeta <code>ETag</code>/<code>If-Match</code>, manda <code>Idempotency-Key</code> en la orden y muestra <code>code</code> + <code>correlationId</code> cuando algo falla.»</li>
+<li><strong>El número:</strong> «Ocho paquetes, 32 sesiones, un gate G9. Con una sola persona, 192 sesiones no caben con holgura en 13 semanas: o 16 semanas con 20 % de holgura, o 90 días difiriendo copiloto y logística. Lo digo antes de que lo descubra el calendario.»</li>
+</ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 25 de diciembre de 2026</p>
+    <p>Fuente editable: <code>11_frontend_portal.md</code> · <a href="index.html">index.html</a> · <a href="03_analisis_y_arquitectura.html">Arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="05_robustez.html">Diseño robusto</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>
