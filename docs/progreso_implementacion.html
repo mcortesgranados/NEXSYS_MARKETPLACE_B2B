@@ -2275,7 +2275,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>WF-30 (R2): outbox, relay, sweeper, replay e inbox</td>
 <td>+4</td>
 <td>+1</td>
-<td><code>V14_2__outbox_envelope.sql</code>; sobre con <code>aggregateVersion</code>/<code>correlationId</code>/<code>causationId</code>; <code>claim_outbox_events</code> ordenada por agregado; <code>OutboxRelayPostgresTest</code> (6 pruebas de integración: rollback sin evento, huérfano <code>PUBLISHING</code> + sweeper + doble entrega con un solo efecto, dos relays concurrentes en orden, 10 fallos → <code>FAILED</code> + bloqueo + replay con el mismo <code>eventId</code>, <code>eventVersion</code> futura → DLQ, sobre completo con <code>tenant_id</code>); <code>mvn -B -o verify</code> con PostgreSQL real (55432): <strong>112 pruebas, 0 fallos, 0 errores, 0 omitidas</strong></td>
+<td><code>V14_2__outbox_envelope.sql</code>; sobre con <code>aggregateVersion</code>/<code>correlationId</code>/<code>causationId</code>; <code>claim_outbox_events</code> ordenada por agregado; <code>OutboxRelayPostgresTest</code> (6 pruebas de integración: rollback sin evento, huérfano <code>PUBLISHING</code> + sweeper + doble entrega con un solo efecto, dos relays concurrentes en orden, 10 fallos → <code>FAILED</code> + bloqueo + replay con el mismo <code>eventId</code>, <code>eventVersion</code> futura → DLQ, sobre completo con <code>tenant_id</code>); <code>mvn -B -o verify</code> con PostgreSQL real (55432): <strong>112 pruebas, 0 fallos, 0 errores, 0 omitidas</strong>; commit <code>09648b8</code></td>
 <td>10,9 %</td>
 <td>11,9 %</td>
 </tr>
