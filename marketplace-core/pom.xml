@@ -74,6 +74,12 @@
             <groupId>org.apache.kafka</groupId>
             <artifactId>kafka-clients</artifactId>
         </dependency>
+        <!-- WF-13: @RequiresPolicy (aspecto de autorizacion ABAC); la version la gestiona el parent y el
+             arranque AOP lo activa AopAutoConfiguration al ver aspectjweaver en el classpath. -->
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+        </dependency>
 
         <!-- Pruebas -->
         <dependency>

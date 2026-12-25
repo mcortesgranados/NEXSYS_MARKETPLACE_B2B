@@ -32,6 +32,15 @@ public class SecurityProblemWriter {
 
     public void write(HttpServletRequest request, HttpServletResponse response, ErrorCode errorCode, String detail)
             throws IOException {
+        write(request, response, errorCode, detail, errorCode.retryAfterSeconds());
+    }
+
+    /**
+     * Escribe el rechazo con {@code Retry-After} explicito (WF-13): el limite de tasa calcula los
+     * segundos de espera en cada peticion, por eso no salen del catalogo.
+     */
+    public void write(HttpServletRequest request, HttpServletResponse response, ErrorCode errorCode, String detail,
+                      Integer retryAfterSeconds) throws IOException {
         String correlationId = CorrelationId.current();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("type", PROBLEM_TYPE_BASE + errorCode.code().toLowerCase(Locale.ROOT));
@@ -41,10 +50,16 @@ public class SecurityProblemWriter {
         body.put("instance", request.getRequestURI());
         body.put("code", errorCode.code());
         body.put("correlationId", correlationId);
+        if (retryAfterSeconds != null && retryAfterSeconds > 0) {
+            body.put("retryAfter", retryAfterSeconds);
+        }
 
         response.setStatus(errorCode.httpStatus());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setHeader(CorrelationId.HEADER, correlationId);
+        if (retryAfterSeconds != null && retryAfterSeconds > 0) {
+            response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+        }
         response.getOutputStream().write(objectMapper.writeValueAsBytes(body));
         response.flushBuffer();
     }

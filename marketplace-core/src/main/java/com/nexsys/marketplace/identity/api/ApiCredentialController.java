@@ -4,6 +4,7 @@ import com.nexsys.marketplace.identity.app.ApiCredentialService;
 import com.nexsys.marketplace.identity.app.IssueApiCredentialRequest;
 import com.nexsys.marketplace.identity.app.IssuedApiCredentialResponse;
 import com.nexsys.marketplace.shared.api.ActorId;
+import com.nexsys.marketplace.shared.security.RequiresPolicy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -54,6 +55,7 @@ public class ApiCredentialController {
             @ApiResponse(responseCode = "403", description = "FORBIDDEN: el token no trae el rol ADMIN", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "api-credential", action = "issue")
     public IssuedApiCredentialResponse issue(@Valid @RequestBody IssueApiCredentialRequest request) {
         return credentialService.issue(request, ActorId.current());
     }
@@ -70,6 +72,7 @@ public class ApiCredentialController {
             @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION: la credencial esta revocada", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "api-credential", action = "rotate")
     public IssuedApiCredentialResponse rotate(@PathVariable UUID id) {
         return credentialService.rotate(id, ActorId.current());
     }
@@ -86,6 +89,7 @@ public class ApiCredentialController {
             @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION: ya estaba revocada", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "api-credential", action = "revoke")
     public void revoke(@PathVariable UUID id) {
         credentialService.revoke(id, ActorId.current());
     }

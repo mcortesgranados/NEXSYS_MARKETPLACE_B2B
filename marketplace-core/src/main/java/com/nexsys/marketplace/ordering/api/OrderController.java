@@ -70,6 +70,7 @@ public class OrderController {
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
                     content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "create")
     public OrderResponse create(
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idempotencyKey,
             @Valid @RequestBody CreateOrderRequest request) {
@@ -88,6 +89,7 @@ public class OrderController {
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
                     content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "read")
     public OrderResponse get(@PathVariable UUID id) {
         return orderService.get(id);
     }
@@ -107,6 +109,7 @@ public class OrderController {
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
                     content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "confirm")
     public OrderResponse confirm(
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) ConfirmOrderRequest request) {
@@ -129,6 +132,7 @@ public class OrderController {
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
                     content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "cancel")
     public OrderResponse cancel(
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) CancelOrderRequest request) {

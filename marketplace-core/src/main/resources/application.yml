@@ -36,3 +36,9 @@ nexsys:
     local:
       secret: ${NEXSYS_SECURITY_LOCAL_SECRET:}
       ttl: ${NEXSYS_SECURITY_LOCAL_TTL:PT15M}
+  rate-limit:
+    # WF-13: cubo de fichas en memoria por tenant + sujeto + metodo + ruta (429 con Retry-After).
+    enabled: ${NEXSYS_RATE_LIMIT_ENABLED:true}
+    capacity: ${NEXSYS_RATE_LIMIT_CAPACITY:120}
+    refill-per-second: ${NEXSYS_RATE_LIMIT_REFILL_PER_SECOND:20}
+    max-buckets: ${NEXSYS_RATE_LIMIT_MAX_BUCKETS:10000}

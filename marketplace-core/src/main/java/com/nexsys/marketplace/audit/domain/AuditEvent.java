@@ -50,8 +50,8 @@ public class AuditEvent {
     @Column(length = 64)
     private String ip;
 
-    @Column(name = "correlation_id")
-    private UUID correlationId;
+    @Column(name = "correlation_id", length = 64)
+    private String correlationId;
 
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
@@ -128,7 +128,7 @@ public class AuditEvent {
         return ip;
     }
 
-    public UUID getCorrelationId() {
+    public String getCorrelationId() {
         return correlationId;
     }
 
@@ -167,7 +167,7 @@ public class AuditEvent {
         private String beforeJson;
         private String afterJson;
         private String ip;
-        private UUID correlationId;
+        private String correlationId;
 
         private Builder(UUID id, String action, String resourceType, Instant occurredAt) {
             this.id = id;
@@ -206,7 +206,7 @@ public class AuditEvent {
             return this;
         }
 
-        public Builder correlationId(UUID correlationId) {
+        public Builder correlationId(String correlationId) {
             this.correlationId = correlationId;
             return this;
         }

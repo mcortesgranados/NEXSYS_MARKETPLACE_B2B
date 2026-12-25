@@ -22,6 +22,9 @@
     "name" : "Usuarios",
     "description" : "Alta, roles y revocacion de usuarios del tenant"
   }, {
+    "name" : "Autorizacion",
+    "description" : "Politicas de acceso por atributo (ABAC) del tenant"
+  }, {
     "name" : "Identidad",
     "description" : "Identidad efectiva del token"
   }, {
@@ -828,6 +831,133 @@
         }
       }
     },
+    "/api/v1/access-policies" : {
+      "get" : {
+        "tags" : [ "Autorizacion" ],
+        "summary" : "Lista las politicas de acceso del tenant",
+        "operationId" : "listAccessPolicies",
+        "responses" : {
+          "200" : {
+            "description" : "Politicas del tenant ordenadas por creacion",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessPolicyResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "UNAUTHENTICATED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Autorizacion" ],
+        "summary" : "Define una politica de acceso del tenant",
+        "description" : "Crea la politica (subject, resource, action, condition, effect, priority) y escribe AccessPolicyDefined en la auditoria. DENY prevalece sobre ALLOW y, si ninguna politica permite, la accion se deniega con 403 NOT_AUTHORIZED.",
+        "operationId" : "defineAccessPolicy",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccessPolicyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Politica creada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessPolicyResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: sujeto, recurso, accion o condicion invalidos",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "UNAUTHENTICATED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN: el token no trae el rol ADMIN | NOT_AUTHORIZED: la politica lo deniega",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "TOO_MANY_REQUESTS: limite de tasa con Retry-After",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{id}" : {
       "get" : {
         "tags" : [ "Tenants" ],
@@ -1576,6 +1706,101 @@
             "type" : "string"
           },
           "previousSecretValidUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "AccessPolicyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "resource" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          },
+          "action" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "condition" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "effect" : {
+            "type" : "string",
+            "enum" : [ "ALLOW", "DENY" ]
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 400,
+            "minLength" : 0
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "action", "effect", "resource", "subject" ]
+      },
+      "JsonNode" : { },
+      "AccessPolicyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "resource" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "condition" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "effect" : {
+            "type" : "string",
+            "enum" : [ "ALLOW", "DENY" ]
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }

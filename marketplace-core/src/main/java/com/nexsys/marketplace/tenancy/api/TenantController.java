@@ -51,6 +51,7 @@ public class TenantController {
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
     @org.springframework.security.access.prepost.PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "tenant", action = "create")
     public TenantResponse create(@Valid @RequestBody CreateTenantRequest request) {
         return tenantService.create(request);
     }

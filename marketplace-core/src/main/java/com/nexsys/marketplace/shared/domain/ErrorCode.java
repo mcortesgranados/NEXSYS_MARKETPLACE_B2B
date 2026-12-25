@@ -16,6 +16,7 @@ public enum ErrorCode {
     IDEMPOTENCY_KEY_REQUIRED(400, "Clave de idempotencia requerida", null),
     UNAUTHENTICATED(401, "No autenticado", null),
     FORBIDDEN(403, "Acceso denegado", null),
+    NOT_AUTHORIZED(403, "Accion no autorizada", null),
     NOT_FOUND(404, "Recurso no encontrado", null),
     METHOD_NOT_ALLOWED(405, "Metodo no permitido", null),
     CONFLICT(409, "Conflicto con el estado actual", null),
@@ -30,6 +31,7 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),
     IDEMPOTENCY_KEY_REUSED(422, "Clave de idempotencia reutilizada", null),
     DISCOUNT_ABOVE_MAX(422, "Descuento por encima del maximo permitido", null),
+    TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 
     private final int httpStatus;

@@ -2,6 +2,7 @@ package com.nexsys.marketplace.shared.outbox.infra;
 
 import com.nexsys.marketplace.shared.outbox.domain.OutboxEvent;
 import com.nexsys.marketplace.shared.outbox.domain.OutboxRepository;
+import com.nexsys.marketplace.shared.tenant.TenantContextHolder;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -40,7 +41,8 @@ public class JpaOutboxRepositoryAdapter implements OutboxRepository {
 
     @Override
     public Optional<OutboxEvent> findById(UUID id) {
-        return jpa.findById(id);
+        // WF-13: el replay solo resuelve eventos del tenant del contexto (defensa en profundidad ademas de RLS).
+        return jpa.findByTenantIdAndId(TenantContextHolder.require(), id);
     }
 
     @Override

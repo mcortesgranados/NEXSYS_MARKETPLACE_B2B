@@ -6,6 +6,7 @@ import com.nexsys.marketplace.identity.app.InviteUserRequest;
 import com.nexsys.marketplace.identity.app.RevokeAccessRequest;
 import com.nexsys.marketplace.identity.app.UserResponse;
 import com.nexsys.marketplace.shared.api.ActorId;
+import com.nexsys.marketplace.shared.security.RequiresPolicy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -57,6 +58,7 @@ public class UserController {
             @ApiResponse(responseCode = "409", description = "CONFLICT: el correo ya existe en el tenant", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "user", action = "invite")
     public UserResponse invite(@Valid @RequestBody InviteUserRequest request) {
         return identityService.invite(request, ActorId.current());
     }
@@ -73,6 +75,7 @@ public class UserController {
             @ApiResponse(responseCode = "404", description = "NOT_FOUND: el usuario no existe en el tenant", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "user", action = "assign-role")
     public UserResponse assignRole(@PathVariable UUID id, @Valid @RequestBody AssignRoleRequest request) {
         return identityService.assignRole(id, request, ActorId.current());
     }
@@ -90,6 +93,7 @@ public class UserController {
             @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION: el usuario ya estaba suspendido", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @RequiresPolicy(resource = "user", action = "revoke")
     public UserResponse revokeAccess(@PathVariable UUID id,
                                      @RequestBody(required = false) RevokeAccessRequest request) {
         RevokeAccessRequest command = request == null ? new RevokeAccessRequest(null) : request;

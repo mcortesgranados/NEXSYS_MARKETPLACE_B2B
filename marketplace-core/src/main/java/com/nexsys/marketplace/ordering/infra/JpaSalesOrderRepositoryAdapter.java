@@ -2,6 +2,7 @@ package com.nexsys.marketplace.ordering.infra;
 
 import com.nexsys.marketplace.ordering.domain.SalesOrder;
 import com.nexsys.marketplace.ordering.domain.SalesOrderRepository;
+import com.nexsys.marketplace.shared.tenant.TenantContextHolder;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -18,7 +19,8 @@ public class JpaSalesOrderRepositoryAdapter implements SalesOrderRepository {
 
     @Override
     public Optional<SalesOrder> findById(UUID id) {
-        return jpa.findById(id);
+        // WF-13: el id solo se resuelve dentro del tenant del contexto (defensa en profundidad ademas de RLS).
+        return jpa.findByTenantIdAndId(TenantContextHolder.require(), id);
     }
 
     @Override
