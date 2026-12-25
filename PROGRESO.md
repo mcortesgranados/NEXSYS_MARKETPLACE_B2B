@@ -1,0 +1,204 @@
+# Progreso de implementación — Marketplace B2B Nexsys
+
+> **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
+
+- **Última actualización:** 2026-12-25 (cierre de diseño y fix pack; sin sesiones de código nuevas).
+- **Línea base de código:** commit `3f0c29f`; último `mvn -B -o verify` con PostgreSQL real: **106 pruebas, 0 fallos, 0 errores, 0 omitidas**.
+- **Estado:** listo para implementar. Siguiente bloque: **WF-30** (pruebas de integración PostgreSQL), después **E4** (WF-12…14) y **E2** (WF-05…08).
+
+---
+
+## 1. Cómo se calcula el %
+
+| Indicador | Fórmula | Fuente |
+|---|---|---|
+| **% sesiones cerradas** | Σ S de etapas con gate verde + Σ S de paquetes cerrados fuera de esas etapas cuando el plan les asigna S explícita (hoy solo WF-26 = 4, WF-29 = 3, WF-30 = 4 según `06` §9.1) ÷ **160** | `06` §4 y §9.1 |
+| **% paquetes cerrados** | WF cerrados ÷ **51** | `06` §4 |
+| **% etapas cerradas** | Etapas con gate verde ÷ **14** | `06` §4 |
+| **% gates verdes** | Gates con evidencia en verde ÷ **9** (G0…G8) | `06` §4 |
+
+**Reglas:**
+
+- Un WF está **cerrado** solo si cumple el DoD de `06` §3.2: `mvn -B -o verify` verde con PostgreSQL real, pruebas de aceptación superadas, migración Flyway, eventos y contrato OpenAPI, documentación al día y entrada en `AI_CONTEXT.md` §7.
+- Un WF **en curso** no suma al %; se declara aparte.
+- Al cerrar una etapa se suma su S completa; si un paquete de una etapa cerrada no estuviera hecho, la etapa no está cerrada.
+- Los porcentajes se redondean a un decimal.
+
+---
+
+## 2. Tablero al día de hoy
+
+| Indicador | Valor | % |
+|---|---|---|
+| Sesiones cerradas | 17 de 160 | **10,6 %** |
+| Paquetes cerrados | 6 de 51 | **11,8 %** |
+| Etapas cerradas | 1 de 14 (E1) | **7,1 %** |
+| Gates verdes | 1 de 9 (G0) | **11,1 %** |
+| Pruebas | 106 verdes, 0 fallos, 0 omitidas | — |
+| En curso | WF-30 (4 S): código y 8 pruebas unitarias; faltan los 8 criterios de integración PostgreSQL | — |
+| Rebanada R2 | 7 de 11 S (WF-26 + WF-29 cerrados; WF-30 en curso) | 63,6 % |
+
+**Cierre de referencia:** Corte A al 100 % (R1 + WF-26 + WF-29 = 17 S). Al cerrar WF-30: 21 de 160 sesiones (**13,1 %**), 7 de 51 paquetes (**13,7 %**), R2 cerrada.
+
+---
+
+## 3. Etapas (orden de ejecución E1 → E4 → E2 → E3 → E5…)
+
+| # | Etapa | Nombre | Paquetes | S | S cerradas | % etapa | Gate | Estado |
+|---|---|---|---|---|---|---|---|---|
+| 1 | E1 | Plataforma y contrato técnico | WF-01…04 | 10 | 10 | 100 % | G0 | **Cerrada** |
+| 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 0 | 0 % | G2 | Pendiente |
+| 3 | E2 | Red comercial | WF-05…08 | 12 | 0 | 0 % | G1 | Pendiente |
+| 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 0 | 0 % | G1 | Pendiente |
+| 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 0 | 0 % | G3 | Pendiente |
+| 6 | E6 | Inventario y disponibilidad | WF-19…21 | 8 | 0 | 0 % | G3 | Pendiente |
+| 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 3 | 27,3 % | G4 | En curso (WF-29) |
+| 8 | E8 | Orden, crédito y consistencia | WF-25…28, WF-30 | 17 | 7 | 41,2 % | G4 | En curso (WF-26, WF-29; WF-30 en curso) |
+| 9 | E9 | Facturación | WF-31…33 | 9 | 0 | 0 % | G5 | Pendiente |
+| 10 | E10 | Suscripciones y renovaciones | WF-34…37 | 15 | 0 | 0 % | G5 | Pendiente |
+| 11 | E11 | Logística y fulfillment | WF-38…39 | 5 | 0 | 0 % | G6 | Pendiente |
+| 12 | E12 | Integraciones ERP, CRM y fabricantes | WF-40…43 | 14 | 0 | 0 % | G6 | Pendiente |
+| 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
+| 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
+| | | **Total** | **51** | **160** | **17** | **10,6 %** | **1 de 9** | |
+
+Nota: WF-26 y WF-29 son de E8 pero se cerraron en el Corte A antes de completar la etapa; por eso E8 muestra 7 S cerradas (4 + 3) y no está cerrada.
+
+---
+
+## 4. Paquetes por etapa
+
+Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
+
+### E1 — Plataforma y contrato técnico · 10 S · gate G0 — cerrada
+
+- [x] WF-01 · Arnés de calidad y arquitectura
+- [x] WF-02 · Contrato de API y errores
+- [x] WF-03 · Esquema transversal de robustez (outbox, inbox, idempotencia, auditoría)
+- [x] WF-04 · Tenancy, RLS y ciclo de vida
+
+### E4 — Identidad, autorización y auditoría · 8 S · gate G2
+
+- [ ] WF-12 · Identidad, roles y credenciales (`V8`, parte 1)
+- [ ] WF-13 · Autorización por política y por atributo (`V8`, parte 2)
+- [ ] WF-14 · Auditoría íntegra con cadena de hash (`V8`, parte 3)
+
+### E2 — Red comercial · 12 S · gate G1
+
+- [ ] WF-05 · Fabricantes, programas y autorizaciones (`V4`, parte 1) — entrega `scripts/seed-dev.sql`
+- [ ] WF-06 · Proveedores, productos de proveedor y costos (`V4`, parte 2)
+- [ ] WF-07 · Partners, clientes finales y crédito (`V5`)
+- [ ] WF-08 · Contratos, reglas y compromisos (`V6`)
+
+### E3 — Catálogo y publicación · 9 S · gate G1
+
+- [ ] WF-09 · Catálogo, categorías y atributos (`V7`, parte 1)
+- [ ] WF-10 · Producto, SKU y variantes (`V7`, parte 2)
+- [ ] WF-11 · Publicación, búsqueda y elegibilidad por partner
+
+### E5 — Pricing Engine y descuentos · 15 S · gate G3
+
+- [ ] WF-15 · Cálculo determinista de precio (`V9`)
+- [ ] WF-16 · Resolución de lista, reglas y precedencia
+- [ ] WF-17 · Descuentos, promociones y aprobaciones (`V10`)
+- [ ] WF-18 · Moneda, impuestos y redondeo (`V11`)
+
+### E6 — Inventario y disponibilidad · 8 S · gate G3
+
+- [ ] WF-19 · Stock, movimientos y ATP (`V12`)
+- [ ] WF-20 · Reservas de stock
+- [ ] WF-21 · Backorder y liberación al vencer
+
+### E7 — Carrito, cotización e idempotencia HTTP · 11 S · gate G4
+
+- [ ] WF-22 · Carrito (`V13`)
+- [ ] WF-23 · Cotización versionada
+- [ ] WF-24 · Estados, envío, aceptación, rechazo y conversión
+- [x] WF-29 · Idempotencia HTTP (3 S)
+
+### E8 — Orden, crédito y consistencia · 17 S · gate G4
+
+- [ ] WF-25 · Conversión de cotización a orden
+- [x] WF-26 · Orden (`SalesOrder`, máquina de estados, idempotencia) (4 S)
+- [ ] WF-27 · Crédito y cupo (`credit_account`)
+- [ ] WF-28 · Orden de compra y asignación
+- [~] WF-30 · Outbox: relay, sweeper, inbox y replay (4 S) — código y 8 unitarias; faltan los 8 criterios de integración PostgreSQL
+
+### E9 — Facturación · 9 S · gate G5
+
+- [ ] WF-31 · Factura y líneas (`V15`)
+- [ ] WF-32 · Notas crédito
+- [ ] WF-33 · Pagos y aplicación
+
+### E10 — Suscripciones y renovaciones · 15 S · gate G5
+
+- [ ] WF-34 · Suscripciones (`V16`)
+- [ ] WF-35 · Asientos y cambios
+- [ ] WF-36 · Renovaciones, prorrateo y cancelación
+- [ ] WF-37 · Aprovisionamiento y entitlement
+
+### E11 — Logística y fulfillment · 5 S · gate G6
+
+- [ ] WF-38 · Envíos y seriales
+- [ ] WF-39 · RMA y devoluciones
+
+### E12 — Integraciones ERP, CRM y fabricantes · 14 S · gate G6
+
+- [ ] WF-40 · Marco de integración, contratos de eventos y DLQ
+- [ ] WF-41 · Integración ERP (`erp-integration/`)
+- [ ] WF-42 · Integración CRM
+- [ ] WF-43 · Integración con fabricantes
+
+### E13 — Copiloto de ventas con IA · 15 S · gate G7
+
+- [ ] WF-44 · Servicio FastAPI, `ToolClient` y 9 tools de lectura (`ai-copilot/`)
+- [ ] WF-45 · RAG con citas sobre pgvector
+- [ ] WF-46 · `draft_quote` y borrador con confirmación humana
+- [ ] WF-47 · Golden set, evaluación, red teaming y gobernanza
+
+### E14 — Operación, CI/CD y continuidad · 12 S · gate G8
+
+- [ ] WF-48 · Docker Compose, seed y CI
+- [ ] WF-49 · Observabilidad y dashboards
+- [ ] WF-50 · Carga, SLO y presupuesto de error
+- [ ] WF-51 · Runbooks, continuidad y simulación de fuga entre tenants
+
+---
+
+## 5. Bitácora de avance (lo más reciente primero)
+
+| Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
+|---|---|---|---|---|---|---|
+| 2026-12-25 | Diseño y fix pack (sin código nuevo) | +0 | +0 | Auditoría de coherencia, fix pack, glosario, docs 07–10, revisión 02–05; commits `ceb6ba5`, `47fc010`, `3f0c29f`; `mvn verify` 106 verdes | 10,6 % | 11,8 % |
+| 2026-12-24 | E1 + Corte A (WF-01…04, WF-26, WF-29) | 17 | 6 | `mvn verify` con PostgreSQL real: 106 pruebas, 0 fallos, 0 omitidas; commit `d89ed04` | 10,6 % | 11,8 % |
+| — | Línea base (antes de E1) | 0 | 0 | `V1`, 17 pruebas unitarias | 0 % | 0 % |
+
+**Formato para la próxima fila** (rellenar al cerrar WF-30):
+
+| Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
+|---|---|---|---|---|---|---|
+| 2026-12-__ | WF-30 (R2) | +4 | +1 | Pegar salida de `mvn -B -o verify` y commit | 13,1 % | 13,7 % |
+
+---
+
+## 6. Próximos bloques
+
+| Orden | Bloque | Paquetes | S | Al cerrar |
+|---|---|---|---|---|
+| 1 | Cerrar WF-30 (R2) | WF-30 | 4 | 21 S (13,1 %), 7 WF (13,7 %), R2 cerrada |
+| 2 | E4 | WF-12, WF-13, WF-14 | 8 | 29 S (18,1 %), 10 WF (19,6 %), etapa E4 y gate G2 cerrados |
+| 3 | E2 | WF-05…08 | 12 | 41 S (25,6 %), 14 WF (27,5 %), etapa E2 y gate G1 cerrados |
+| 4 | E3 | WF-09…11 | 9 | 50 S (31,3 %), 17 WF (33,3 %), etapa E3 cerrada |
+| 5 | E5 y E6 | WF-15…21 | 23 | 73 S (45,6 %), 24 WF (47,1 %), gates G3 cerrados |
+
+---
+
+## 7. Lista de verificación para actualizar este archivo
+
+1. `mvn -B -o verify` con `NEXSYS_TEST_DB_URL` apuntando al PostgreSQL local (puerto 55432) y salida guardada.
+2. Confirmar las pruebas de aceptación de la fila del WF en `06` (§5–§8) y el DoD de §3.2.
+3. Cambiar `[ ]` → `[x]` en §4 y recalcular §2 y §3 con las fórmulas de §1.
+4. Añadir la fila en §5 con fecha, sesiones, paquetes y evidencia (commit + salida de pruebas).
+5. Actualizar `AI_CONTEXT.md` §3 (estado del código) y §7 (registro) y el diario del agente.
+6. Si cambiaron documentos: `python scripts\build_docs.py`.
+7. Commit con mensaje `feat(<contexto>): WF-xx …` o `test(...)`/`docs(...)` según corresponda.
