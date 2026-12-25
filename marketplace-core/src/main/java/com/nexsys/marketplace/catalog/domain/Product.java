@@ -1,0 +1,196 @@
+package com.nexsys.marketplace.catalog.domain;
+
+import com.nexsys.marketplace.shared.domain.DomainException;
+import com.nexsys.marketplace.shared.domain.ErrorCode;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Entity
+@Table(name = "product")
+public class Product {
+
+    @Id
+    @Column(nullable = false, updatable = false)
+    private UUID id;
+
+    @Column(nullable = false, updatable = false)
+    private UUID tenantId;
+
+    @Column(nullable = false, updatable = false)
+    private UUID manufacturerId;
+
+    @Column
+    private UUID categoryId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private ProductType type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private ProductStatus status;
+
+    @Column(nullable = false, length = 200)
+    private String name;
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    @Column(nullable = false)
+    private Instant createdAt;
+
+    @Version
+    private long version;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Sku> skus = new ArrayList<>();
+
+    protected Product() {
+        // Requerido por JPA.
+    }
+
+    private Product(
+            UUID id,
+            UUID tenantId,
+            UUID manufacturerId,
+            UUID categoryId,
+            ProductType type,
+            String name,
+            String description
+    ) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.tenantId = Objects.requireNonNull(tenantId, "tenantId");
+        this.manufacturerId = Objects.requireNonNull(manufacturerId, "manufacturerId");
+        this.categoryId = categoryId;
+        this.type = Objects.requireNonNull(type, "type");
+        this.status = ProductStatus.DRAFT;
+        this.name = requireName(name);
+        this.description = description == null ? null : description.trim();
+        this.createdAt = Instant.now();
+    }
+
+    public static Product create(
+            UUID tenantId,
+            UUID manufacturerId,
+            UUID categoryId,
+            ProductType type,
+            String name,
+            String description
+    ) {
+        return new Product(
+                UUID.randomUUID(),
+                tenantId,
+                manufacturerId,
+                categoryId,
+                type,
+                name,
+                description
+        );
+    }
+
+    public void addSku(Sku sku) {
+        Objects.requireNonNull(sku, "sku");
+        if (status == ProductStatus.ARCHIVED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "No se pueden agregar SKU a un producto archivado");
+        }
+        boolean duplicated = skus.stream()
+                .anyMatch(existing -> existing.getSkuCode().equals(sku.getSkuCode()));
+        if (duplicated) {
+            throw new DomainException(ErrorCode.CONFLICT, "El SKU ya existe en este producto");
+        }
+        sku.attachTo(this);
+        skus.add(sku);
+    }
+
+    public void publish() {
+        if (status == ProductStatus.PUBLISHED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El producto ya esta publicado");
+        }
+        if (status == ProductStatus.ARCHIVED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "Un producto archivado no puede publicarse");
+        }
+        boolean hasActiveSku = skus.stream().anyMatch(sku -> sku.getStatus() == SkuStatus.ACTIVE);
+        if (!hasActiveSku) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Un producto debe tener al menos un SKU activo para publicarse"
+            );
+        }
+        this.status = ProductStatus.PUBLISHED;
+    }
+
+    public void archive() {
+        if (status == ProductStatus.ARCHIVED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El producto ya esta archivado");
+        }
+        this.status = ProductStatus.ARCHIVED;
+    }
+
+    private static String requireName(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "El nombre del producto es obligatorio");
+        }
+        String value = raw.trim();
+        if (value.length() > 200) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "El nombre excede 200 caracteres");
+        }
+        return value;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
+    public UUID getManufacturerId() {
+        return manufacturerId;
+    }
+
+    public UUID getCategoryId() {
+        return categoryId;
+    }
+
+    public ProductType getType() {
+        return type;
+    }
+
+    public ProductStatus getStatus() {
+        return status;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public List<Sku> getSkus() {
+        return Collections.unmodifiableList(skus);
+    }
+}

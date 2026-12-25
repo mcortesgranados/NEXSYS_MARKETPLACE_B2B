@@ -1,0 +1,3058 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Diseño robusto del Marketplace B2B de Nexsys de Colombia: contratos verificables de consistencia, idempotencia, dinero, compensaciones, multi-tenancy y operación.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · Diseño robusto del marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Preparación integral · Módulo 5</span>
+          <span class="brand-title">Nexsys · Diseño robusto</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="03_analisis_y_arquitectura.html">Arquitectura</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · Contratos verificables · Consistencia · Dinero · Operación</span>
+      <h1 id="cover-title">Diseño robusto <span class="cover-accent">del marketplace</span></h1>
+      <p class="cover-lead">
+        «Robusto» no es un adjetivo: es una lista de propiedades que se pueden probar. Cada promesa del marketplace
+        se convierte aquí en un contrato con regla, mecanismo y prueba: concurrencia, idempotencia, dinero,
+        compensaciones, aislamiento multi-tenant y operación.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/05_robustez.md</code> ·
+        Contratos, no intenciones: lo que no se puede verificar no se afirma ·
+        Corte: 24 de diciembre de 2026.
+      </p>
+      <div class="cover-meta">
+        <span class="pill accent">16 propiedades verificables</span>
+        <span class="pill">Concurrencia · idempotencia · dinero</span>
+        <span class="pill">Compensaciones y reconciliación</span>
+        <span class="pill">RLS · auditoría íntegra · SLO</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">Diseño robusto</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#rob-consistencia-dinero-compensaciones-aislamiento-y-operacion">Consistencia, dinero, compensaciones, aislamiento y operación</a></li><li><a href="#rob-1-que-significa-robusto-las-17-propiedades">1. Qué significa robusto: las 17 propiedades</a></li><li><a href="#rob-2-concurrencia-y-consistencia">2. Concurrencia y consistencia</a><ul class="toc-sub"><li><a href="#rob-21-regla-del-agregado-y-de-la-transaccion">2.1 Regla del agregado y de la transacción</a></li><li><a href="#rob-22-conflicto-de-version-politica-unica-de-reintentos">2.2 Conflicto de versión: política única de reintentos</a></li><li><a href="#rob-23-no-sobreventa-la-reserva-es-una-operacion-condicional">2.3 No sobreventa: la reserva es una operación condicional</a></li><li><a href="#rob-24-asientos-y-aprobaciones">2.4 Asientos y aprobaciones</a></li><li><a href="#rob-25-consistencia-de-lectura">2.5 Consistencia de lectura</a></li><li><a href="#rob-26-libro-de-cupo-de-credito">2.6 Libro de cupo de crédito</a></li></ul></li><li><a href="#rob-3-idempotencia-de-extremo-a-extremo">3. Idempotencia de extremo a extremo</a><ul class="toc-sub"><li><a href="#rob-31-borde-http">3.1 Borde HTTP</a></li><li><a href="#rob-32-restricciones-unicas-la-ultima-defensa">3.2 Restricciones únicas: la última defensa</a></li><li><a href="#rob-33-outbox-relay-e-inbox">3.3 Outbox, relay e inbox</a></li><li><a href="#rob-34-llamadas-salientes">3.4 Llamadas salientes</a></li></ul></li><li><a href="#rob-4-dinero">4. Dinero</a><ul class="toc-sub"><li><a href="#rob-41-representacion-y-redondeo">4.1 Representación y redondeo</a></li><li><a href="#rob-42-precedencia-del-precio-y-del-descuento">4.2 Precedencia del precio y del descuento</a></li><li><a href="#rob-43-prorrateo">4.3 Prorrateo</a></li><li><a href="#rob-44-moneda-y-tasa-de-cambio">4.4 Moneda y tasa de cambio</a></li><li><a href="#rob-45-impuestos">4.5 Impuestos</a></li><li><a href="#rob-46-pruebas-que-protegen-el-dinero">4.6 Pruebas que protegen el dinero</a></li></ul></li><li><a href="#rob-5-estados-guardas-y-trabajos-programados">5. Estados, guardas y trabajos programados</a><ul class="toc-sub"><li><a href="#rob-51-regla-de-implementacion">5.1 Regla de implementación</a></li><li><a href="#rob-52-guardas-por-comando">5.2 Guardas por comando</a></li><li><a href="#rob-53-trabajos-programados">5.3 Trabajos programados</a></li></ul></li><li><a href="#rob-6-compensaciones-sagas-locales-y-reconciliacion">6. Compensaciones: sagas locales y reconciliación</a><ul class="toc-sub"><li><a href="#rob-61-principio">6.1 Principio</a></li><li><a href="#rob-62-matriz-de-compensaciones">6.2 Matriz de compensaciones</a></li><li><a href="#rob-63-reconciliacion-programada">6.3 Reconciliación programada</a></li><li><a href="#rob-64-evidencia-y-trazabilidad-de-la-compensacion">6.4 Evidencia y trazabilidad de la compensación</a></li></ul></li><li><a href="#rob-7-aislamiento-multi-tenant-seguridad-y-auditoria">7. Aislamiento multi-tenant, seguridad y auditoría</a><ul class="toc-sub"><li><a href="#rob-71-multi-tenancy">7.1 Multi-tenancy</a></li><li><a href="#rob-72-autenticacion-y-autorizacion">7.2 Autenticación y autorización</a></li><li><a href="#rob-73-auditoria-integra">7.3 Auditoría íntegra</a></li><li><a href="#rob-74-superficie-de-api-y-errores">7.4 Superficie de API y errores</a></li><li><a href="#rob-75-gobernanza-de-la-ia">7.5 Gobernanza de la IA</a></li></ul></li><li><a href="#rob-8-datos-restricciones-y-migraciones">8. Datos, restricciones y migraciones</a><ul class="toc-sub"><li><a href="#rob-81-reglas-de-esquema">8.1 Reglas de esquema</a></li><li><a href="#rob-82-migraciones-expandcontract">8.2 Migraciones expand/contract</a></li><li><a href="#rob-83-eventos-y-retencion">8.3 Eventos y retención</a></li></ul></li><li><a href="#rob-9-operacion-slo-alertas-y-recuperacion">9. Operación: SLO, alertas y recuperación</a><ul class="toc-sub"><li><a href="#rob-91-sli-y-slo">9.1 SLI y SLO</a></li><li><a href="#rob-92-alertas-y-runbooks">9.2 Alertas y runbooks</a></li><li><a href="#rob-93-recuperacion-y-operacion">9.3 Recuperación y operación</a></li></ul></li><li><a href="#rob-10-como-se-prueba-gates-de-ci">10. Cómo se prueba: gates de CI</a><ul class="toc-sub"><li><a href="#rob-101-pruebas-obligatorias-por-contrato">10.1 Pruebas obligatorias por contrato</a></li></ul></li><li><a href="#rob-11-cambios-al-modelo-que-introduce-este-documento">11. Cambios al modelo que introduce este documento</a></li><li><a href="#rob-12-limites-honestos-que-promete-100-y-que-no">12. Límites honestos: qué promete «100 %» y qué no</a></li><li><a href="#rob-13-como-defenderlo-en-sesenta-segundos">13. Cómo defenderlo en sesenta segundos</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">Diseño robusto</a>
+              <ul class="toc-list"><li><a href="#rob-consistencia-dinero-compensaciones-aislamiento-y-operacion">Consistencia, dinero, compensaciones, aislamiento y operación</a></li><li><a href="#rob-1-que-significa-robusto-las-17-propiedades">1. Qué significa robusto: las 17 propiedades</a></li><li><a href="#rob-2-concurrencia-y-consistencia">2. Concurrencia y consistencia</a><ul class="toc-sub"><li><a href="#rob-21-regla-del-agregado-y-de-la-transaccion">2.1 Regla del agregado y de la transacción</a></li><li><a href="#rob-22-conflicto-de-version-politica-unica-de-reintentos">2.2 Conflicto de versión: política única de reintentos</a></li><li><a href="#rob-23-no-sobreventa-la-reserva-es-una-operacion-condicional">2.3 No sobreventa: la reserva es una operación condicional</a></li><li><a href="#rob-24-asientos-y-aprobaciones">2.4 Asientos y aprobaciones</a></li><li><a href="#rob-25-consistencia-de-lectura">2.5 Consistencia de lectura</a></li><li><a href="#rob-26-libro-de-cupo-de-credito">2.6 Libro de cupo de crédito</a></li></ul></li><li><a href="#rob-3-idempotencia-de-extremo-a-extremo">3. Idempotencia de extremo a extremo</a><ul class="toc-sub"><li><a href="#rob-31-borde-http">3.1 Borde HTTP</a></li><li><a href="#rob-32-restricciones-unicas-la-ultima-defensa">3.2 Restricciones únicas: la última defensa</a></li><li><a href="#rob-33-outbox-relay-e-inbox">3.3 Outbox, relay e inbox</a></li><li><a href="#rob-34-llamadas-salientes">3.4 Llamadas salientes</a></li></ul></li><li><a href="#rob-4-dinero">4. Dinero</a><ul class="toc-sub"><li><a href="#rob-41-representacion-y-redondeo">4.1 Representación y redondeo</a></li><li><a href="#rob-42-precedencia-del-precio-y-del-descuento">4.2 Precedencia del precio y del descuento</a></li><li><a href="#rob-43-prorrateo">4.3 Prorrateo</a></li><li><a href="#rob-44-moneda-y-tasa-de-cambio">4.4 Moneda y tasa de cambio</a></li><li><a href="#rob-45-impuestos">4.5 Impuestos</a></li><li><a href="#rob-46-pruebas-que-protegen-el-dinero">4.6 Pruebas que protegen el dinero</a></li></ul></li><li><a href="#rob-5-estados-guardas-y-trabajos-programados">5. Estados, guardas y trabajos programados</a><ul class="toc-sub"><li><a href="#rob-51-regla-de-implementacion">5.1 Regla de implementación</a></li><li><a href="#rob-52-guardas-por-comando">5.2 Guardas por comando</a></li><li><a href="#rob-53-trabajos-programados">5.3 Trabajos programados</a></li></ul></li><li><a href="#rob-6-compensaciones-sagas-locales-y-reconciliacion">6. Compensaciones: sagas locales y reconciliación</a><ul class="toc-sub"><li><a href="#rob-61-principio">6.1 Principio</a></li><li><a href="#rob-62-matriz-de-compensaciones">6.2 Matriz de compensaciones</a></li><li><a href="#rob-63-reconciliacion-programada">6.3 Reconciliación programada</a></li><li><a href="#rob-64-evidencia-y-trazabilidad-de-la-compensacion">6.4 Evidencia y trazabilidad de la compensación</a></li></ul></li><li><a href="#rob-7-aislamiento-multi-tenant-seguridad-y-auditoria">7. Aislamiento multi-tenant, seguridad y auditoría</a><ul class="toc-sub"><li><a href="#rob-71-multi-tenancy">7.1 Multi-tenancy</a></li><li><a href="#rob-72-autenticacion-y-autorizacion">7.2 Autenticación y autorización</a></li><li><a href="#rob-73-auditoria-integra">7.3 Auditoría íntegra</a></li><li><a href="#rob-74-superficie-de-api-y-errores">7.4 Superficie de API y errores</a></li><li><a href="#rob-75-gobernanza-de-la-ia">7.5 Gobernanza de la IA</a></li></ul></li><li><a href="#rob-8-datos-restricciones-y-migraciones">8. Datos, restricciones y migraciones</a><ul class="toc-sub"><li><a href="#rob-81-reglas-de-esquema">8.1 Reglas de esquema</a></li><li><a href="#rob-82-migraciones-expandcontract">8.2 Migraciones expand/contract</a></li><li><a href="#rob-83-eventos-y-retencion">8.3 Eventos y retención</a></li></ul></li><li><a href="#rob-9-operacion-slo-alertas-y-recuperacion">9. Operación: SLO, alertas y recuperación</a><ul class="toc-sub"><li><a href="#rob-91-sli-y-slo">9.1 SLI y SLO</a></li><li><a href="#rob-92-alertas-y-runbooks">9.2 Alertas y runbooks</a></li><li><a href="#rob-93-recuperacion-y-operacion">9.3 Recuperación y operación</a></li></ul></li><li><a href="#rob-10-como-se-prueba-gates-de-ci">10. Cómo se prueba: gates de CI</a><ul class="toc-sub"><li><a href="#rob-101-pruebas-obligatorias-por-contrato">10.1 Pruebas obligatorias por contrato</a></li></ul></li><li><a href="#rob-11-cambios-al-modelo-que-introduce-este-documento">11. Cambios al modelo que introduce este documento</a></li><li><a href="#rob-12-limites-honestos-que-promete-100-y-que-no">12. Límites honestos: qué promete «100 %» y qué no</a></li><li><a href="#rob-13-como-defenderlo-en-sesenta-segundos">13. Cómo defenderlo en sesenta segundos</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="robustez" aria-label="Diseño robusto del marketplace">
+          <h1 id="rob-modulo-5-diseno-robusto-contratos-verificables">Módulo 5 — Diseño robusto: contratos verificables</h1>
+<h2 id="rob-consistencia-dinero-compensaciones-aislamiento-y-operacion">Consistencia, dinero, compensaciones, aislamiento y operación</h2>
+<blockquote>
+<p><strong>Qué es este documento.</strong> «Robusto» no es un adjetivo: es una lista de propiedades que se pueden probar. Aquí cada promesa del marketplace se convierte en un contrato con regla, mecanismo, evidencia y prueba. Lo que no se puede verificar no se afirma. Este documento cierra los huecos que <code>02</code> y <code>03</code> dejaban abiertos (concurrencia, redondeo, prorrateo, compensaciones, multi-tenancy, operación) y ajusta el modelo donde hacía falta: un estado nuevo en <code>Subscription</code> (<code>PROVISIONING_FAILED</code>), dos eventos (<code>ProvisioningFailed</code>, <code>ReconciliationMismatch</code>) y campos de control en <code>Invoice</code>, <code>InvoiceLine</code>, <code>PriceCalculation</code> y <code>OutboxEvent</code>.</p>
+</blockquote>
+<p><strong>Estado honesto.</strong> Esto es un diseño de nivel de contrato: reglas cerradas y verificables. En código hay <strong>106 pruebas verdes</strong> (0 fallos, 0 omitidas) sobre <code>Money</code>, RFC 9457, idempotencia HTTP, outbox/inbox, <code>SalesOrder</code> (WF-26/WF-29), RLS y el relay/sweeper/replay de WF-30; las pruebas de integración PostgreSQL del relay y del inbox están pendientes. Los mecanismos restantes tienen su prueba definida en §10 para que la implementación se mida contra el contrato, no contra la intención.</p>
+<blockquote>
+<p><strong>Revisión de coherencia 24-dic (segunda pasada).</strong> Se fijó un único dueño de la aprobación de descuento (<code>DiscountRequest</code>; <code>quote_approval</code> es historial), <code>draft_quote</code> no persiste, el catálogo de error se declara abierto y con <code>PRECONDITION_FAILED</code>, las tablas hijas llevan <code>tenant_id</code> desnormalizado para RLS (V3/V12), la fórmula de hash de auditoría es la de §7.3 y el SLO de confirmación de orden es p95 &lt; 2 s (<code>06</code> WF-50 se alineó a este número).</p>
+<p><strong>Revisión de diseño 24-dic (tercera pasada).</strong> Se cerraron las decisiones de propiedad de cotización (Sales dueño; pricing llama a <code>QuoteApprovalPort</code>), el sobre de eventos (<code>correlationId</code>, <code>causationId</code>, <code>aggregateVersion</code> y orden por agregado), la contabilidad de stock (<code>reserved</code>/<code>allocated</code>), el libro de cupo (<code>P-17</code>), la facturación de suscripciones (origen de <code>Invoice</code>), el congelamiento de FX/impuesto, la convención de esquema (tenant vs referencia global), la matriz de idempotencia y el orden WF-29 → WF-25/WF-26. Detalle en §11 y en <code>06</code> §11.3.</p>
+</blockquote>
+<hr />
+<h2 id="rob-1-que-significa-robusto-las-17-propiedades">1. Qué significa robusto: las 17 propiedades</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Propiedad</th>
+<th>Mecanismo principal</th>
+<th>Verificación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P-01</td>
+<td>Ninguna orden confirmada se pierde ni queda sin propagar</td>
+<td>Outbox en la misma transacción + relay + reconciliación</td>
+<td>Prueba de rollback y de relay caído (§10)</td>
+</tr>
+<tr>
+<td>P-02</td>
+<td>Ningún reintento duplica efectos</td>
+<td><code>Idempotency-Key</code>, restricciones únicas, inbox</td>
+<td>Prueba concurrente de doble <code>POST</code> (§3, §10)</td>
+</tr>
+<tr>
+<td>P-03</td>
+<td>Ningún SKU se sobrevende</td>
+<td><code>UPDATE</code> condicional + <code>CHECK</code> + índice único parcial</td>
+<td>Prueba de dos hilos sobre el último ATP (§2.3)</td>
+</tr>
+<tr>
+<td>P-04</td>
+<td>Ninguna transición ilegal persiste</td>
+<td>Máquina de estados + guardas + versión</td>
+<td>Pruebas por agregado (§5)</td>
+</tr>
+<tr>
+<td>P-05</td>
+<td>El dinero cuadra al centavo</td>
+<td>Reglas de redondeo por moneda, residuo trazado</td>
+<td>Pruebas basadas en propiedades (§4.6)</td>
+</tr>
+<tr>
+<td>P-06</td>
+<td>El mismo insumo con la misma versión da el mismo precio</td>
+<td>Cálculo determinista con <code>inputsHash</code> y desglose</td>
+<td>Prueba de replay de <code>PriceCalculation</code> (§4.2)</td>
+</tr>
+<tr>
+<td>P-07</td>
+<td>Ningún tenant lee ni escribe datos de otro</td>
+<td>RLS + contexto de tenant + filtro en repositorio</td>
+<td><code>TenantIsolationTest</code> por endpoint (§7.1)</td>
+</tr>
+<tr>
+<td>P-08</td>
+<td>Toda acción sensible es reconstruible e íntegra</td>
+<td><code>AuditEvent</code> append-only con cadena de hash</td>
+<td>Verificador diario de cadena (§7.3)</td>
+</tr>
+<tr>
+<td>P-09</td>
+<td>Un fallo externo no pierde ni duplica</td>
+<td>Timeouts, reintentos idempotentes, DLQ, replay, reconciliación</td>
+<td>Inyección de fallos (§10)</td>
+</tr>
+<tr>
+<td>P-10</td>
+<td>Toda suscripción ACTIVE tiene el entitlement vendido</td>
+<td>Activación condicionada + reconciliación diaria</td>
+<td>Prueba de asientos distintos y de revocación (§5.2, §6.3)</td>
+</tr>
+<tr>
+<td>P-11</td>
+<td>Ninguna reserva queda huérfana</td>
+<td>Barrido de expiración cada 60 s, con <code>SKIP LOCKED</code></td>
+<td>Prueba de reserva vencida (§5.3)</td>
+</tr>
+<tr>
+<td>P-12</td>
+<td>Todo cambio de esquema es desplegable sin ventana rota</td>
+<td>Expand/contract en tres pasos, compatible hacia atrás</td>
+<td>Prueba de migración limpia y de versión anterior (§8)</td>
+</tr>
+<tr>
+<td>P-13</td>
+<td>La IA no escribe ni decide el dominio</td>
+<td>Tools de solo lectura + <code>draft_quote</code> que <strong>no persiste</strong> + confirmación humana explícita para crear el borrador</td>
+<td>Golden set + revisión de trazas (§7.5)</td>
+</tr>
+<tr>
+<td>P-14</td>
+<td>Toda anomalía se detecta sola</td>
+<td>SLI con alerta o reconciliación programada</td>
+<td>Pruebas de alerta en staging (§9)</td>
+</tr>
+<tr>
+<td>P-15</td>
+<td>El sistema vuelve a un estado conocido</td>
+<td>PITR, respaldo verificado, runbooks, canary</td>
+<td>Simulacro de restauración (§9.3)</td>
+</tr>
+<tr>
+<td>P-16</td>
+<td>Cada contrato tiene una prueba que falla si se viola</td>
+<td>Gates de CI por nivel</td>
+<td>Pipeline bloqueante (§10)</td>
+</tr>
+<tr>
+<td>P-17</td>
+<td>Ninguna orden confirma por encima del cupo disponible</td>
+<td>Libro de cupo <code>reserve/consume/release</code> con <code>UPDATE</code> condicional y <code>CHECK</code></td>
+<td>Prueba de dos órdenes por el último cupo (§2.6, §10)</td>
+</tr>
+</tbody>
+</table></div>
+<p>La regla de interpretación: si una propiedad no se cumple, el sistema debe quedar en un <strong>estado conocido y reconciliable</strong>, nunca en un estado incierto y silencioso. Un fallo tolerado se registra, se alerta y se puede reparar.</p>
+<hr />
+<h2 id="rob-2-concurrencia-y-consistencia">2. Concurrencia y consistencia</h2>
+<h3 id="rob-21-regla-del-agregado-y-de-la-transaccion">2.1 Regla del agregado y de la transacción</h3>
+<ul>
+<li>Una transacción puede tocar varios agregados del monolito, pero <strong>cada agregado se modifica solo a través de su servicio de dominio</strong>, y cada raíz tiene <code>version</code> (JPA <code>@Version</code>) que se incrementa en cada cambio.</li>
+<li>Nunca se escribe el estado de otro agregado con un <code>UPDATE</code> directo desde otro contexto, ni se «roba» un dato de otra tabla para decidir: se consulta el servicio público del contexto dueño dentro de la misma transacción, o se reacciona a su evento.</li>
+<li><strong>Caso de referencia (aprobación de descuento):</strong> Sales es dueño de <code>Quote</code>, <code>QuoteVersion</code>, <code>QuoteLine</code>, <code>QuoteApproval</code> y <code>quote_transition</code>; pricing es dueño de <code>DiscountPolicy</code>, <code>Promotion</code> y <code>DiscountRequest</code>. <code>approveDiscount</code>/<code>rejectDiscount</code> viven en pricing y llaman a <code>QuoteApprovalPort</code> de Sales en la misma transacción; pricing nunca escribe tablas de cotización. Una prueba ArchUnit/contrato prohíbe SQL o JPA contra tablas de otro contexto.</li>
+<li>Toda escritura de decisión (precio, ATP, cupo, estado) se hace en la misma transacción que crea el hecho de negocio. Los efectos hacia fuera (ERP, fabricante, notificaciones) van por <code>OutboxEvent</code> después del commit.</li>
+<li>Las lecturas de decisión (validar cupo, ATP, vigencia de precio) se hacen dentro de la transacción que escribe; las lecturas de pantalla pueden ir a réplica con lag declarado, salvo «leer lo que acabo de escribir», que va al primario.</li>
+</ul>
+<h3 id="rob-22-conflicto-de-version-politica-unica-de-reintentos">2.2 Conflicto de versión: política única de reintentos</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nivel</th>
+<th>Disparador</th>
+<th>Acción</th>
+<th>Límite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comando HTTP idempotente</td>
+<td><code>OptimisticLockingFailureException</code> o <code>UPDATE</code> condicional con 0 filas</td>
+<td>Releer y reevaluar el caso de uso completo (no reintentar la escritura a ciegas)</td>
+<td>3 intentos, backoff 20 / 60 / 150 ms + jitter; luego <code>409 CONCURRENT_MODIFICATION</code> con <code>Retry-After: 1</code></td>
+</tr>
+<tr>
+<td>Comando no idempotente</td>
+<td>Igual</td>
+<td>No se reintenta</td>
+<td><code>409</code> inmediato</td>
+</tr>
+<tr>
+<td>Consumidor de evento</td>
+<td>Excepción de negocio o técnica</td>
+<td>Reintento del mensaje completo, con el mismo <code>messageId</code></td>
+<td>5 intentos, backoff 1 s / 5 s / 30 s / 2 min / 10 min; luego DLQ</td>
+</tr>
+<tr>
+<td>Relay de outbox</td>
+<td>Kafka no confirma</td>
+<td>Reclamo del mismo evento (misma clave de partición)</td>
+<td>10 intentos; luego estado <code>FAILED</code> y alerta; replay manual</td>
+</tr>
+<tr>
+<td>Llamada externa</td>
+<td>Timeout o 5xx</td>
+<td>Solo verbos idempotentes, con la misma clave de idempotencia</td>
+<td>2 reintentos; circuit breaker (§3.4)</td>
+</tr>
+</tbody>
+</table></div>
+<p>La API expone la versión como <code>ETag</code>. En <code>PATCH</code>/<code>PUT</code> de recursos versionados, <code>If-Match</code> es obligatorio; si no coincide → <code>412 PRECONDITION_FAILED</code>. Un conflicto de versión nunca se resuelve con «el último gana».</p>
+<h3 id="rob-23-no-sobreventa-la-reserva-es-una-operacion-condicional">2.3 No sobreventa: la reserva es una operación condicional</h3>
+<p>La reserva no se calcula en memoria y luego se guarda. Es una única sentencia condicional atómica:</p>
+<pre><code class="language-sql">UPDATE stock_item
+   SET reserved = reserved + :qty, version = version + 1
+ WHERE id = :stockItemId AND tenant_id = :tenantId
+   AND on_hand - reserved - allocated - safety_stock &gt;= :qty;
+</code></pre>
+<ul>
+<li><strong>0 filas actualizadas</strong> → se intenta el siguiente nodo en orden determinista (nodo preferido → nodos alternos autorizados) → si ninguno tiene ATP, la línea queda en <code>BACKORDER</code> si <code>backorderAllowed</code>, o la orden pasa a <code>ON_HOLD</code> con motivo <code>INSUFFICIENT_ATP</code>.</li>
+<li><strong>Restricciones en base</strong>: <code>CHECK (on_hand &gt;= 0 AND reserved &gt;= 0 AND allocated &gt;= 0 AND safety_stock &gt;= 0 AND on_hand &gt;= reserved + allocated + safety_stock)</code> y un índice único parcial <code>stock_reservation (order_line_id) WHERE status IN ('HELD','CONFIRMED')</code>: una línea no puede tener dos reservas activas.</li>
+<li><strong>Confirmar</strong> una reserva es también condicional: <code>UPDATE stock_reservation SET status = 'CONFIRMED' WHERE id = :id AND status = 'HELD' AND expires_at &gt; now()</code>; en la misma transacción <code>stock_item</code> pasa la cantidad de <code>reserved</code> a <code>allocated</code> (<code>reserved = reserved - :qty, allocated = allocated + :qty</code>); 0 filas → <code>409 RESERVATION_EXPIRED</code>, la orden pasa a <code>ON_HOLD</code> o <code>BACKORDER</code>.</li>
+<li><strong>Contadores:</strong> <code>reserved</code> es la cantidad de reservas <code>HELD</code>; <code>allocated</code> es la cantidad de reservas <code>CONFIRMED</code> aún no despachadas. Liberar una <code>HELD</code> resta <code>reserved</code>; liberar una <code>CONFIRMED</code> resta <code>allocated</code>; despachar resta <code>allocated</code> y <code>on_hand</code> con movimiento <code>OUT</code>. El <code>CHECK</code> de la fila impide que cualquier resta deje el contador negativo.</li>
+<li><strong>Expiración</strong>: barrido cada 60 s con <code>SELECT … WHERE status = 'HELD' AND expires_at &lt;= now() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED</code>; cada reserva vencida pasa a <code>EXPIRED</code>, genera movimiento <code>RELEASE</code>, <strong>resta</strong> <code>reserved</code> y publica <code>InventoryReleased</code> con <code>reason = EXPIRED</code>.</li>
+<li><strong>Backorder:</strong> si no hay ATP y <code>backorderAllowed</code>, la línea queda en <code>BACKORDER</code> y la orden puede confirmarse con esa línea; cuando llega stock, <code>BackorderService</code> reserva y confirma la línea (<code>HELD → CONFIRMED</code>) y la orden pasa <code>BACKORDER → ALLOCATED</code>. Si no llega stock, la orden sigue en <code>BACKORDER</code> o se cancela.</li>
+<li><strong>Multi-nodo</strong>: el reparto se hace en orden determinista por prioridad de nodo y <code>stockItemId</code>, para que dos órdenes concurrentes no elijan rutas distintas de forma arbitraria.</li>
+<li><strong>Cloud</strong>: el «stock» es capacidad de asientos; se protege con <code>version</code> en <code>Subscription</code> y la condición <code>quantity + :delta &gt;= 0</code> (§2.4). La escasez de asientos se gestiona con entitlement del fabricante, no con <code>stock_item</code>.</li>
+</ul>
+<h3 id="rob-24-asientos-y-aprobaciones">2.4 Asientos y aprobaciones</h3>
+<ul>
+<li>Cambio de asientos: <code>UPDATE subscription SET quantity = quantity + :delta, version = version + 1 WHERE id = :id AND quantity + :delta &gt;= 0</code>; 0 filas → <code>409 SEAT_QUANTITY_NEGATIVE</code>. Un <code>SeatChange</code> es idempotente por <code>(subscription_id, seat_change_id)</code>: reintentar la misma petición no duplica el asiento ni el prorrateo.</li>
+<li>Aprobación de descuento: se aprueba sobre una <code>QuoteVersion</code> concreta; el registro de la solicitud y de su estado es <code>DiscountRequest</code> (contexto <code>pricing</code>), con índice único parcial <code>discount_request (quote_version_id) WHERE status = 'APPROVED'</code> → una segunda aprobación devuelve <code>409 ALREADY_DECIDED</code>. <code>approver_id &lt;&gt; requested_by</code> es regla de dominio <strong>y</strong> <code>CHECK</code> en base. <code>quote_approval</code> es el historial de decisiones y pertenece a Sales; pricing lo escribe solo a través de <code>QuoteApprovalPort</code> (§2.1). Aprobar crea una versión nueva <code>N+1</code> recalculada en <code>APPROVED</code> y marca <code>N</code> como <code>SUPERSEDED</code>; rechazar deja <code>N</code> en <code>REJECTED</code>.</li>
+<li>Convertir una cotización en orden: índice único <code>sales_order (tenant_id, quote_version_id) WHERE quote_version_id IS NOT NULL</code>. Con la misma <code>Idempotency-Key</code> se devuelve la orden existente; con otra clave se responde <code>409 QUOTE_ALREADY_CONVERTED</code> con el <code>orderId</code> existente.</li>
+</ul>
+<h3 id="rob-25-consistencia-de-lectura">2.5 Consistencia de lectura</h3>
+<ul>
+<li>Dentro de la transacción: <code>READ COMMITTED</code>; las decisiones se toman con las filas bloqueadas o versionadas que se van a escribir.</li>
+<li>Listados y reportes: réplica de lectura con lag objetivo &lt; 2 s y aviso en la respuesta (<code>X-Data-Staleness</code>); por <code>id</code> siempre se lee del primario.</li>
+<li>Los eventos se consumen en orden por agregado: el relay reclama en orden y <strong>no reclama un evento si existe otro anterior del mismo <code>aggregateId</code> en <code>PENDING</code>, <code>PUBLISHING</code> o <code>FAILED</code></strong> (§3.3); un <code>FAILED</code> bloquea a los posteriores del mismo agregado hasta replay manual y alerta. La clave de partición <code>tenantId:aggregateId</code> preserva ese orden en Kafka. En proyecciones de estado, un <code>aggregateVersion</code> menor o igual a la última aplicada se descarta; los consumidores de hechos aplican por <code>eventId</code> (inbox).</li>
+<li>Caché: nunca es fuente de verdad. Si se usa (catálogo, precio), la clave incluye la versión de la lista o del cálculo y se invalida por evento (<code>PriceListPublished</code>, <code>ProductPublished</code>); una entrada ausente o vencida se recalcula en el dominio. Redis no es dependencia crítica de la confirmación de una orden.</li>
+</ul>
+<h3 id="rob-26-libro-de-cupo-de-credito">2.6 Libro de cupo de crédito</h3>
+<ul>
+<li><code>credit_account</code> es un libro por <code>(tenant_id, partner_id, currency)</code> con <code>limit_amount</code>, <code>reserved_amount</code>, <code>consumed_amount</code> y <code>version</code>. <code>available = limit_amount − reserved_amount − consumed_amount</code>. <code>consumed_amount</code> es la cartera facturada impaga; <code>reserved_amount</code> son las órdenes confirmadas aún no facturadas. La vista <code>credit_exposure</code> es una proyección de lectura de ambos y no se usa para decidir.</li>
+<li><strong>Reservar</strong> (confirmar orden): <code>UPDATE credit_account SET reserved_amount = reserved_amount + :total, version = version + 1 WHERE id = :id AND tenant_id = :tenantId AND limit_amount - reserved_amount - consumed_amount &gt;= :total</code>. 0 filas → <code>409 CREDIT_LIMIT_EXCEEDED</code>.</li>
+<li><strong>Consumir</strong> (emitir factura): <code>reserved_amount -= :total</code>, <code>consumed_amount += :total</code>, en la misma transacción que <code>InvoiceIssued</code>.</li>
+<li><strong>Liberar</strong> (cancelar orden o nota crédito): si la orden no se facturó, <code>reserved_amount -= :total</code>; si se facturó o acreditó, <code>consumed_amount -= :total</code>.</li>
+<li><strong>Pagar</strong> (<code>applyPayment</code>): <code>consumed_amount -= :amount</code>; un pago en exceso devuelve <code>422 OVERPAYMENT</code>.</li>
+<li>La moneda del documento debe ser la del <code>credit_account</code>; si no, <code>422 CREDIT_CURRENCY_MISMATCH</code>. El límite se reconcilia a diario con el ERP (§6.3); el libro local es la verdad para la concurrencia y el ERP la fuente del límite.</li>
+</ul>
+<hr />
+<h2 id="rob-3-idempotencia-de-extremo-a-extremo">3. Idempotencia de extremo a extremo</h2>
+<h3 id="rob-31-borde-http">3.1 Borde HTTP</h3>
+<ul>
+<li><code>Idempotency-Key</code> obligatorio en todo <code>POST</code> que crea o cambia efectos: crear orden (WF-26/29), convertir cotización (WF-25), crear borrador de cotización (WF-46), crear suscripción (WF-34), cambiar asientos (WF-34), confirmar renovación (WF-36), emitir nota crédito (WF-31), registrar pago (WF-33). Formato: <code>UUID</code> o <code>ULID</code>, 16–64 caracteres; el cliente lo genera y lo reutiliza en el reintento. Cada paquete anota <code>@Idempotent</code> en el endpoint y lo prueba.</li>
+<li><strong>Operaciones de plataforma sin tenant</strong> (alta de <code>tenant</code>): no usan <code>idempotency_record</code> porque la clave primaria exige <code>tenant_id</code>; la idempotencia es natural por <code>tenant.code UNIQUE</code> y un reintento devuelve <code>409 CONFLICT</code> sin crear otro tenant.</li>
+<li>Tabla <code>idempotency_record</code> con clave primaria <code>(tenant_id, key)</code>, <code>operation</code>, <code>request_hash</code>, <code>status</code> (<code>IN_PROGRESS</code>, <code>COMPLETED</code>), <code>response_status</code>, <code>response_body</code>, <code>expires_at</code>. El registro se inserta <strong>antes</strong> de ejecutar el caso de uso, en la misma transacción que el efecto.</li>
+<li>El hash es <code>SHA-256</code> de: método + ruta + <code>tenant_id</code> + cuerpo JSON normalizado (claves ordenadas, sin espacios).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situación</th>
+<th>Respuesta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clave nueva</td>
+<td>Se ejecuta; se guarda la respuesta y se devuelve</td>
+</tr>
+<tr>
+<td>Misma clave, mismo hash, <code>COMPLETED</code></td>
+<td>Misma respuesta exacta (status, cuerpo, cabeceras) + <code>Idempotency-Replayed: true</code></td>
+</tr>
+<tr>
+<td>Misma clave, mismo hash, <code>IN_PROGRESS</code></td>
+<td><code>409 IDEMPOTENCY_IN_PROGRESS</code> con <code>Retry-After: 1</code></td>
+</tr>
+<tr>
+<td>Misma clave, distinto hash</td>
+<td><code>422 IDEMPOTENCY_KEY_REUSED</code> (no se ejecuta nada)</td>
+</tr>
+<tr>
+<td>Clave caducada (TTL 24 h)</td>
+<td>Se trata como nueva; purga diaria</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-32-restricciones-unicas-la-ultima-defensa">3.2 Restricciones únicas: la última defensa</h3>
+<p>La idempotencia del borde puede fallar por una condición de carrera; la base no. Cada regla de unicidad del negocio es un índice, no solo una validación:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Regla</th>
+<th>Restricción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Una orden por versión de cotización</td>
+<td><code>UNIQUE (tenant_id, quote_version_id) WHERE quote_version_id IS NOT NULL</code></td>
+</tr>
+<tr>
+<td>Una factura por origen</td>
+<td><code>UNIQUE (tenant_id, source_type, source_id)</code>; <code>CHECK</code> de un solo origen (orden, suscripción, cambio de asientos o renovación)</td>
+</tr>
+<tr>
+<td>Una renovación por suscripción y periodo</td>
+<td><code>UNIQUE (subscription_id, due_date)</code></td>
+</tr>
+<tr>
+<td>Un entitlement por id de fabricante</td>
+<td><code>UNIQUE (tenant_id, manufacturer_entitlement_id)</code></td>
+</tr>
+<tr>
+<td>Una reserva activa por línea</td>
+<td><code>UNIQUE (order_line_id) WHERE status IN ('HELD','CONFIRMED')</code></td>
+</tr>
+<tr>
+<td>Una aprobación por versión</td>
+<td><code>UNIQUE (quote_version_id) WHERE status = 'APPROVED'</code></td>
+</tr>
+<tr>
+<td>Un serial en un solo envío activo</td>
+<td><code>serial.active_shipment_id UNIQUE</code> (se limpia al entregar o devolver)</td>
+</tr>
+<tr>
+<td>Número de factura</td>
+<td><code>UNIQUE (tenant_id, invoice_number)</code></td>
+</tr>
+<tr>
+<td>Un cambio de asientos por clave de cliente</td>
+<td><code>UNIQUE (tenant_id, subscription_id, seat_change_id)</code></td>
+</tr>
+<tr>
+<td>Un pago por referencia externa</td>
+<td><code>UNIQUE (tenant_id, payment_reference)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Cuando una restricción salta en un caso que la aplicación ya validó, el <code>DataIntegrityViolationException</code> se traduce a <code>409 CONFLICT</code> con el nombre lógico de la regla; nunca a un 500.</p>
+<h3 id="rob-33-outbox-relay-e-inbox">3.3 Outbox, relay e inbox</h3>
+<ul>
+<li><code>OutboxEvent</code>: <code>id</code> (también <code>eventId</code>), <code>tenantId</code>, <code>aggregateType</code>, <code>aggregateId</code>, <code>aggregateVersion</code>, <code>eventType</code>, <code>eventVersion</code>, <code>correlationId</code>, <code>causationId</code>, <code>payload</code>, <code>occurredAt</code>, <code>publishedAt</code>, <code>status</code>, <code>retryCount</code>, <code>nextAttemptAt</code>, <code>lastError</code>, <code>lockedUntil</code>. Índice por <code>(status, nextAttemptAt, created_at)</code> y <code>(aggregate_id, aggregate_version)</code>.</li>
+<li>El sobre publicado (<code>EventEnvelope</code>) lleva <code>eventId</code>, <code>tenantId</code>, <code>aggregateType</code>, <code>aggregateId</code>, <code>aggregateVersion</code>, <code>eventType</code>, <code>eventVersion</code>, <code>correlationId</code>, <code>causationId</code>, <code>occurredAt</code>, <code>payload</code> (ADR-10). <code>aggregateVersion</code> se incrementa por agregado en cada evento de dominio; <code>correlationId</code> es el de la petición/evento originador y <code>causationId</code> es el <code>eventId</code> del evento que causó el comando (nulo en una petición raíz).</li>
+<li>El relay reclama un lote con <code>FOR UPDATE SKIP LOCKED</code>, <strong>en orden por agregado</strong>: no reclama un evento si existe otro anterior del mismo <code>aggregateId</code> en <code>PENDING</code>, <code>PUBLISHING</code> o <code>FAILED</code>. Marca <code>PUBLISHING</code> con <code>lockedUntil = now() + 30 s</code>, publica en Kafka con clave <code>tenantId:aggregateId</code> y, al confirmar, marca <code>PUBLISHED</code> con <code>publishedAt</code>. Si el proceso muere entre «publicado» y «marcado», otro relay republica: el consumidor deduplica. Un <code>FAILED</code> bloquea a los eventos posteriores del mismo agregado hasta replay manual y alerta.</li>
+<li>Un evento con 10 intentos fallidos pasa a <code>FAILED</code> con <code>lastError</code>; se alerta y se puede reprocesar desde <code>POST /api/v1/integrations/outbox/{id}/replay</code> (con el mismo <code>eventId</code>).</li>
+<li>Inbox: <code>INSERT INTO inbox_message (consumer, message_id, …) ON CONFLICT DO NOTHING</code> en la misma transacción que el manejador; si no inserta fila, el mensaje ya se procesó y se confirma sin efecto. Guarda <code>processed_at</code>, <code>status</code>, <code>error</code>.</li>
+<li>Los consumidores comparan <code>eventVersion</code>: un <code>version</code> desconocido mayor va a DLQ (no se ignora en silencio).</li>
+</ul>
+<h3 id="rob-34-llamadas-salientes">3.4 Llamadas salientes</h3>
+<ul>
+<li>Timeouts por adaptador: conexión 2 s, lectura 5 s, escritura 10 s. Solo se reintentan operaciones idempotentes y con la misma clave de idempotencia (por ejemplo <code>orderId</code> o <code>seatChangeId</code>).</li>
+<li>Circuit breaker por endpoint (umbral 50 % de fallos en 20 llamadas, apertura 30 s); mientras esté abierto, la operación queda en outbox y se reintenta; nunca se bloquea la confirmación local por una dependencia externa.</li>
+<li>Idempotencia hacia fuera: el ERP recibe <code>Idempotency-Key: {tenant}:{aggregateType}:{aggregateId}:{eventType}:{eventVersion}</code>; el fabricante recibe el <code>subscriptionId</code> o <code>seatChangeId</code> como clave de su entitlement.</li>
+<li>Se registra cada intento (intento, latencia, resultado) y se expone la métrica por endpoint (§9.1).</li>
+</ul>
+<hr />
+<h2 id="rob-4-dinero">4. Dinero</h2>
+<h3 id="rob-41-representacion-y-redondeo">4.1 Representación y redondeo</h3>
+<ul>
+<li><code>Money</code> es un objeto de valor inmutable con <code>BigDecimal</code> escala 4 y <code>RoundingMode.HALF_UP</code>, moneda obligatoria y rechazo de operaciones entre monedas distintas (ya implementado y probado).</li>
+<li>La API serializa el importe como cadena decimal (<code>"1234.56"</code>), nunca como número flotante. En JSON no hay <code>double</code> para dinero.</li>
+<li><strong>Redondeo solo en fronteras de moneda</strong>: el precio unitario y los factores se conservan con 4 decimales; el importe de línea se redondea a la unidad menor de la moneda; el impuesto se calcula por línea sobre su base y se redondea; el total del documento es la suma de líneas ya redondeadas.</li>
+<li>Unidades menores según ISO 4217 (USD, COP, EUR: 2; JPY: 0), tabla <code>currency_config</code> versionada (se crea en <code>V11</code> con <code>fx_rate</code> y <code>tax_rate</code>, WF-18).</li>
+<li>Si la suma de líneas redondeadas difiere del cálculo directo del documento, la diferencia se asigna a la línea de mayor importe como <code>roundingAdjustment</code> y se registra <code>roundingTotal</code> en la factura. Invariantes verificadas: <code>sum(line.total) = invoice.total</code>, <code>invoice.total = subtotal − descuentos + impuestos</code>, <code>total &gt;= 0</code>.</li>
+</ul>
+<h3 id="rob-42-precedencia-del-precio-y-del-descuento">4.2 Precedencia del precio y del descuento</h3>
+<p>El orden es contractual, no implícito. <code>PriceCalculation.breakdownJson</code> registra cada paso con id de regla, base, tasa y resultado:</p>
+<ol>
+<li><strong>Lista</strong>: contrato vigente del partner y fabricante → si no hay, lista por tier; si no, lista pública. Siempre la versión vigente a la fecha de cálculo y con <code>validUntil</code> resultante.</li>
+<li><strong>Precio base</strong>: <code>PriceListItem</code> por SKU, cantidad, término y <code>priceBasis</code> (<code>PER_UNIT</code>, <code>PER_SEAT</code>, <code>PER_TERM</code>). Un SKU de suscripción exige término y asientos; nunca se calcula «solo por unidad».</li>
+<li><strong>Reglas</strong>: se filtran las vigentes y aplicables, se ordenan por prioridad ascendente y, a igual prioridad, por especificidad (SKU &gt; producto &gt; categoría &gt; fabricante). Las reglas <code>stackable</code> se aplican en ese orden; cuando aparece una no apilable, se aplica y se detiene la pila de su mismo ámbito.</li>
+<li><strong>Tope y aprobación</strong>: <code>DiscountPolicy</code> del tier del partner. El descuento automático aplicado es el menor entre el solicitado y <code>requiresApprovalAbove</code>; el excedente se registra como <code>DiscountRequest</code> en <code>PENDING_APPROVAL</code> y <strong>no se aplica</strong> hasta su aprobación. <code>maxPercent</code> es un tope duro: superarlo devuelve <code>422 DISCOUNT_ABOVE_MAX</code>.</li>
+<li><strong>Piso</strong>: si la aritmética diera un valor negativo, el cálculo intermedio se hace con <code>BigDecimal</code> firmado, el precio final se limita a 0 y se marca <code>floorApplied = true</code>; la regla responsable se registra como error de configuración para revisión (una configuración que produce un precio negativo no es un caso válido de negocio). El <code>Money</code> del dominio rechaza importes negativos: el piso se evalúa <strong>antes</strong> de construir el <code>Money</code> final.</li>
+<li><strong>Redondeo</strong>: según §4.1.</li>
+<li><strong>Persistencia</strong>: <code>PriceCalculation</code> inmutable con <code>priceListVersion</code>, <code>breakdownJson</code>, <code>validUntil</code>, <code>calculatedAt</code> e <code>inputsHash</code>. Mismos insumos + misma versión de lista y reglas + misma fecha → mismo <code>inputsHash</code> y mismo <code>finalPrice</code>.</li>
+</ol>
+<p>La IA no participa en este cálculo: consulta un <code>PriceCalculation</code> ya emitido y lo explica (doc 03 §7).</p>
+<h3 id="rob-43-prorrateo">4.3 Prorrateo</h3>
+<ul>
+<li>Zona horaria: los instantes se guardan en UTC; las fechas de negocio (vigencia, término, vencimiento, fecha efectiva) se interpretan en la zona del contrato y se normalizan a las 00:00.</li>
+<li>Convención <strong>ACT/365</strong>: <code>days = endDate − effectiveDate</code> (fecha final exclusiva, fecha efectiva normalizada a las 00:00 en la zona del contrato); <code>importeProrrateado = importeDelTermino × days / 365</code>, redondeado a la unidad menor con <code>HALF_UP</code>.</li>
+<li>Alta de asientos: se cobra el importe prorrateado de los días restantes por el delta de asientos. Baja: se emite nota crédito por el importe prorrateado no consumido.</li>
+<li>Upgrade de término (cambio de SKU a mitad de periodo): se cobra la diferencia entre el importe prorrateado del nuevo término y el ya prorrateado del anterior, nunca un segundo término completo.</li>
+<li>Renovación: término completo, <strong>sin prorrateo</strong>.</li>
+<li>Cancelación: solo dentro de la ventana del fabricante o del contrato; el reembolso se limita al importe no consumido. Fuera de ventana no hay crédito.</li>
+<li>El redondeo ocurre una vez por documento, no por cuota.</li>
+<li><strong>Documento:</strong> el alta de suscripción emite una factura con <code>sourceType = SUBSCRIPTION</code> al recibir <code>SubscriptionActivated</code>; un delta positivo emite factura <code>SEAT_CHANGE</code>; un delta negativo emite nota crédito; la renovación emite factura <code>RENEWAL</code> al completarse. <code>Invoice</code> tiene un solo origen (<code>UNIQUE (tenant_id, source_type, source_id)</code>).</li>
+</ul>
+<h3 id="rob-44-moneda-y-tasa-de-cambio">4.4 Moneda y tasa de cambio</h3>
+<ul>
+<li>La moneda del documento es la del contrato; si el partner opera en otra moneda, se captura <code>fxRate</code>, <code>fxRateDate</code> y <code>fxSource</code> de una fuente autorizada en el momento de la confirmación.</li>
+<li>La tasa se congela en la orden (<code>sales_order.fx_rate</code>, <code>fx_rate_date</code>, <code>fx_source</code>); la factura usa la tasa de la orden y no se recalcula. Sin tasa disponible no se confirma: <code>422 FX_RATE_UNAVAILABLE</code>.</li>
+<li>Primero se convierte, después se redondea a la moneda del documento; la tasa se guarda con 6 decimales.</li>
+</ul>
+<h3 id="rob-45-impuestos">4.5 Impuestos</h3>
+<ul>
+<li>El precio de lista y <code>PriceCalculation</code> son <strong>sin impuestos</strong>. Cada SKU tiene <code>taxCategory</code>; la tasa vigente se determina por país y segmento con vigencia (<code>validFrom</code>, <code>validTo</code>). Sin tasa vigente no se emite el documento (<code>422 TAX_RATE_UNAVAILABLE</code>).</li>
+<li>El impuesto se calcula por línea sobre su base imponible al construir la <code>QuoteVersion</code>, la orden o la factura; la tasa y el importe se congelan en <code>QuoteLine</code>/<code>SalesOrderLine</code>/<code>InvoiceLine</code> (<code>taxRate</code>, <code>taxAmount</code>). <code>QuoteVersion.validUntil = min(priceCalculation.validUntil, taxRate.validTo)</code>.</li>
+<li>El marketplace guarda el desglose y el número de factura; la factura fiscal se emite en el ERP o proveedor certificado.</li>
+</ul>
+<h3 id="rob-46-pruebas-que-protegen-el-dinero">4.6 Pruebas que protegen el dinero</h3>
+<ul>
+<li>Propiedades: multiplicar y sumar no depende del orden; <code>finalPrice &gt;= 0</code>; <code>total = subtotal − descuentos + impuestos</code>; 0 días prorrateados = 0; 365 días = término completo; alta y baja de un asiento el mismo día → delta 0; cambio de moneda con ida y vuelta a la misma tasa → importe redondeado estable.</li>
+<li>Ejemplos fijos (tabla de casos) para: tres líneas con fracciones y reparto del residuo; descuento que supera el tope; descuento que exige aprobación; lista vencida a la fecha de cálculo; SKU de suscripción con término y asientos.</li>
+</ul>
+<hr />
+<h2 id="rob-5-estados-guardas-y-trabajos-programados">5. Estados, guardas y trabajos programados</h2>
+<h3 id="rob-51-regla-de-implementacion">5.1 Regla de implementación</h3>
+<ul>
+<li><code>status</code> no se expone con setters. Cada raíz tiene <code>transitionTo(next, context)</code> con un mapa <code>from → Set&lt;to&gt;</code>; cualquier otra transición lanza <code>IllegalStateTransitionException</code>, que la API traduce a <code>409 ILLEGAL_STATE_TRANSITION</code> con <code>from</code>, <code>to</code> y <code>allowed</code> en el cuerpo.</li>
+<li>Cada transición escribe su registro de historial (cuando existe: <code>OrderStatusHistory</code>) y su evento de outbox en la misma transacción.</li>
+<li>El chequeo de estado y el de versión son atómicos con la escritura: se valida sobre la fila leída dentro de la transacción, no sobre una copia de la capa web.</li>
+</ul>
+<h3 id="rob-52-guardas-por-comando">5.2 Guardas por comando</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>Guarda</th>
+<th>Error si falla</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approveDiscount</code></td>
+<td><code>DiscountRequest</code> en <code>PENDING_APPROVAL</code> (y su <code>QuoteVersion</code> en <code>PENDING_APPROVAL</code>), <code>approver ≠ requester</code>, <code>requestedPercent ≤ maxPercent</code></td>
+<td><code>403 SELF_APPROVAL_FORBIDDEN</code>, <code>409 ALREADY_DECIDED</code> / <code>ILLEGAL_STATE_TRANSITION</code>, <code>422 DISCOUNT_ABOVE_MAX</code></td>
+</tr>
+<tr>
+<td><code>convertQuote</code></td>
+<td>Versión <code>ACCEPTED</code>, no vencida, sin orden previa</td>
+<td><code>409 QUOTE_NOT_ACCEPTED</code>, <code>409 QUOTE_EXPIRED</code>, <code>409 QUOTE_ALREADY_CONVERTED</code></td>
+</tr>
+<tr>
+<td><code>confirmOrder</code></td>
+<td>Crédito disponible + cada línea con reserva <code>HELD</code>/<code>CONFIRMED</code> o backorder autorizado</td>
+<td><code>409 CREDIT_LIMIT_EXCEEDED</code>, <code>409 INSUFFICIENT_ATP</code></td>
+</tr>
+<tr>
+<td><code>activateSubscription</code></td>
+<td><code>Entitlement</code> recibido y <code>seats = quantity</code></td>
+<td><code>409 ENTITLEMENT_MISSING</code>, <code>409 ENTITLEMENT_MISMATCH</code></td>
+</tr>
+<tr>
+<td><code>cancelSubscription</code></td>
+<td>Dentro de la ventana de cancelación</td>
+<td><code>409 CANCELLATION_WINDOW_CLOSED</code></td>
+</tr>
+<tr>
+<td><code>cancelOrder</code></td>
+<td>Sin factura, o con nota crédito; reservas liberables</td>
+<td><code>409 ORDER_INVOICED</code>, <code>409 ORDER_ALREADY_SHIPPED</code></td>
+</tr>
+<tr>
+<td><code>invoiceOrder</code></td>
+<td>Orden <code>FULFILLED</code> (o <code>PARTIALLY_FULFILLED</code> con regla de contrato)</td>
+<td><code>409 ORDER_NOT_FULFILLED</code></td>
+</tr>
+<tr>
+<td><code>shipOrder</code></td>
+<td>Reserva confirmada y serial asignado</td>
+<td><code>409 SERIAL_NOT_ASSIGNED</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-53-trabajos-programados">5.3 Trabajos programados</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Frecuencia</th>
+<th>Lote</th>
+<th>Reclamo</th>
+<th>Efecto idempotente</th>
+<th>Alerta si…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>expire-reservations</code></td>
+<td>60 s</td>
+<td>500</td>
+<td><code>FOR UPDATE SKIP LOCKED</code></td>
+<td><code>RELEASED</code> + <code>InventoryReleased(reason=EXPIRED)</code></td>
+<td>lag del barrido &gt; 5 min</td>
+</tr>
+<tr>
+<td><code>expire-quotes</code></td>
+<td>15 min</td>
+<td>500</td>
+<td>igual</td>
+<td><code>EXPIRED</code> si <code>validUntil</code> pasó</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>renewal-due</code></td>
+<td>diario 06:00</td>
+<td>por suscripción</td>
+<td>cursor</td>
+<td><code>RenewalDue</code> único por <code>(suscripción, dueDate, umbral)</code></td>
+<td>renovaciones sin cotizar &gt; umbral</td>
+</tr>
+<tr>
+<td><code>invoice-overdue</code></td>
+<td>diario</td>
+<td>1000</td>
+<td>igual</td>
+<td><code>OVERDUE</code> si <code>dueAt &lt; hoy</code></td>
+<td>cartera vencida</td>
+</tr>
+<tr>
+<td><code>reconcile-entitlements</code></td>
+<td>diario</td>
+<td>1000</td>
+<td>cursor</td>
+<td>comparación y <code>ReconciliationMismatch</code></td>
+<td>cualquier discrepancia</td>
+</tr>
+<tr>
+<td><code>reconcile-orders-erp</code></td>
+<td>horaria</td>
+<td>500</td>
+<td>cursor</td>
+<td>órdenes <code>CONFIRMED</code> sin <code>externalRef</code> &gt; 30 min</td>
+<td>cualquiera</td>
+</tr>
+<tr>
+<td><code>outbox-sweeper</code></td>
+<td>30 s</td>
+<td>500</td>
+<td><code>SKIP LOCKED</code></td>
+<td>libera <code>PUBLISHING</code> huérfano &gt; 2 min y recalcula <code>nextAttemptAt</code></td>
+<td><code>FAILED</code> &gt; 0</td>
+</tr>
+<tr>
+<td><code>audit-chain-verify</code></td>
+<td>diario</td>
+<td>por tenant</td>
+<td>cursor</td>
+<td>recalcula y compara la cadena de hash</td>
+<td>cadena rota ⇒ alerta crítica</td>
+</tr>
+<tr>
+<td><code>purge-idempotency</code></td>
+<td>diario</td>
+<td>5000</td>
+<td>igual</td>
+<td>borra registros con <code>expires_at &lt; now()</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>reconcile-crm</code></td>
+<td>semanal</td>
+<td>500</td>
+<td>cursor</td>
+<td>sincroniza contactos y oportunidades sin PII</td>
+<td>cualquier fallo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Todo job es paginado, con cursor y con avance registrado; ninguno hace <code>SELECT</code> de la tabla completa. Los jobs corren con un contexto de tenant explícito y dejan <code>AuditEvent</code> cuando cambian estado de negocio.</p>
+<hr />
+<h2 id="rob-6-compensaciones-sagas-locales-y-reconciliacion">6. Compensaciones: sagas locales y reconciliación</h2>
+<h3 id="rob-61-principio">6.1 Principio</h3>
+<p>No hay transacciones distribuidas ni 2PC. Cada paso externo tiene una <strong>compensación explícita</strong> que es un comando idempotente del dominio; los pasos internos van en la misma transacción local; los pasos externos se ejecutan por outbox. Si una compensación no puede ser automática, el sistema queda en un estado terminal conocido con alerta y runbook, nunca en un estado intermedio ambiguo.</p>
+<h3 id="rob-62-matriz-de-compensaciones">6.2 Matriz de compensaciones</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Escenario</th>
+<th>Lo que ya ocurrió</th>
+<th>Compensación</th>
+<th>Estado final</th>
+<th>Alerta / intervención</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reserva falla al confirmar la orden</td>
+<td>Orden creada, sin reserva</td>
+<td>Reintentar otro nodo; si no hay ATP → <code>ON_HOLD</code> o <code>BACKORDER</code></td>
+<td><code>ON_HOLD</code> / <code>BACKORDER</code></td>
+<td>Ninguna si hay salida; sí si la orden queda sin salida</td>
+</tr>
+<tr>
+<td>Reserva expira entre <code>confirm</code> y <code>allocate</code></td>
+<td>Orden <code>CONFIRMED</code></td>
+<td>Re-reservar; si no hay ATP, <code>ON_HOLD</code> con motivo</td>
+<td><code>ON_HOLD</code></td>
+<td>Sí: <code>RESERVATION_EXPIRED</code> en orden confirmada</td>
+</tr>
+<tr>
+<td>Cancelación después de facturar</td>
+<td>Orden facturada</td>
+<td>Nota crédito; liberar reserva solo si no se despachó</td>
+<td><code>CANCELLED</code> / <code>RETURNED</code></td>
+<td>Sí: revisar crédito y ERP</td>
+</tr>
+<tr>
+<td>Cancelación después de despachar</td>
+<td>Envío en curso o entregado</td>
+<td>No se cancela: RMA</td>
+<td><code>RETURNED</code></td>
+<td>Flujo normal de RMA</td>
+</tr>
+<tr>
+<td>Aprovisionamiento falla tras 5 intentos</td>
+<td>Suscripción en <code>PROVISIONING</code></td>
+<td>No facturar (no se factura hasta <code>ACTIVE</code>); reintentar o cancelar; si una suscripción ya activada se cancela o se re-aprovisiona y falla, nota crédito por el importe no consumido</td>
+<td><code>PROVISIONING_FAILED</code></td>
+<td><strong>Sí</strong>, siempre: Operaciones decide</td>
+</tr>
+<tr>
+<td>Entitlement revocado o reducido por el fabricante</td>
+<td>Suscripción <code>ACTIVE</code></td>
+<td>Suspender con motivo <code>ENTITLEMENT_REVOKED</code>; ajustar asientos si el partner acepta</td>
+<td><code>SUSPENDED</code></td>
+<td>Sí: caso de reconciliación</td>
+</tr>
+<tr>
+<td>Pago rechazado en renovación</td>
+<td><code>Renewal</code> en <code>PENDING_PAYMENT</code></td>
+<td>Reintento; si vence el plazo, <code>LAPSED</code>; la suscripción sigue hasta <code>endDate</code></td>
+<td><code>FAILED</code> → <code>LAPSED</code></td>
+<td>Sí: aviso a CRM y al partner</td>
+</tr>
+<tr>
+<td>Envío perdido o dañado</td>
+<td><code>Shipment</code> en tránsito</td>
+<td>Reenvío o RMA; nota crédito si no se repone</td>
+<td><code>RETURNED</code></td>
+<td>Sí: reclamo a transportadora</td>
+</tr>
+<tr>
+<td>Aprobación de descuento tras vencer la cotización</td>
+<td>Aprobación registrada</td>
+<td>Nada: la versión ya no puede convertirse; se crea versión nueva</td>
+<td><code>EXPIRED</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Doble aprovisionamiento por respuesta perdida</td>
+<td>Entitlement emitido dos veces</td>
+<td>Idempotencia del fabricante + reconciliación por asientos; cancelar el duplicado</td>
+<td><code>ACTIVE</code> con un solo entitlement</td>
+<td>Sí: discrepancia de reconciliación</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-63-reconciliacion-programada">6.3 Reconciliación programada</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Reconciliación</th>
+<th>Frecuencia</th>
+<th>Fuente A</th>
+<th>Fuente B</th>
+<th>Discrepancia → acción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Órdenes ↔ ERP</td>
+<td>horaria</td>
+<td><code>sales_order</code> <code>CONFIRMED</code> sin <code>externalRef</code> &gt; 30 min</td>
+<td>ERP</td>
+<td>Reencolar el evento o alertar como <code>FAILED</code></td>
+</tr>
+<tr>
+<td>Facturas ↔ ERP</td>
+<td>diaria</td>
+<td><code>invoice</code> (<code>total</code>, <code>status</code>, <code>issuedAt</code>)</td>
+<td>ERP</td>
+<td>Caso para Finanzas; prohibido editar la factura: nota crédito</td>
+</tr>
+<tr>
+<td>Cartera ↔ crédito</td>
+<td>diaria</td>
+<td>ERP (cupo, cartera)</td>
+<td><code>creditStatus</code> local</td>
+<td>Recalcular cupo y bloquear si corresponde</td>
+</tr>
+<tr>
+<td>Suscripciones ↔ fabricante</td>
+<td>diaria</td>
+<td><code>subscription.quantity</code>, <code>status</code>, <code>endDate</code></td>
+<td>entitlement del fabricante</td>
+<td><code>ReconciliationMismatch</code>; suspender si falta entitlement</td>
+</tr>
+<tr>
+<td>Stock ↔ movimientos</td>
+<td>diaria</td>
+<td><code>stock_item.on_hand</code></td>
+<td>suma de <code>stock_movement</code></td>
+<td><code>ADJUST</code> con auditoría y motivo</td>
+</tr>
+<tr>
+<td>Reservas vencidas</td>
+<td>cada hora</td>
+<td><code>stock_reservation</code> <code>HELD</code> vencidas</td>
+<td>job de expiración</td>
+<td>Re-ejecutar barrido y alertar</td>
+</tr>
+<tr>
+<td>Cadena de auditoría</td>
+<td>diaria</td>
+<td><code>audit_event</code> recalculado</td>
+<td><code>hash</code> almacenado</td>
+<td>Alerta crítica de seguridad</td>
+</tr>
+</tbody>
+</table></div>
+<p>Toda discrepancia publica <code>ReconciliationMismatch</code> con <code>{type, entityRef, expected, actual}</code>; queda en auditoría, genera alerta y, si requiere trabajo humano, se registra su resolución con actor y motivo. Una discrepancia abierta más de 24 h es un incidente operativo. Cada fila tiene paquete y job: órdenes↔ERP y facturas↔ERP en WF-41; cartera↔crédito en WF-27/41; suscripciones↔fabricante en WF-35; stock↔movimientos y reservas vencidas en WF-21; cadena de auditoría en WF-14; CRM en WF-42.</p>
+<h3 id="rob-64-evidencia-y-trazabilidad-de-la-compensacion">6.4 Evidencia y trazabilidad de la compensación</h3>
+<p>Cada compensación deja: el evento que la originó (<code>correlationId</code>), el comando que la ejecutó, el <code>AuditEvent</code> con el antes/después y el estado final. La consola de operaciones muestra las compensaciones por <code>correlationId</code>, no solo por tabla.</p>
+<hr />
+<h2 id="rob-7-aislamiento-multi-tenant-seguridad-y-auditoria">7. Aislamiento multi-tenant, seguridad y auditoría</h2>
+<h3 id="rob-71-multi-tenancy">7.1 Multi-tenancy</h3>
+<ul>
+<li><code>tenant_id</code> <strong>nunca</strong> viene del cuerpo de la petición ni del path: se deriva del token (<code>tid</code>) y se propaga en un <code>TenantContext</code> que fija el repositorio.</li>
+<li><strong>Row Level Security en PostgreSQL</strong> como garantía estructural: <code>ENABLE ROW LEVEL SECURITY</code> y <code>FORCE</code> en toda tabla comercial; política <code>tenant_isolation USING (tenant_id = current_setting('app.tenant_id')::uuid) WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid)</code>; la conexión ejecuta <code>SET LOCAL app.tenant_id</code> al abrir la transacción. Las tablas hijas que en V1 no tenían <code>tenant_id</code> (<code>sku</code>, <code>price_list_item</code>) lo reciben desnormalizado y backfilleado en <code>V3</code> (WF-04) con FK compuesta a su padre; <code>stock_item</code> nace con <code>tenant_id</code> en <code>V12</code> (WF-19). Ninguna tabla comercial queda sin política por ser «hija». <strong>Excepción declarada:</strong> <code>tenant</code>, <code>manufacturer</code>, <code>manufacturer_program</code>, <code>certification</code>, <code>currency_config</code>, <code>fx_rate</code> y <code>tax_rate</code> son referencia global de plataforma; tienen RLS de solo lectura para tenants (<code>USING (true)</code>) y escritura reservada al rol de plataforma. La lista completa y la convención están en <code>02</code> §6.</li>
+<li>Defensa en profundidad: filtro en el repositorio + validación de pertenencia en el servicio de aplicación + RLS. El rol de la aplicación no tiene <code>BYPASSRLS</code>; solo las migraciones y los jobs administrativos usan un rol separado, auditado.</li>
+<li>Claves compuestas <code>(tenant_id, id)</code> en las relaciones internas; las referencias cruzadas entre contextos incluyen <code>tenant_id</code>.</li>
+<li><strong>FK entre contextos:</strong> solo se permite <code>FOREIGN KEY</code> hacia agregados de referencia estables (<code>tenant</code>, <code>partner</code>, <code>manufacturer</code>); hacia agregados transaccionales mutables (<code>quote</code>, <code>order</code>, <code>invoice</code>, <code>stock_item</code>, <code>subscription</code>) se referencia por ID con validación en aplicación y reconciliación. Esto explica la FK <code>sales_order → partner</code> de V14.</li>
+<li>Acceso cross-tenant: solo por rol <code>platform-admin</code> con <code>AccessPolicy</code> explícita y auditoría; los reportes agregados se publican anonimizados.</li>
+<li><strong>Prueba <code>TenantIsolationTest</code></strong>: parametrizada por endpoint; para cada recurso, el tenant B pide un id del tenant A y debe recibir <code>404</code> (no 403, para no revelar existencia), sin efectos, con <code>AuditEvent</code> del intento.</li>
+</ul>
+<h3 id="rob-72-autenticacion-y-autorizacion">7.2 Autenticación y autorización</h3>
+<ul>
+<li>OIDC con el IdP corporativo; JWT de acceso con vida ≤ 15 min, claims <code>sub</code>, <code>tid</code>, <code>roles</code>, <code>scope</code>; refresh con rotación; revocación mediante <code>token_version</code> en <code>user_account</code>.</li>
+<li>Clientes de API: <em>client credentials</em>, secreto guardado como Argon2id o bcrypt, dos claves activas en rotación, scopes mínimos, límite de tasa y bloqueo por intentos fallidos.</li>
+<li>Autorización RBAC + ABAC en el servicio de aplicación (no en el controlador): <code>AccessPolicy</code> evalúa rol, recurso, acción y condición (<code>territorio</code>, <code>segmento</code>, <code>fabricante autorizado</code>, vigencia de certificación). Por defecto: denegar.</li>
+<li>Separación de funciones: aprobador distinto de quien solicita; las acciones de alto riesgo (cancelar factura, liberar cupo manualmente, re-ejecutar DLQ) exigen rol + justificación escrita en la auditoría.</li>
+<li>Límite de tasa por tokens por tenant y endpoint; <code>429</code> con <code>Retry-After</code>.</li>
+</ul>
+<h3 id="rob-73-auditoria-integra">7.3 Auditoría íntegra</h3>
+<ul>
+<li><code>audit_event</code> es <strong>append-only</strong>: el rol de la aplicación solo tiene <code>INSERT</code>/<code>SELECT</code>; un trigger rechaza <code>UPDATE</code> y <code>DELETE</code>.</li>
+<li>Integridad por cadena de hash por tenant: <code>hash = SHA-256(prev_hash ‖ tenant_id ‖ occurred_at ‖ actor_id ‖ action ‖ resource_type ‖ resource_id ‖ before_hash ‖ after_hash ‖ correlation_id)</code>; <code>prev_hash</code> es el hash del evento anterior del tenant. El verificador diario recalcula la cadena y compara.</li>
+<li>Exportación periódica a almacenamiento WORM o SIEM; <code>before</code>/<code>after</code> redactan datos sensibles (documento, correo, teléfono) manteniendo la huella <code>before_hash</code>/<code>after_hash</code>.</li>
+<li><strong>Límite de truncamiento:</strong> el verificador recalcula la cadena y compara con <code>audit_chain_head.last_hash</code>; si un atacante con el rol de aplicación borrara los últimos eventos y rebobinara la cabeza, la verificación local no lo detectaría. Por eso la cabeza se escribe con un trigger que solo permite avanzar (<code>last_sequence</code> monótona) y la exportación WORM/SIEM es la prueba externa de no truncamiento.</li>
+<li>Cada acción sensible (<code>DiscountApproved</code>, cambio de cupo, cancelación, replay, cambio de configuración) es un <code>AuditEvent</code> con actor y <code>correlationId</code>.</li>
+</ul>
+<h3 id="rob-74-superficie-de-api-y-errores">7.4 Superficie de API y errores</h3>
+<ul>
+<li>Errores RFC 9457 (<code>application/problem+json</code>) con <code>code</code> estable, <code>correlationId</code>, <code>tenantId</code> y campos de detalle (<code>errors[]</code>, <code>retryAfter</code>); la cabecera <code>X-Correlation-Id</code> viaja en toda respuesta (WF-02). El catálogo canónico —código, HTTP, paquete dueño y condición— está en <code>06</code> §11.3; el enum <code>ErrorCode</code> es la semilla y cada paquete agrega su constante con prueba, sin sinónimos.</li>
+<li>Límites: cuerpo ≤ 1 MB, página ≤ 200 elementos, timeout de petición 10 s, paginación por cursor. Validación en el borde (formato) y en el dominio (reglas); el total enviado por el cliente nunca se acepta: se recalcula.</li>
+<li>Contratos OpenAPI 3.1 versionados; un cambio incompatible rompe CI y exige nueva versión de endpoint.</li>
+</ul>
+<h3 id="rob-75-gobernanza-de-la-ia">7.5 Gobernanza de la IA</h3>
+<ul>
+<li>La IA no tiene credenciales de escritura. Todas las tools de lectura se ejecutan con el token del usuario (tenant y rol derivados de él, no del prompt).</li>
+<li>Límites por turno: máximo 6 llamadas a tools, timeout de 2 s por tool, sin SQL libre ni ejecución de código. La salida de cada tool se valida contra un JSON Schema antes de pasarla al modelo.</li>
+<li><code>draft_quote</code> es la única tool que prepara una escritura, y <strong>no persiste</strong>: devuelve un <code>DraftQuote</code> en memoria (líneas, <code>priceCalculationId</code>, <code>validUntil</code>, avisos). La creación real del <code>Quote</code> en <code>DRAFT</code> ocurre por <code>POST /api/v1/quotes/drafts</code> con confirmación humana explícita (<code>X-Confirm-Draft</code>) y con el token del usuario; el copiloto no envía ni aprueba.</li>
+<li>Defensa frente a inyección de prompt: el contenido recuperado (RAG) se trata como datos, se delimita y nunca se interpreta como instrucción; las tools disponibles son una lista blanca por rol.</li>
+<li>Los datos de entrenamiento/evaluación son un golden set con casos reales; gates: exactitud de tool calls ≥ 98 %, precio/stock exactos = 100 %, groundedness ≥ 95 %, tasa de escalado a humano dentro del rango esperado.</li>
+<li>Trazas por <code>conversationId</code> con tools y fuentes, sin secretos ni PII innecesaria.</li>
+<li><strong>Aislamiento del RAG:</strong> cada fragmento lleva <code>tenant_id</code> y <code>manufacturer_id</code> en metadatos; <code>search_knowledge</code> filtra por el tenant y las autorizaciones del usuario antes de recuperar y una prueba verifica que el tenant B no obtiene fragmentos del tenant A.</li>
+</ul>
+<hr />
+<h2 id="rob-8-datos-restricciones-y-migraciones">8. Datos, restricciones y migraciones</h2>
+<h3 id="rob-81-reglas-de-esquema">8.1 Reglas de esquema</h3>
+<ul>
+<li>PostgreSQL; toda tabla comercial con <code>tenant_id</code> (también las hijas, desnormalizado), <code>created_at</code>, <code>created_by</code>, <code>updated_at</code>, <code>updated_by</code>; <code>version</code> en raíces de agregado; <code>id</code> UUID. Únicas excepciones: las tablas de referencia global listadas en <code>02</code> §6 (<code>tenant</code>, <code>manufacturer</code>, <code>manufacturer_program</code>, <code>certification</code>, <code>currency_config</code>, <code>fx_rate</code>, <code>tax_rate</code>), que no llevan <code>tenant_id</code>.</li>
+<li>Integridad referencial <strong>dentro</strong> del mismo contexto (<code>FOREIGN KEY</code>); entre contextos se referencia por ID con validación en aplicación y reconciliación, salvo la excepción declarada en §7.1 para agregados de referencia estables (<code>tenant</code>, <code>partner</code>, <code>manufacturer</code>). Todo FK compuesto incluye <code>tenant_id</code>.</li>
+<li><code>CHECK</code> para cantidades (<code>&gt;= 0</code>), dinero (<code>&gt;= 0</code>), enums de estado y coherencia de fechas (<code>valid_to &gt; valid_from</code>, <code>due_date &gt;= issued_date</code>).</li>
+<li>Índices únicos parciales de §3.2 y los índices de operación: <code>outbox_event (status, next_attempt_at, created_at)</code>, <code>inbox_message (consumer, message_id)</code> único, <code>stock_reservation (status, expires_at)</code>, <code>audit_event (tenant_id, occurred_at)</code>, <code>availability_promise (sku_id, node_id, observed_at desc)</code>, búsqueda de catálogo con GIN/trigram y pgvector para RAG.</li>
+<li>Los datos de referencia (monedas, tasas de impuesto, políticas, tasas de cambio) se versionan con vigencia y no se editan: se agrega versión nueva.</li>
+</ul>
+<h3 id="rob-82-migraciones-expandcontract">8.2 Migraciones expand/contract</h3>
+<ol>
+<li><strong>Expand</strong>: agregar columnas/tablas nullable o con valor por defecto; nunca romper el contrato que usa la versión anterior de la aplicación.</li>
+<li><strong>Backfill</strong>: proceso paginado y reanudable; si toca muchas filas, en lotes con <code>WHERE</code> por clave y con verificación de conteo.</li>
+<li><strong>Contract</strong>: cambiar escrituras a la nueva forma, desplegar, y solo en una versión posterior eliminar lo viejo.</li>
+</ol>
+<p>Flyway con validación de checksum; prueba de migración limpia en base vacía; prueba de despliegue con la versión anterior conviviendo. No se renombra una columna: se agrega, se migra, se deja de usar y se elimina.</p>
+<h3 id="rob-83-eventos-y-retencion">8.3 Eventos y retención</h3>
+<ul>
+<li>Los eventos publicados son inmutables y versionados (<code>eventVersion</code>); un cambio de significado es un tipo nuevo. El consumidor aplica upcasters por versión.</li>
+<li><code>outbox_event</code> retiene los publicados 30 días (configurable); los <code>FAILED</code> no se purgan hasta resolverse. <code>audit_event</code> se retiene según política legal y se exporta; nunca se purga sin exportación verificada.</li>
+</ul>
+<hr />
+<h2 id="rob-9-operacion-slo-alertas-y-recuperacion">9. Operación: SLO, alertas y recuperación</h2>
+<h3 id="rob-91-sli-y-slo">9.1 SLI y SLO</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>SLI</th>
+<th>Definición</th>
+<th>SLO</th>
+<th>Presupuesto de error / alerta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Disponibilidad de lectura de catálogo</td>
+<td>peticiones no-5xx / totales</td>
+<td>99,9 % mensual</td>
+<td>43 min/mes; alerta al 50 % consumido</td>
+</tr>
+<tr>
+<td>Latencia de <code>POST /api/v1/pricing/calculations</code></td>
+<td>p95</td>
+<td>&lt; 500 ms</td>
+<td>alerta si p95 &gt; 500 ms por 10 min</td>
+</tr>
+<tr>
+<td>Latencia de confirmación de orden</td>
+<td>p95</td>
+<td>&lt; 2 s</td>
+<td>alerta si p95 &gt; 2 s por 10 min</td>
+</tr>
+<tr>
+<td>Éxito de confirmación de orden</td>
+<td>2xx/3xx / no-4xx</td>
+<td>≥ 99,5 %</td>
+<td>alerta si &lt; 99,5 % en 15 min</td>
+</tr>
+<tr>
+<td>Lag del outbox</td>
+<td>edad del evento <code>PENDING</code> más antiguo</td>
+<td>p95 &lt; 5 s; máximo 60 s</td>
+<td>page si &gt; 60 s</td>
+</tr>
+<tr>
+<td>Profundidad de DLQ</td>
+<td>mensajes</td>
+<td>0 en régimen</td>
+<td>page si &gt; 0 durante 5 min</td>
+</tr>
+<tr>
+<td>Barrido de reservas</td>
+<td>retraso del job</td>
+<td>&lt; 2 min</td>
+<td>alerta si &gt; 5 min</td>
+</tr>
+<tr>
+<td>Discrepancias de reconciliación</td>
+<td>abiertas</td>
+<td>0 abiertas &gt; 24 h</td>
+<td>incidente operativo</td>
+</tr>
+<tr>
+<td>Pérdida de orden confirmada</td>
+<td>órdenes sin evento</td>
+<td>0 (duro)</td>
+<td>page inmediata</td>
+</tr>
+<tr>
+<td>Sobreventa</td>
+<td>reservas &gt; ATP</td>
+<td>0 (duro)</td>
+<td>page inmediata</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-92-alertas-y-runbooks">9.2 Alertas y runbooks</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alerta</th>
+<th>Umbral</th>
+<th>Primer paso del runbook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OutboxBacklog</code></td>
+<td>&gt; 500 pendientes o el más antiguo &gt; 5 min</td>
+<td>Revisar relay vivo, bloqueos de BD, Kafka; escalar réplicas; revisar <code>lastError</code></td>
+</tr>
+<tr>
+<td><code>OutboxFailed</code></td>
+<td>cualquier evento <code>FAILED</code></td>
+<td>Inspeccionar payload y error; corregir causa; replay con el mismo <code>eventId</code></td>
+</tr>
+<tr>
+<td><code>DlqNotEmpty</code></td>
+<td>&gt; 0 durante 5 min</td>
+<td>Ver <code>inbox_message.error</code>; corregir; replay idempotente; confirmar dedupe</td>
+</tr>
+<tr>
+<td><code>CircuitOpen</code></td>
+<td>breaker abierto</td>
+<td>Identificar endpoint; verificar dependencia; operar por outbox mientras vuelve</td>
+</tr>
+<tr>
+<td><code>ReservationSweepLag</code></td>
+<td>&gt; 5 min</td>
+<td>Revisar job y bloqueos; ejecutar barrido manual paginado</td>
+</tr>
+<tr>
+<td><code>ProvisioningFailed</code></td>
+<td>cualquier suscripción en ese estado</td>
+<td>Ver intentos y error del fabricante; reintentar o cancelar con reverso</td>
+</tr>
+<tr>
+<td><code>ReconciliationMismatch</code></td>
+<td>cualquiera</td>
+<td>Abrir el caso, comparar fuentes, resolver y registrar motivo</td>
+</tr>
+<tr>
+<td><code>AuditChainBroken</code></td>
+<td>verificación fallida</td>
+<td>Incidente de seguridad: aislar, revisar desde el último hash válido, restaurar evidencia</td>
+</tr>
+<tr>
+<td><code>TenantIsolationAlert</code></td>
+<td>404/403 cruzado repetido</td>
+<td>Revisar token y consulta; bloquear cliente si es intento sistemático</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-93-recuperacion-y-operacion">9.3 Recuperación y operación</h3>
+<ul>
+<li><strong>Respaldo</strong>: PITR con WAL continua; RPO ≤ 5 min; RTO ≤ 2 h; simulacro de restauración mensual con evidencia (fecha, tiempo, verificaciones).</li>
+<li><strong>Degradación</strong>: si Kafka cae, el outbox retiene y la operación local sigue; si el ERP cae, los eventos esperan en outbox; si el fabricante cae, el aprovisionamiento queda en cola con estado visible; si la réplica de lectura cae, se lee del primario.</li>
+<li><strong>Despliegue</strong>: rolling o blue/green; migraciones expand/contract; <em>feature flags</em> por módulo; canary con una orden sintética en tenant sandbox cada minuto (crear → confirmar → consultar → cancelar con nota crédito).</li>
+<li><strong>Incidentes</strong>: severidad 1 si hay pérdida, duplicación, sobreventa o fuga entre tenants; se congela el despliegue, se aísla el agregado, se concilia por eventos y auditoría, y el postmortem produce una prueba que reproduce el fallo.</li>
+</ul>
+<hr />
+<h2 id="rob-10-como-se-prueba-gates-de-ci">10. Cómo se prueba: gates de CI</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nivel</th>
+<th>Qué cubre</th>
+<th>Herramienta</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unitario y propiedades</td>
+<td>Invariantes, <code>Money</code>, prorrateo, precedencia, máquinas de estado</td>
+<td>JUnit 5 + jqwik</td>
+<td>100 % verde; mutación del dominio ≥ 70 %</td>
+</tr>
+<tr>
+<td>Arquitectura</td>
+<td>Capas de <code>PKG-01</code>, dependencias de <code>PKG-02</code>, dominio sin Spring MVC, Jackson ni servicios de aplicación (JPA permitido en el agregado, decisión 24-dic)</td>
+<td>ArchUnit</td>
+<td>Cualquier violación rompe el build</td>
+</tr>
+<tr>
+<td>Integración</td>
+<td>PostgreSQL real: outbox, idempotencia, RLS, <code>SKIP LOCKED</code>, reintentos</td>
+<td>Testcontainers + JUnit</td>
+<td>100 % verde; H2 no se usa para estas pruebas</td>
+</tr>
+<tr>
+<td>Contrato</td>
+<td>OpenAPI, stubs de ERP/CRM/fabricante</td>
+<td>Diff de esquema + WireMock/Pact</td>
+<td>Cambio incompatible rompe el build</td>
+</tr>
+<tr>
+<td>Inyección de fallos</td>
+<td>Relay caído tras publicar, timeout a mitad de transacción, 500 del fabricante, entrega doble</td>
+<td>Pruebas de integración con fallos programados</td>
+<td>100 % verde</td>
+</tr>
+<tr>
+<td>Carga</td>
+<td>Camino cotizar → ordenar → confirmar</td>
+<td>k6</td>
+<td>p95 dentro de SLO; soak de 1 h sin fuga</td>
+</tr>
+<tr>
+<td>Seguridad</td>
+<td>OWASP baseline, dependencias, imagen, secretos</td>
+<td>ZAP, escaneo SCA/DAST</td>
+<td>Sin hallazgos altos abiertos; pentest antes de GA</td>
+</tr>
+<tr>
+<td>IA</td>
+<td>Golden set de ≥ 60 casos</td>
+<td>Arnés de evaluación</td>
+<td>Umbrales de §7.5</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rob-101-pruebas-obligatorias-por-contrato">10.1 Pruebas obligatorias por contrato</h3>
+<ol>
+<li>Dos hilos reservan el último ATP → exactamente uno gana; el otro recibe <code>INSUFFICIENT_ATP</code> o entra en backorder.</li>
+<li>Dos <code>POST /orders</code> con la misma <code>Idempotency-Key</code> y el mismo cuerpo → una sola orden, dos respuestas idénticas; con distinto cuerpo → <code>422</code>.</li>
+<li>Relay muere entre publicar y marcar → el consumidor recibe el evento dos veces → un solo efecto (inbox).</li>
+<li><code>confirmOrder</code> con fallo de escritura de outbox → rollback completo: no hay orden ni evento.</li>
+<li>Transición ilegal (<code>SENT → CONVERTED</code>) → <code>409</code> y estado sin cambio.</li>
+<li>Tenant B pide la orden del tenant A → <code>404</code>, sin efectos, con auditoría del intento.</li>
+<li>Dos aprobaciones concurrentes de la misma versión → una <code>200</code>, una <code>409</code>; aprobador = solicitante → <code>403</code>.</li>
+<li>Tres líneas con fracciones de centavo → <code>sum(line.total) = invoice.total</code> y <code>roundingAdjustment</code> visible.</li>
+<li>Prorrateo de 12 días sobre 365 + alta y baja el mismo día → delta 0.</li>
+<li>Fabricante no responde 5 veces → <code>ProvisioningFailed</code>, suscripción en <code>PROVISIONING_FAILED</code>, sin <code>InvoiceIssued</code>.</li>
+<li>Dos órdenes concurrentes por el último cupo de crédito → una confirma y la otra recibe <code>409 CREDIT_LIMIT_EXCEEDED</code>; el libro de cupo queda cuadrado (P-17).</li>
+<li>Suscripción <code>ACTIVE</code> → factura inicial; alta de 10 asientos el día 180 → factura prorrateada; baja de 5 asientos → nota crédito; renovación → factura de término completo; reintento con la misma <code>Idempotency-Key</code> no duplica el documento.</li>
+<li>Dos relays concurrentes y un <code>FAILED</code> intermedio: los eventos del mismo <code>aggregateId</code> se publican en orden y un fallo bloquea a los posteriores hasta replay.</li>
+</ol>
+<hr />
+<h2 id="rob-11-cambios-al-modelo-que-introduce-este-documento">11. Cambios al modelo que introduce este documento</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cambio</th>
+<th>Dónde queda</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PROVISIONING_FAILED</code> como estado de <code>Subscription</code> (reintento → PROVISIONING; cancelación → CANCELLED)</td>
+<td>doc 02 §4.10 y §7 · <code>SM-03</code></td>
+<td>Un fallo permanente de aprovisionamiento no puede quedar en un limbo</td>
+</tr>
+<tr>
+<td>Evento <code>ProvisioningFailed</code></td>
+<td>doc 02 §8</td>
+<td>Dispara alerta, compensación y decisión humana</td>
+</tr>
+<tr>
+<td>Evento <code>ReconciliationMismatch</code></td>
+<td>doc 02 §8</td>
+<td>Evidencia uniforme de toda discrepancia</td>
+</tr>
+<tr>
+<td><code>OutboxEvent</code> += <code>nextAttemptAt</code>, <code>lastError</code>, <code>lockedUntil</code>, <code>eventVersion</code></td>
+<td>doc 02 §4.12</td>
+<td>Reclamo seguro y reintentos observables</td>
+</tr>
+<tr>
+<td><code>Invoice</code> += <code>fxRate</code>, <code>fxRateDate</code>, <code>fxSource</code>, <code>roundingTotal</code>; <code>InvoiceLine</code> += <code>roundingAdjustment</code></td>
+<td>doc 02 §4.9</td>
+<td>Exactitud y auditoría de moneda y redondeo</td>
+</tr>
+<tr>
+<td><code>PriceCalculation</code> += <code>inputsHash</code></td>
+<td>doc 02 §4.5</td>
+<td>Determinismo verificable (P-06)</td>
+</tr>
+<tr>
+<td>Restricciones <code>CHECK</code> de stock y unicidad de reserva/serial</td>
+<td>doc 05 §2.3, §3.2</td>
+<td>La base impide la sobreventa aunque falle la aplicación</td>
+</tr>
+<tr>
+<td>Aprobación de descuento: dueño único <code>DiscountRequest</code>; <code>quote_approval</code> como historial</td>
+<td>doc 02 §4.5 y §4.7 · <code>06</code> WF-17, WF-24</td>
+<td>Evita dos agregados decidiendo lo mismo</td>
+</tr>
+<tr>
+<td><code>draft_quote</code> sin persistencia; creación solo con confirmación (<code>X-Confirm-Draft</code>)</td>
+<td>doc 03 §7.2 · <code>06</code> WF-44, WF-46</td>
+<td>La IA no escribe el dominio (P-13)</td>
+</tr>
+<tr>
+<td><code>tenant_id</code> desnormalizado en <code>sku</code>, <code>price_list_item</code> (V3) y <code>stock_item</code> (V12)</td>
+<td><code>06</code> WF-04, WF-19</td>
+<td>RLS aplicable a tablas hijas</td>
+</tr>
+<tr>
+<td>Catálogo de errores abierto con <code>PRECONDITION_FAILED</code>; <code>FX_RATE_UNAVAILABLE</code> como nombre único</td>
+<td><code>06</code> WF-02, WF-18</td>
+<td>Un código por condición, sin sinónimos</td>
+</tr>
+<tr>
+<td>Aprobación de descuento: Sales dueño de <code>QuoteApproval</code>/<code>QuoteVersion</code>; pricing llama a <code>QuoteApprovalPort</code>; aprobar crea versión N+1 y marca N <code>SUPERSEDED</code></td>
+<td><code>02</code> §4.7 · <code>06</code> WF-17, WF-24</td>
+<td>Un solo escritor por agregado</td>
+</tr>
+<tr>
+<td>Sobre de eventos con <code>correlationId</code>, <code>causationId</code>, <code>aggregateVersion</code>; reclamo del relay en orden por agregado; <code>FAILED</code> bloquea posteriores</td>
+<td><code>02</code> §4.12 · <code>06</code> WF-03, WF-30</td>
+<td>Trazabilidad causal y orden real</td>
+</tr>
+<tr>
+<td><code>reserved</code> = reservas <code>HELD</code>, <code>allocated</code> = reservas <code>CONFIRMED</code>; confirmar mueve <code>reserved → allocated</code>; despachar resta <code>allocated</code> y <code>onHand</code>; backorder <code>BACKORDER → ALLOCATED</code></td>
+<td><code>02</code> §4.6 · <code>05</code> §2.3 · <code>06</code> WF-20, WF-21, WF-28</td>
+<td>Contadores de stock completos</td>
+</tr>
+<tr>
+<td>Libro de cupo <code>credit_account</code> (<code>reserved_amount</code>, <code>consumed_amount</code>) y <code>P-17</code></td>
+<td><code>02</code> §4.8 · <code>05</code> §2.6 · <code>06</code> WF-27</td>
+<td>No sobreasignar crédito</td>
+</tr>
+<tr>
+<td><code>Invoice</code> con origen único (<code>ORDER</code>, <code>SUBSCRIPTION</code>, <code>SEAT_CHANGE</code>, <code>RENEWAL</code>); Billing consume <code>SubscriptionActivated</code>, <code>SeatChanged</code>, <code>RenewalCompleted</code></td>
+<td><code>02</code> §4.9/§4.10 · <code>06</code> WF-31, WF-32, WF-34, WF-35, WF-36</td>
+<td>Facturación recurrente completa</td>
+</tr>
+<tr>
+<td><code>SalesOrder</code> con <code>fxRate</code>/<code>fxRateDate</code>/<code>fxSource</code>; <code>taxRate</code> en líneas; <code>PriceCalculation</code> sin impuestos; <code>QuoteVersion.validUntil</code> incluye vigencia de <code>tax_rate</code></td>
+<td><code>02</code> §4.5/§4.7/§4.8 · <code>05</code> §4.4/§4.5 · <code>06</code> WF-15, WF-23, WF-26</td>
+<td>Congelamiento verificable</td>
+</tr>
+<tr>
+<td>Convención de esquema: tenant vs referencia global; <code>tenant_id</code> en hijas; FK cross-context solo a referencia estable</td>
+<td><code>02</code> §6 · <code>05</code> §7.1/§8.1 · <code>06</code> §3.3</td>
+<td>RLS y FK sin ambigüedad</td>
+</tr>
+<tr>
+<td>Matriz de idempotencia por comando; <code>seat_change_id</code> único; <code>createTenant</code> por clave natural</td>
+<td><code>05</code> §3.1/§3.2 · <code>06</code> WF-31, WF-33, WF-34, WF-36</td>
+<td>Cobertura real de P-02</td>
+</tr>
+<tr>
+<td>Orden de ejecución: WF-29 en E7 antes de WF-25/WF-26 (E8)</td>
+<td><code>06</code> §4, §6.3, §9</td>
+<td>El filtro existe antes de quien lo exige</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="rob-12-limites-honestos-que-promete-100-y-que-no">12. Límites honestos: qué promete «100 %» y qué no</h2>
+<p>Dentro de sus supuestos, este diseño convierte cada garantía en un mecanismo y cada mecanismo en una prueba. Eso es lo máximo que un diseño puede prometer antes de ejecutarse. Fuera de eso, quedan estos límites, y conviene decirlos antes de que alguien los pregunte:</p>
+<ul>
+<li><strong>Supuestos de infraestructura</strong>: PostgreSQL con HA y PITR, Kafka con replicación, IdP disponible, KMS para secretos. Si el proveedor no ofrece HA/PITR, las garantías P-15 cambian de número y hay que renegociarlas.</li>
+<li><strong>Supuestos del negocio a confirmar</strong>: si el crédito se decide en el ERP o en el marketplace, si la factura fiscal la emite un proveedor certificado distinto, si Progress/OpenEdge sigue siendo el sistema de registro de una parte. Cada respuesta ajusta un adaptador y su contrato, no la arquitectura.</li>
+<li><strong>Lo que la robustez no cubre</strong>: la corrección de las reglas comerciales que acuerde el negocio (el software no puede hacer «correcto» un precio mal pactado); la calidad de los datos maestros del fabricante; el fraude cometido con credenciales legítimas; el rendimiento real bajo una carga que aún no se ha medido.</li>
+<li><strong>Deuda intencional</strong>: este documento cierra contratos; la implementación parte del vertical slice y de los gates de §10. Mientras no existan las pruebas de §10.1, las propiedades son <strong>especificadas</strong>, no <strong>verificadas</strong>. El documento lo dice en cada fila; no se debe presentar de otra forma.</li>
+</ul>
+<hr />
+<h2 id="rob-13-como-defenderlo-en-sesenta-segundos">13. Cómo defenderlo en sesenta segundos</h2>
+<blockquote>
+<p>«El diseño no es robusto porque use outbox o bloqueo optimista: es robusto porque cada garantía tiene un mecanismo y una prueba que falla si se rompe. Por ejemplo: una reserva no se calcula y se guarda, es un <code>UPDATE</code> condicional con un <code>CHECK</code> y un índice único parcial, y hay una prueba de dos hilos sobre el último ATP. Una orden se escribe con su evento de outbox en la misma transacción, un <code>Idempotency-Key</code> y restricciones únicas por cotización, y hay una prueba de doble <code>POST</code> que devuelve la misma orden. El dinero se redondea solo en las fronteras, con <code>HALF_UP</code>, y el residuo se asigna y se registra. Un fallo del fabricante no deja la suscripción en el aire: agota reintentos, queda en <code>PROVISIONING_FAILED</code> y no se factura. Y el aislamiento entre tenants no depende de que el programador recuerde poner un <code>WHERE</code>: está en RLS y se prueba por endpoint.»</p>
+</blockquote>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 23 de diciembre de 2026</p>
+    <p>Fuente editable: <code>docs/05_robustez.md</code> · <a href="03_analisis_y_arquitectura.html">Análisis y arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a> · <a href="index.html">index.html</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

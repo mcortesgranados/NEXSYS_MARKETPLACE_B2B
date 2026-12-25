@@ -1,0 +1,65 @@
+package com.nexsys.marketplace.shared.domain;
+
+import java.time.Duration;
+
+/**
+ * Catalogo unico de errores de contrato del marketplace (WF-02).
+ *
+ * <p>Cada constante fija el codigo estable que viaja en el campo {@code code} del problema RFC 9457,
+ * su estado HTTP, su titulo legible y, si aplica, el {@code Retry-After} en segundos.
+ * La lista es semilla y abierta: un paquete que introduce una condicion nueva agrega aqui su constante
+ * (con prueba) y no reutiliza un codigo existente con otro significado.</p>
+ */
+public enum ErrorCode {
+
+    VALIDATION_FAILED(400, "Solicitud invalida", null),
+    IDEMPOTENCY_KEY_REQUIRED(400, "Clave de idempotencia requerida", null),
+    FORBIDDEN(403, "Acceso denegado", null),
+    NOT_FOUND(404, "Recurso no encontrado", null),
+    METHOD_NOT_ALLOWED(405, "Metodo no permitido", null),
+    CONFLICT(409, "Conflicto con el estado actual", null),
+    ILLEGAL_STATE_TRANSITION(409, "Transicion de estado no permitida", null),
+    CONCURRENT_MODIFICATION(409, "Conflicto de concurrencia", Duration.ofSeconds(1)),
+    INSUFFICIENT_ATP(409, "Disponibilidad insuficiente", null),
+    CREDIT_LIMIT_EXCEEDED(409, "Cupo de credito excedido", null),
+    IDEMPOTENCY_IN_PROGRESS(409, "Operacion en curso", Duration.ofSeconds(1)),
+    QUOTE_EXPIRED(409, "Cotizacion vencida", null),
+    TENANT_SUSPENDED(409, "Tenant suspendido", null),
+    PRECONDITION_FAILED(412, "Precondicion incumplida", null),
+    UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),
+    IDEMPOTENCY_KEY_REUSED(422, "Clave de idempotencia reutilizada", null),
+    DISCOUNT_ABOVE_MAX(422, "Descuento por encima del maximo permitido", null),
+    INTERNAL_ERROR(500, "Error interno", null);
+
+    private final int httpStatus;
+    private final String title;
+    private final Duration retryAfter;
+
+    ErrorCode(int httpStatus, String title, Duration retryAfter) {
+        this.httpStatus = httpStatus;
+        this.title = title;
+        this.retryAfter = retryAfter;
+    }
+
+    /** Codigo estable que se publica en el contrato. */
+    public String code() {
+        return name();
+    }
+
+    public int httpStatus() {
+        return httpStatus;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    /** Segundos de espera sugeridos, o {@code null} si el error no es reintentable de inmediato. */
+    public Integer retryAfterSeconds() {
+        return retryAfter == null ? null : (int) retryAfter.toSeconds();
+    }
+
+    public Duration retryAfter() {
+        return retryAfter;
+    }
+}

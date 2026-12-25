@@ -1,0 +1,34 @@
+package com.nexsys.marketplace.catalog.infra;
+
+import com.nexsys.marketplace.catalog.domain.Product;
+import com.nexsys.marketplace.catalog.domain.ProductRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public class JpaProductRepositoryAdapter implements ProductRepository {
+
+    private final ProductJpaRepository jpa;
+
+    public JpaProductRepositoryAdapter(ProductJpaRepository jpa) {
+        this.jpa = jpa;
+    }
+
+    @Override
+    public Optional<Product> findById(UUID id) {
+        return jpa.findById(id);
+    }
+
+    @Override
+    public Product save(Product product) {
+        return jpa.save(product);
+    }
+
+    @Override
+    public List<Product> findByTenantIdOrderByName(UUID tenantId) {
+        return jpa.findByTenantIdOrderByNameAsc(tenantId);
+    }
+}

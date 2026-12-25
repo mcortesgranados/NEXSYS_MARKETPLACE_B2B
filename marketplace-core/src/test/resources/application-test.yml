@@ -1,0 +1,14 @@
+# Perfil `test`: PostgreSQL 16 real via Testcontainers (@ServiceConnection en AbstractPostgresTest).
+# La URL, el usuario y la clave los publica el contenedor; aqui solo va el comportamiento esperado:
+# Flyway aplica V1..Vn desde cero y Hibernate valida que el mapeo coincida con el esquema.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
