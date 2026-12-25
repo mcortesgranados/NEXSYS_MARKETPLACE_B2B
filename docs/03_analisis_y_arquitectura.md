@@ -609,7 +609,8 @@ Las 4 fases no cambian el alcance: **los 24 módulos siguen en el mapa**; las fa
 - **Hecho (documentación):** `00_plan_maestro.md`, `01_modelo_negocio.md`, `02_modelo_dominio_completo.md`, este documento, `04_diagramas_uml.md` (28 diagramas, alineado con robustez), `05_robustez.md` (17 propiedades verificables P-01…P-17) y `06_plan_implementacion_detallado.md` (14 etapas, 51 paquetes de backend + 8 FE de portal, 10 gates, 192 sesiones), más el sitio HTML.
 - **Hecho (código):** `marketplace-core` con `Tenant`, `Partner`, `Product`, `Sku`, `PriceList`, `PriceListItem`, `Money`, `V1`–`V3`, `V14` y `V14_1`, `SalesOrder` (WF-26/WF-29), RLS, idempotencia HTTP, outbox/inbox y relay/sweeper/replay (WF-30 en código) y **106 pruebas en verde** (0 fallos, 0 omitidas). La prueba de integración PostgreSQL de WF-30 está pendiente.
 - **Siguiente bloque:** cerrar la prueba de integración de WF-30 (8 criterios); después E4 → E2 → E3 según `06` §4–§8 (el primer commit ya existe: línea base `d89ed04` del 24-dic-2026).
-- **Planificado, no iniciado:** etapas E2–E14 (Fase 1 restante y Fases 2–4). Documentos pendientes con numeración fijada: `07_plan_90_dias.md`, `08_ai_copilot_y_mcp.md`, `09_integraciones_y_progress.md`, `10_story_bank.md` y `11_prueba_tecnica/`; repos `ai-copilot/`, `erp-integration/`, `infra/`.
+- **Hecho (documentación ampliada, 25-dic):** `07_plan_90_dias.md`, `08_ai_copilot_y_mcp.md`, `09_integraciones_y_progress.md`, `10_story_bank.md`, `11_frontend_portal.md` (track FE, 8 paquetes, 32 S, gate G9), `diccionario_datos.html` (extraído de `02` §3, §4 y §6) y el tablero `progreso_implementacion.html` desde `PROGRESO.md`.
+- **Planificado, no iniciado:** etapas E2–E14 (E4 es la siguiente tras cerrar WF-30), track FE (FE-01…FE-08) y repos `frontend/` (Next.js), `ai-copilot/`, `erp-integration/`, `infra/`; queda pendiente `12_prueba_tecnica/`.
 - **Pendiente de higiene:** repositorio git sin commit inicial (todo sin rastrear).
 
 ---

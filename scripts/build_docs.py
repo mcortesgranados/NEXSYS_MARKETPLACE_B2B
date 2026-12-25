@@ -261,6 +261,8 @@ def main():
     build_plan_impl(css, js)
     build_extra_docs(css, js)
     build_progress(css, js)
+    import build_data_dictionary
+    build_data_dictionary.build()
 
 
 def build_architecture(css, js):

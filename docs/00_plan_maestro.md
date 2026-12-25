@@ -238,6 +238,8 @@ NEXSYS_MARKETPLACE_B2B/
 │  ├─ 09_integraciones_y_progress.md/.html
 │  ├─ 10_story_bank.md/.html
 │  ├─ 11_frontend_portal.md/.html         (track FE: portal del reseller)
+│  ├─ diccionario_datos.html              (catálogo de entidades y tablas, generado de 02)
+│  ├─ progreso_implementacion.html        (tablero de avance, generado de PROGRESO.md)
 │  └─ 12_prueba_tecnica/                  (pendiente)
 ├─ marketplace-core/        # Java 17 + Spring Boot 3 + PostgreSQL
 ├─ frontend/                # Next.js + TypeScript, portal del reseller (pendiente; ver 11_frontend_portal.md)
