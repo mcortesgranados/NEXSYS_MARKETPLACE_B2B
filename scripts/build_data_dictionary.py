@@ -11,6 +11,9 @@ import json
 import re
 from pathlib import Path
 
+import dd_entities
+import dd_fields
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 SCRIPTS = ROOT / "scripts"
@@ -189,6 +192,16 @@ def build() -> None:
             e["root"] = e["name"] in roots
             tname = snake(e["name"])
             e["table"] = tname if tname in table_names else ""
+            e["definition"] = dd_entities.ENTITY_DEFS.get(e["name"], "")
+
+    for t in tables:
+        specs = []
+        for col in t["columns"]:
+            spec = dd_fields.TABLE_FIELDS.get(t["name"], {}).get(col) or dd_fields.BASE_FIELDS.get(col)
+            if not spec:
+                raise SystemExit(f"Falta especificacion del campo {t['name']}.{col}")
+            specs.append({"name": col, "description": spec[0], "kind": spec[1], "lov": spec[2]})
+        t["fields"] = specs
 
     data = {"domains": domains, "tables": tables, "modules": model["modules"]}
     stats = {
@@ -199,6 +212,7 @@ def build() -> None:
         "events": len({ev for d in domains for ev in d["events"]}),
         "invariants": sum(len(d["invariants"]) for d in domains),
         "modules": len(model["modules"]),
+        "fields": sum(len(t["fields"]) for t in tables),
     }
 
     css = (SCRIPTS / "docs.css").read_text(encoding="utf-8")
@@ -237,17 +251,18 @@ TEMPLATE = r"""<!doctype html>
 __CSS__
   </style>
   <style>
-    .dd-wrap { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
-    .dd-hero { padding: 44px 0 22px; }
-    .dd-hero h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.08; margin: 10px 0 12px; color: var(--ink); letter-spacing: -0.01em; }
+    .dd-wrap { width: min(1640px, calc(100% - 20px)); margin: 0 auto; }
+    .topbar-inner { max-width: none !important; padding-left: 14px !important; padding-right: 14px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+    .dd-hero { padding: 20px 0 8px; }
+    .dd-hero h1 { font-family: var(--font-display); font-size: clamp(1.65rem, 3.2vw, 2.45rem); line-height: 1.05; margin: 6px 0 8px; color: var(--ink); letter-spacing: -0.01em; }
     .dd-hero h1 span { color: var(--accent); }
-    .dd-hero p.lead { max-width: 860px; color: var(--muted); font-size: 1.02rem; line-height: 1.55; }
+    .dd-hero p.lead { max-width: 1100px; color: var(--muted); font-size: 0.95rem; line-height: 1.48; margin: 4px 0; }
     .dd-hero .source { color: var(--muted); font-size: 0.86rem; margin-top: 10px; }
-    .dd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin-top: 22px; }
-    .dd-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-    .dd-stat b { display: block; font-size: 1.55rem; color: var(--ink); line-height: 1.15; }
+    .dd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 8px; margin-top: 12px; }
+    .dd-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+    .dd-stat b { display: block; font-size: 1.32rem; color: var(--ink); line-height: 1.1; }
     .dd-stat span { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    .dd-controls { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 18px 0 22px; }
+    .dd-controls { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 7px 0; margin: 8px 0 12px; }
     .dd-controls-inner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .dd-search { flex: 1 1 280px; min-width: 220px; }
     .dd-search input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; }
@@ -259,20 +274,34 @@ __CSS__
     .dd-chip { border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 0.78rem; cursor: pointer; }
     .dd-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600; }
     .dd-count { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
-    .dd-domain { margin: 0 0 34px; scroll-margin-top: 90px; }
-    .dd-domain-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); margin-bottom: 14px; }
-    .dd-domain h2 { font-family: var(--font-display); font-size: 1.45rem; margin: 0; color: var(--ink); }
+    .dd-domain { margin: 0 0 22px; scroll-margin-top: 78px; }
+    .dd-domain-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding-bottom: 6px; border-bottom: 2px solid var(--line); margin-bottom: 10px; }
+    .dd-domain h2 { font-family: var(--font-display); font-size: 1.28rem; margin: 0; color: var(--ink); }
     .dd-domain .num { font-family: var(--font-mono); color: var(--muted); font-size: 0.85rem; }
     .dd-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 0.74rem; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); white-space: nowrap; }
     .dd-tag.ctx { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .dd-tag.root { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
-    .dd-ent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
-    .dd-ent { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-    .dd-ent h3 { margin: 0 0 6px; font-size: 1.02rem; color: var(--ink); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .dd-ent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 9px; }
+    .dd-ent { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; }
+    .dd-ent h3 { margin: 0 0 4px; font-size: 1rem; color: var(--ink); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .dd-ent h3 code { background: transparent; color: var(--ink); padding: 0; font-size: 1rem; font-weight: 700; }
     .dd-fields { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
     .dd-field { font-family: var(--font-mono); font-size: 0.76rem; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
-    .dd-desc { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; line-height: 1.45; }
+    .dd-desc { color: var(--muted); font-size: 0.8rem; margin: 5px 0 0; line-height: 1.42; }
+    .dd-def { color: var(--ink); font-size: 0.86rem; line-height: 1.5; margin: 7px 0 2px; }
+    .dd-kind { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid var(--line-strong); white-space: nowrap; }
+    .dd-kind.open { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+    .dd-kind.closed { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .dd-lov { color: var(--muted); font-size: 0.8rem; min-width: 170px; }
+    .dd-tblock { margin: 0 0 16px; }
+    .dd-thead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .dd-thead h3 { margin: 0; font-size: 1rem; }
+    .dd-thead h3 code { background: transparent; padding: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .dd-tnote { color: var(--muted); font-size: 0.8rem; margin: 0 0 6px; }
+    .dd-fields-table { min-width: 760px; }
+    .dd-fields-table td:first-child { white-space: nowrap; }
+    .dd-fields-table th:nth-child(3), .dd-fields-table td:nth-child(3) { width: 92px; }
+    .dd-fields-table th:nth-child(4), .dd-fields-table td:nth-child(4) { width: 230px; }
     .dd-desc code, .dd-inv code, .dd-states code { font-size: 0.82em; }
     .dd-sub { margin: 12px 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
     .dd-inv { margin: 6px 0 0; padding-left: 18px; color: var(--ink); font-size: 0.87rem; }
@@ -346,7 +375,7 @@ __CSS__
 
       <p class="dd-note"><strong>Convención de esquema (02 §6).</strong> Toda tabla de negocio lleva <code>tenant_id NOT NULL</code>, RLS <code>ENABLE/FORCE</code>, política <code>tenant_isolation</code> y columnas <code>created_at/created_by/updated_at/updated_by</code>; las raíces de agregado llevan <code>version</code>. Los datos de referencia globales (lectura para todos los tenants, escritura de plataforma) son: <code>tenant</code>, <code>manufacturer</code>, <code>manufacturer_program</code>, <code>certification</code>, <code>currency_config</code>, <code>fx_rate</code>, <code>tax_rate</code>. Las FK entre contextos solo apuntan a agregados de referencia estables.</p>
 
-      <p class="dd-note"><strong>Alcance de las tablas.</strong> Las 54 tablas son las «tablas núcleo» de <code>02</code> §6; las entidades de §4 sin tabla listada (p. ej. <code>Category</code>, <code>Bundle</code>, <code>StockMovement</code>, <code>ShipmentLine</code>, <code>Rma</code>, <code>IntegrationEndpoint</code>) se detallan en la migración de su WF en <code>06</code> §5–§8. El número de entidades del resumen son fichas de entidad de §4 (una misma entidad puede repetirse si §4 la trata en dos dominios, como <code>AccessPolicy</code>).</p>
+      <p class="dd-note"><strong>Alcance de las tablas.</strong> Las 54 tablas son las «tablas núcleo» de <code>02</code> §6; las entidades de §4 sin tabla listada (p. ej. <code>Category</code>, <code>Bundle</code>, <code>StockMovement</code>, <code>ShipmentLine</code>, <code>Rma</code>, <code>IntegrationEndpoint</code>) se detallan en la migración de su WF en <code>06</code> §5–§8. Cada campo indica <strong>Apertura</strong>: <span class="dd-kind open">Abierto</span> (texto, número, fecha o identificador libre) o <span class="dd-kind closed">Cerrado</span> con su <strong>LOV</strong>. Las LOV de estados salen de <code>02</code> §7 y de los <code>CHECK</code> de las migraciones (V1–V14_1); donde el modelo no fija catálogo se propone el conjunto cerrado coherente. Las definiciones de entidad (≥ 300 caracteres) son la lectura de negocio de <code>01</code>–<code>03</code> para cada entidad. El número de entidades del resumen son fichas de entidad de §4 (una misma entidad puede repetirse si §4 la trata en dos dominios, como <code>AccessPolicy</code>).</p>
 
       <div class="dd-panel" id="entitiesView" role="tabpanel" aria-labelledby="tabEntities"></div>
       <div class="dd-panel" id="tablesView" role="tabpanel" aria-labelledby="tabTables" hidden></div>
@@ -377,7 +406,7 @@ __JS__
       var statsEl = document.getElementById("stats");
       var statDefs = [
         ["domains", "dominios"], ["entities", "fichas de entidad"], ["aggregates", "agregados raíz"],
-        ["tables", "tablas"], ["events", "eventos"], ["invariants", "invariantes"], ["modules", "módulos"]
+        ["tables", "tablas"], ["fields", "campos documentados"], ["events", "eventos"], ["invariants", "invariantes"], ["modules", "módulos"]
       ];
       statsEl.innerHTML = statDefs.map(function (d) {
         return '<div class="dd-stat"><b>' + esc(STATS[d[0]]) + '</b><span>' + esc(d[1]) + "</span></div>";
@@ -392,9 +421,9 @@ __JS__
         var fields = e.fields && e.fields.length
           ? '<div class="dd-fields">' + e.fields.map(function (f) { return '<span class="dd-field">' + esc(f) + "</span>"; }).join("") + "</div>"
           : "";
-        var desc = e.description
-          ? '<p class="dd-desc">' + md(e.description) + "</p>"
-          : (!fields ? '<p class="dd-desc">Entidad de RBAC sin campos desglosados en <code>02</code> §4; ver la tabla asociada o el WF-13.</p>' : "");
+        var definition = e.definition ? '<p class="dd-def">' + md(e.definition) + "</p>" : "";
+        var note = e.description && e.description !== e.definition ? '<p class="dd-desc"><em>Nota 02 §4:</em> ' + md(e.description) + "</p>" : "";
+        var desc = definition + note;
         return '<article class="dd-ent" data-search="' + esc((e.name + " " + (e.fields || []).join(" ") + " " + (e.description || "") + " " + (e.table || "")).toLowerCase()) + '">'
           + "<h3><code>" + esc(e.name) + "</code> " + root + " " + table + "</h3>" + fields + desc + "</article>";
       }
@@ -420,11 +449,23 @@ __JS__
       entitiesView.innerHTML = ents.map(domainBlock).join("");
 
       var tablesView = document.getElementById("tablesView");
-      tablesView.innerHTML = '<div class="dd-table-wrap"><table class="dd-table"><thead><tr><th>Tabla</th><th>Columnas clave</th><th>Restricciones / índices</th><th>Notas</th></tr></thead><tbody id="ddTableBody"></tbody></table></div>';
-      document.getElementById("ddTableBody").innerHTML = tables.map(function (t) {
-        var cols = (t.columns || []).map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("");
-        var search = (t.name + " " + (t.columns || []).join(" ") + " " + t.constraints + " " + t.notes).toLowerCase();
-        return '<tr data-search="' + esc(search) + '"><td>' + esc(t.name) + (t.reference ? '<br><span class="dd-tag">ref. global</span>' : "") + "</td><td><div class=\"dd-cols\">" + cols + "</div></td><td>" + md(t.constraints) + "</td><td>" + md(t.notes) + "</td></tr>";
+      tablesView.innerHTML = tables.map(function (t) {
+        var meta = (t.name + " " + t.constraints + " " + t.notes).toLowerCase();
+        var rows = (t.fields || []).map(function (f) {
+          var kindClass = f.kind === "cerrado" ? "closed" : "open";
+          var kindLabel = f.kind === "cerrado" ? "Cerrado" : "Abierto";
+          var lov = f.lov ? esc(f.lov) : "—";
+          var rowSearch = (f.name + " " + f.description + " " + f.lov).toLowerCase();
+          return '<tr data-search="' + esc(rowSearch) + '"><td>' + esc(f.name) + "</td><td>" + md(f.description) + '</td><td><span class="dd-kind ' + kindClass + '">' + kindLabel + '</span></td><td class="dd-lov">' + esc(f.lov || "—") + "</td></tr>";
+        }).join("");
+        var all = (meta + " " + (t.fields || []).map(function (f) { return f.name + " " + f.description + " " + f.lov; }).join(" ")).toLowerCase();
+        return '<section class="dd-tblock" data-meta="' + esc(meta) + '" data-search="' + esc(all) + '">'
+          + '<div class="dd-thead"><h3><code>' + esc(t.name) + "</code></h3>"
+          + (t.reference ? '<span class="dd-tag">referencia global</span>' : "")
+          + '<span class="dd-tag">' + (t.fields || []).length + " campos</span></div>"
+          + '<p class="dd-tnote">' + (md(t.constraints) || "—") + " · " + (md(t.notes) || "Sin notas") + "</p>"
+          + '<div class="dd-table-wrap"><table class="dd-table dd-fields-table"><thead><tr><th>Campo</th><th>Descripción</th><th>Apertura</th><th>LOV</th></tr></thead><tbody>'
+          + rows + "</tbody></table></div></section>";
       }).join("");
 
       var tabs = [document.getElementById("tabEntities"), document.getElementById("tabTables")];
@@ -450,13 +491,21 @@ __JS__
           });
           count.textContent = visible + " de " + ents.length + " dominios";
         } else {
-          var rows = 0;
-          Array.prototype.forEach.call(tablesView.querySelectorAll("tbody tr"), function (tr) {
-            var ok = !q || tr.getAttribute("data-search").indexOf(q) >= 0;
-            tr.style.display = ok ? "" : "none";
-            if (ok) rows++;
+          var blocks = 0;
+          Array.prototype.forEach.call(tablesView.querySelectorAll(".dd-tblock"), function (blk) {
+            var meta = blk.getAttribute("data-meta") || "";
+            var all = blk.getAttribute("data-search") || "";
+            var ok = !q || all.indexOf(q) >= 0;
+            blk.style.display = ok ? "" : "none";
+            if (ok) {
+              blocks++;
+              Array.prototype.forEach.call(blk.querySelectorAll("tbody tr"), function (tr) {
+                var show = !q || meta.indexOf(q) >= 0 || tr.getAttribute("data-search").indexOf(q) >= 0;
+                tr.style.display = show ? "" : "none";
+              });
+            }
           });
-          count.textContent = rows + " de " + tables.length + " tablas";
+          count.textContent = blocks + " de " + tables.length + " tablas";
         }
       }
 
