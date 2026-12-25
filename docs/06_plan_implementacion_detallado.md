@@ -18,12 +18,15 @@
 | Código | Significa | Dónde vive |
 |---|---|---|
 | F1–F4 | Macro-fases del producto | `00_plan_maestro.md` §6, `03` §10.2 |
-| E1–E14 | Etapas: sub-fases con un gate propio | este documento |
-| WF-01…WF-51 | Paquetes de trabajo: la unidad real de ejecución | este documento |
+| E1–E14 | Etapas: sub-fases del plan, cada una con un gate propio (E = etapa) | este documento |
+| WF-01…WF-51 | Paquetes de trabajo (*work packages*): la unidad real de ejecución | este documento |
 | P-01…P-17 | Propiedades verificables de robustez | `05_robustez.md` §1 |
-| G0…G8 | Gates: evidencia mínima para cerrar una etapa | este documento §4 |
+| G0…G8 | Gates: evidencia mínima para cerrar una etapa (G0…G8: 9 gates) | este documento §4 |
+| V1…V18 | Migraciones Flyway en orden global de ejecución (V = versión): V1 núcleo, V2 robustez transversal, V3 RLS; V4–V18 la secuencia planificada de E2–E12; `V14_1` es la migración del relay ya aplicada en el código | §3.3, §5–§8 |
 | R1–R4 | Rebanadas de demo para el corte de entrevista | este documento §9 |
 | S | Sesión de 2 h de trabajo efectivo con pruebas | — |
+
+**Cómo leer las siglas.** En este documento `E` es etapa (no evento ni módulo), `G` es gate, `P` es propiedad de robustez, `V` es migración Flyway, `S` es sesión y `WF` es el prefijo de paquete de trabajo (*work package*, no un estado ni un flujo). Los módulos del producto se nombran con su número (1–24) o como «módulo N».
 
 **No confundir** los códigos M0–M8 de `00_plan_maestro.md` §4 (módulos de la preparación: negocio, núcleo, IA, DevOps, entrevista) con los **módulos numerados 1–24** de `02_modelo_dominio_completo.md` §3 (módulos del producto). Este plan usa «módulo» solo para los 24 del dominio; a los M0–M8 los llama por su nombre.
 

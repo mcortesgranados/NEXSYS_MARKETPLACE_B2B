@@ -1862,12 +1862,12 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td>E1–E14</td>
-<td>Etapas: sub-fases con un gate propio</td>
+<td>Etapas: sub-fases del plan, cada una con un gate propio (E = etapa)</td>
 <td>este documento</td>
 </tr>
 <tr>
 <td>WF-01…WF-51</td>
-<td>Paquetes de trabajo: la unidad real de ejecución</td>
+<td>Paquetes de trabajo (<em>work packages</em>): la unidad real de ejecución</td>
 <td>este documento</td>
 </tr>
 <tr>
@@ -1877,8 +1877,13 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td>G0…G8</td>
-<td>Gates: evidencia mínima para cerrar una etapa</td>
+<td>Gates: evidencia mínima para cerrar una etapa (G0…G8: 9 gates)</td>
 <td>este documento §4</td>
+</tr>
+<tr>
+<td>V1…V18</td>
+<td>Migraciones Flyway en orden global de ejecución (V = versión): V1 núcleo, V2 robustez transversal, V3 RLS; V4–V18 la secuencia planificada de E2–E12; <code>V14_1</code> es la migración del relay ya aplicada en el código</td>
+<td>§3.3, §5–§8</td>
 </tr>
 <tr>
 <td>R1–R4</td>
@@ -1892,6 +1897,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 </tbody>
 </table></div>
+<p><strong>Cómo leer las siglas.</strong> En este documento <code>E</code> es etapa (no evento ni módulo), <code>G</code> es gate, <code>P</code> es propiedad de robustez, <code>V</code> es migración Flyway, <code>S</code> es sesión y <code>WF</code> es el prefijo de paquete de trabajo (<em>work package</em>, no un estado ni un flujo). Los módulos del producto se nombran con su número (1–24) o como «módulo N».</p>
 <p><strong>No confundir</strong> los códigos M0–M8 de <code>00_plan_maestro.md</code> §4 (módulos de la preparación: negocio, núcleo, IA, DevOps, entrevista) con los <strong>módulos numerados 1–24</strong> de <code>02_modelo_dominio_completo.md</code> §3 (módulos del producto). Este plan usa «módulo» solo para los 24 del dominio; a los M0–M8 los llama por su nombre.</p>
 <h3 id="impl-11-recap-del-alcance-por-macro-fase">1.1 Recap del alcance por macro-fase</h3>
 <div class="table-wrap"><table>
