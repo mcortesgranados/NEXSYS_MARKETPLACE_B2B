@@ -115,6 +115,13 @@ public class ApiExceptionHandler {
                 "Tipo de contenido no soportado; se espera application/json", request, null);
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            org.springframework.security.access.AccessDeniedException exception, HttpServletRequest request) {
+        return respond(ErrorCode.FORBIDDEN,
+                "El rol o scope del token no permite esta accion", request, null);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> handleIntegrityViolation(
             DataIntegrityViolationException exception, HttpServletRequest request) {

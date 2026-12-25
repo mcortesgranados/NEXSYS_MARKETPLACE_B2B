@@ -19,7 +19,9 @@ import org.springframework.test.context.ActiveProfiles;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
         "nexsys.tenancy.bind-tenant=false",
-        "nexsys.outbox.scheduling-enabled=false"
+        "nexsys.outbox.scheduling-enabled=false",
+        "nexsys.security.mode=local",
+        "nexsys.security.local.secret=test-local-secret-0123456789-0123456789"
 })
 @ActiveProfiles("h2")
 public abstract class AbstractH2Test {

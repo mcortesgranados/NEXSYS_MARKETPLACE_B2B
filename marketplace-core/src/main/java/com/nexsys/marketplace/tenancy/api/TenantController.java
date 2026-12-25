@@ -50,6 +50,7 @@ public class TenantController {
             @ApiResponse(responseCode = "409", description = "CONFLICT: el codigo ya existe", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('PLATFORM_ADMIN')")
     public TenantResponse create(@Valid @RequestBody CreateTenantRequest request) {
         return tenantService.create(request);
     }

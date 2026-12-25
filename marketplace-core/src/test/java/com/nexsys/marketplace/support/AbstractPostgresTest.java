@@ -57,6 +57,11 @@ public abstract class AbstractPostgresTest {
         registry.add("nexsys.tenancy.bind-tenant", () -> "true");
         // El relay y el sweeper no corren solos en pruebas: cada test invoca relayOnce/sweepOnce con reloj explicito.
         registry.add("nexsys.outbox.scheduling-enabled", () -> "false");
+        registry.add("nexsys.security.mode", () -> "local");
+        registry.add("nexsys.security.local.secret", () -> "test-local-secret-0123456789-0123456789");
+        // La base local de pruebas ya tiene V14/V14_1/V14_2 aplicadas antes de E2-E7 (V4-V13 reservadas):
+        // en una base nueva Flyway aplica en orden y esto no cambia nada; aqui permite aplicar V8 (E4) despues.
+        registry.add("spring.flyway.out-of-order", () -> "true");
     }
 
     /** Conexion administrativa (para ver el efecto de RLS cuando el rol de aplicacion la bloquea). */

@@ -31,11 +31,12 @@ import java.nio.charset.StandardCharsets;
  * la respuesta guardada con {@code Idempotency-Replayed: true}; los rechazos de idempotencia se
  * traducen con el mismo {@code @RestControllerAdvice} que el resto de la API (mismo contrato RFC 9457).</p>
  *
- * <p>Orden: despues de {@code CorrelationIdFilter} y del filtro que abre el contexto de tenant, porque
- * necesita ambos antes de abrir la transaccion.</p>
+ * <p>Orden: {@code 0}, despues de la cadena de Spring Security (orden -100), que autentica el JWT y
+ * abre el contexto de tenant ({@code TenantContextFilter}, WF-12), y despues de
+ * {@code CorrelationIdFilter} (HIGHEST_PRECEDENCE). Necesita ambos antes de abrir la transaccion.</p>
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 20)
+@Order(0)
 public class IdempotencyFilter extends OncePerRequestFilter {
 
     private final IdempotencyService idempotencyService;

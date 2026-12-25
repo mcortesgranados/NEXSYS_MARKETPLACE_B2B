@@ -5,13 +5,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexsys.marketplace.ordering.app.OrderResponse;
 import com.nexsys.marketplace.ordering.domain.SalesOrder;
 import com.nexsys.marketplace.ordering.domain.SalesOrderRepository;
-import com.nexsys.marketplace.shared.api.ActorId;
 import com.nexsys.marketplace.shared.idempotency.app.IdempotencyPurgeJob;
 import com.nexsys.marketplace.shared.idempotency.app.IdempotencyService;
 import com.nexsys.marketplace.shared.tenant.TenantContextHolder;
 import com.nexsys.marketplace.support.AbstractPostgresTest;
-import com.nexsys.marketplace.support.TestTenantFilter;
-import com.nexsys.marketplace.support.TestTenancyConfiguration;
+import com.nexsys.marketplace.support.TestAuth;
+import com.nexsys.marketplace.support.TestAuthConfiguration;
 import com.nexsys.marketplace.tenancy.app.CreateTenantRequest;
 import com.nexsys.marketplace.tenancy.app.TenantService;
 import com.nexsys.marketplace.tenancy.domain.TenantType;
@@ -51,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * H2 no sirve para nada de esto (sin RLS, sin bloqueo real de la PK).
  */
 @AutoConfigureMockMvc
-@Import(TestTenancyConfiguration.class)
+@Import(TestAuthConfiguration.class)
 class OrderPostgresTest extends AbstractPostgresTest {
 
     private static final UUID SKU = UUID.fromString("33333333-3333-3333-3333-333333333333");
@@ -59,6 +58,9 @@ class OrderPostgresTest extends AbstractPostgresTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private TestAuth testAuth;
 
     @Autowired
     private TenantService tenantService;
@@ -105,7 +107,7 @@ class OrderPostgresTest extends AbstractPostgresTest {
         assertThat(historial).containsExactly("DRAFT", "PENDING_VALIDATION", "CONFIRMED");
         assertThat(contarEnTenant(a.tenantId(),
                 "select count(*) from order_status_history where order_id = ? and actor_id = ?",
-                UUID.fromString(orderId), ACTOR)).isEqualTo(3);
+                UUID.fromString(orderId), a.actor().userId())).isEqualTo(3);
         assertThat(contarEnTenant(a.tenantId(),
                 "select count(*) from outbox_event where aggregate_id = ? and event_type = 'OrderDraftCreated' and tenant_id = ?",
                 UUID.fromString(orderId), a.tenantId())).isEqualTo(1);
@@ -117,10 +119,10 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 UUID.fromString(orderId))).isEqualTo(1);
 
         // Tenant B no ve la orden de A: la RLS la oculta y la API responde 404.
-        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header(TestTenantFilter.HEADER, b.tenantId().toString()))
+        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header("Authorization", b.actor().bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId).header(TestTenantFilter.HEADER, b.tenantId().toString()))
+        mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId).header("Authorization", b.actor().bearer()))
                 .andExpect(status().isNotFound());
     }
 
@@ -331,7 +333,7 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 escenario.tenantId(), quoteVersionId)).isEqualTo(1);
     }
 
-    private record Escenario(UUID tenantId, UUID partnerId) {
+    private record Escenario(UUID tenantId, UUID partnerId, TestAuth.Actor actor) {
     }
 
     /** Carga la orden y fuerza la inicializacion de sus colecciones para poder usarla ya desconectada. */
@@ -352,14 +354,14 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 INSERT INTO partner (id, tenant_id, code, legal_name, type, tier, status, credit_currency, created_at)
                 VALUES (?, ?, ?, 'Partner de prueba', 'RESELLER', 'SILVER', 'ACTIVE', 'COP', now())
                 """, partnerId, tenantId, "P-" + partnerId.toString().substring(0, 8)));
-        return new Escenario(tenantId, partnerId);
+        TestAuth.Actor actor = testAuth.actorFor(tenantId, "SALES");
+        return new Escenario(tenantId, partnerId, actor);
     }
 
     private org.springframework.test.web.servlet.ResultActions crearOrden(Escenario escenario, String key, String body)
             throws Exception {
         MockHttpServletRequestBuilder builder = post("/api/v1/orders")
-                .header(TestTenantFilter.HEADER, escenario.tenantId().toString())
-                .header(ActorId.HEADER, ACTOR.toString())
+                .header("Authorization", escenario.actor().bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
         if (key != null) {
@@ -370,8 +372,7 @@ class OrderPostgresTest extends AbstractPostgresTest {
 
     private org.springframework.test.web.servlet.ResultActions confirmar(Escenario escenario, String orderId) throws Exception {
         return mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
-                .header(TestTenantFilter.HEADER, escenario.tenantId().toString())
-                .header(ActorId.HEADER, ACTOR.toString()));
+                .header("Authorization", escenario.actor().bearer()));
     }
 
     private static String clave() {

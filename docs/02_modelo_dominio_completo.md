@@ -78,7 +78,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 **Agregado:** `Tenant`
 
 - `Tenant`: `id`, `code`, `name`, `type` (NEXSYS, RESELLER, MANUFACTURER, SUPPLIER), `status`, `parentId`, `currency`, `timezone`, `createdAt`, `version`.
-- `UserAccount`: `id`, `tenantId`, `email`, `displayName`, `status`, `idpSubject`, `lastLoginAt`.
+- `UserAccount`: `id`, `tenantId`, `email`, `displayName`, `status` (`INVITED`, `ACTIVE`, `SUSPENDED`), `idpSubject`, `tokenVersion`, `lastLoginAt`. `idpSubject` es el claim `sub` del JWT; `tokenVersion` es el claim `tv` y se compara en cada petición (WF-12): al revocar acceso se incrementa y los tokens ya emitidos dejan de servir.
 - `Role`, `Permission`, `RolePermission`, `UserRole`.
 - `AccessPolicy`: reglas de autorización por tenant, rol, recurso y atributo.
 - `ApiCredential`: client id, hash de secreto, scopes, expiración.

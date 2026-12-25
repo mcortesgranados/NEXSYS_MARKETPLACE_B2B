@@ -2,11 +2,10 @@ package com.nexsys.marketplace.ordering.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexsys.marketplace.shared.api.ActorId;
 import com.nexsys.marketplace.shared.idempotency.app.IdempotencyService;
 import com.nexsys.marketplace.support.AbstractH2Test;
-import com.nexsys.marketplace.support.TestTenancyConfiguration;
-import com.nexsys.marketplace.support.TestTenantFilter;
+import com.nexsys.marketplace.support.TestAuth;
+import com.nexsys.marketplace.support.TestAuthConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,18 +29,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * WF-26 y WF-29 sobre H2 (sin RLS ni concurrencia real): contrato HTTP de la orden, maquina de estados e
  * idempotencia del borde. El aislamiento, la concurrencia y la purga se prueban en PostgreSQL
- * ({@code OrderPostgresTest}).
+ * ({@code OrderPostgresTest}). Desde WF-12 cada solicitud viaja con un JWT real emitido por
+ * {@link TestAuth} (tenant en {@code tid}, actor en {@code sub}); ya no hay cabeceras de sustitucion.
  */
 @AutoConfigureMockMvc
-@Import(TestTenancyConfiguration.class)
+@Import(TestAuthConfiguration.class)
 class OrderApiTest extends AbstractH2Test {
 
     private static final UUID PARTNER = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID SKU = UUID.fromString("33333333-3333-3333-3333-333333333333");
-    private static final UUID ACTOR = UUID.fromString("44444444-4444-4444-4444-444444444444");
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private TestAuth testAuth;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -50,8 +52,9 @@ class OrderApiTest extends AbstractH2Test {
 
     @Test
     void crear_orden_sin_idempotency_key_es_400_del_catalogo() throws Exception {
+        UUID tenant = UUID.randomUUID();
         mockMvc.perform(post("/api/v1/orders")
-                        .header(TestTenantFilter.HEADER, UUID.randomUUID().toString())
+                        .header("Authorization", testAuth.actorFor(tenant).bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(PARTNER, SKU, 2)))
                 .andExpect(status().isBadRequest())
@@ -61,8 +64,9 @@ class OrderApiTest extends AbstractH2Test {
 
     @Test
     void crear_orden_con_clave_de_formato_invalido_es_400() throws Exception {
+        UUID tenant = UUID.randomUUID();
         mockMvc.perform(post("/api/v1/orders")
-                        .header(TestTenantFilter.HEADER, UUID.randomUUID().toString())
+                        .header("Authorization", testAuth.actorFor(tenant).bearer())
                         .header(IdempotencyService.HEADER, "corta")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(PARTNER, SKU, 2)))
@@ -73,8 +77,9 @@ class OrderApiTest extends AbstractH2Test {
     @Test
     void crear_orden_devuelve_201_draft_con_totales_congelados_lineas_e_historial() throws Exception {
         UUID tenant = UUID.randomUUID();
+        TestAuth.Actor actor = testAuth.actorFor(tenant);
 
-        MvcResult result = crearOrden(tenant, clave(), ACTOR, body(PARTNER, SKU, 2))
+        MvcResult result = crearOrden(tenant, clave(), body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated())
                 .andExpect(header().doesNotExist(IdempotencyService.REPLAYED_HEADER))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
@@ -82,7 +87,7 @@ class OrderApiTest extends AbstractH2Test {
                 .andExpect(jsonPath("$.currency").value("COP"))
                 .andExpect(jsonPath("$.lines[0].status").value("OPEN"))
                 .andExpect(jsonPath("$.history[0].toStatus").value("DRAFT"))
-                .andExpect(jsonPath("$.history[0].actorId").value(ACTOR.toString()))
+                .andExpect(jsonPath("$.history[0].actorId").value(actor.userId().toString()))
                 .andReturn();
 
         JsonNode order = json.readTree(result.getResponse().getContentAsString());
@@ -93,7 +98,7 @@ class OrderApiTest extends AbstractH2Test {
         assertThat(order.path("lines")).hasSize(1);
 
         UUID orderId = UUID.fromString(order.path("id").asText());
-        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header("Authorization", actor.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(orderId.toString()))
                 .andExpect(jsonPath("$.lines[0].quantity").value(2));
@@ -103,7 +108,7 @@ class OrderApiTest extends AbstractH2Test {
     void repetir_el_post_con_la_misma_clave_y_el_mismo_cuerpo_reproduce_la_respuesta_sin_duplicar_la_orden() throws Exception {
         UUID tenant = UUID.randomUUID();
         String key = clave();
-        MvcResult first = crearOrden(tenant, key, ACTOR, body(PARTNER, SKU, 2))
+        MvcResult first = crearOrden(tenant, key, body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated())
                 .andReturn();
         String firstBody = first.getResponse().getContentAsString();
@@ -117,7 +122,7 @@ class OrderApiTest extends AbstractH2Test {
                   "partnerId": "%s"
                 }
                 """.formatted(SKU, PARTNER);
-        MvcResult replay = crearOrden(tenant, key, ACTOR, reformatted)
+        MvcResult replay = crearOrden(tenant, key, reformatted)
                 .andExpect(status().isCreated())
                 .andExpect(header().string(IdempotencyService.REPLAYED_HEADER, "true"))
                 .andExpect(header().exists(com.nexsys.marketplace.shared.api.CorrelationId.HEADER))
@@ -134,10 +139,10 @@ class OrderApiTest extends AbstractH2Test {
     void la_misma_clave_con_otro_cuerpo_es_422_sin_crear_otra_orden() throws Exception {
         UUID tenant = UUID.randomUUID();
         String key = clave();
-        String orderId = json.readTree(crearOrden(tenant, key, ACTOR, body(PARTNER, SKU, 2))
+        String orderId = json.readTree(crearOrden(tenant, key, body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asText();
 
-        crearOrden(tenant, key, ACTOR, body(PARTNER, SKU, 3))
+        crearOrden(tenant, key, body(PARTNER, SKU, 3))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"))
                 .andExpect(jsonPath("$.status").value(422));
@@ -149,7 +154,7 @@ class OrderApiTest extends AbstractH2Test {
                 String.class, tenant, key)).isEqualTo("POST /api/v1/orders");
         assertThat(jdbc.queryForObject("select response_status from idempotency_record where tenant_id = ? and \"key\" = ?",
                 Integer.class, tenant, key)).isEqualTo(201);
-        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header("Authorization", testAuth.actorFor(tenant).bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lines[0].quantity").value(2));
     }
@@ -159,10 +164,10 @@ class OrderApiTest extends AbstractH2Test {
         UUID tenantA = UUID.randomUUID();
         UUID tenantB = UUID.randomUUID();
         String key = clave();
-        String orderA = json.readTree(crearOrden(tenantA, key, ACTOR, body(PARTNER, SKU, 2))
+        String orderA = json.readTree(crearOrden(tenantA, key, body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asText();
 
-        String orderB = json.readTree(crearOrden(tenantB, key, ACTOR, body(PARTNER, SKU, 2))
+        String orderB = json.readTree(crearOrden(tenantB, key, body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated())
                 .andExpect(header().doesNotExist(IdempotencyService.REPLAYED_HEADER))
                 .andReturn().getResponse().getContentAsString()).path("id").asText();
@@ -175,11 +180,11 @@ class OrderApiTest extends AbstractH2Test {
     @Test
     void confirmar_pasa_por_validacion_registra_historial_con_actor_y_emite_order_confirmed() throws Exception {
         UUID tenant = UUID.randomUUID();
+        TestAuth.Actor actor = testAuth.actorFor(tenant);
         String orderId = crearBorrador(tenant);
 
         MvcResult result = mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
-                        .header(TestTenantFilter.HEADER, tenant.toString())
-                        .header(ActorId.HEADER, ACTOR.toString())
+                        .header("Authorization", actor.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"Credito y reserva verificados\"}"))
                 .andExpect(status().isOk())
@@ -192,13 +197,13 @@ class OrderApiTest extends AbstractH2Test {
                 .andExpect(jsonPath("$.history[1].toStatus").value("PENDING_VALIDATION"))
                 .andExpect(jsonPath("$.history[2].fromStatus").value("PENDING_VALIDATION"))
                 .andExpect(jsonPath("$.history[2].toStatus").value("CONFIRMED"))
-                .andExpect(jsonPath("$.history[2].actorId").value(ACTOR.toString()))
+                .andExpect(jsonPath("$.history[2].actorId").value(actor.userId().toString()))
                 .andExpect(jsonPath("$.history[2].reason").value("Credito y reserva verificados"))
                 .andReturn();
         assertThat(result.getResponse().getContentType()).startsWith(MediaType.APPLICATION_JSON_VALUE);
 
         assertThat(contar("select count(*) from order_status_history where order_id = ? and actor_id = ?",
-                UUID.fromString(orderId), ACTOR)).isEqualTo(3);
+                UUID.fromString(orderId), actor.userId())).isEqualTo(3);
         assertThat(contar("select count(*) from outbox_event where aggregate_id = ? and event_type = 'OrderConfirmed'",
                 UUID.fromString(orderId))).isEqualTo(1);
     }
@@ -206,16 +211,16 @@ class OrderApiTest extends AbstractH2Test {
     @Test
     void confirmar_una_orden_ya_confirmada_es_409_sin_cambiar_estado_ni_duplicar_evento() throws Exception {
         UUID tenant = UUID.randomUUID();
+        TestAuth.Actor actor = testAuth.actorFor(tenant);
         String orderId = crearBorrador(tenant);
         confirmar(tenant, orderId).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
-                        .header(TestTenantFilter.HEADER, tenant.toString())
-                        .header(ActorId.HEADER, ACTOR.toString()))
+                        .header("Authorization", actor.bearer()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ILLEGAL_STATE_TRANSITION"));
 
-        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(get("/api/v1/orders/{id}", orderId).header("Authorization", actor.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.history.length()").value(3));
@@ -226,12 +231,12 @@ class OrderApiTest extends AbstractH2Test {
     @Test
     void cancelar_una_orden_confirmada_libera_reservas_y_emite_inventory_released() throws Exception {
         UUID tenant = UUID.randomUUID();
+        TestAuth.Actor actor = testAuth.actorFor(tenant);
         String orderId = crearBorrador(tenant);
         confirmar(tenant, orderId).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId)
-                        .header(TestTenantFilter.HEADER, tenant.toString())
-                        .header(ActorId.HEADER, ACTOR.toString())
+                        .header("Authorization", actor.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"El cliente desiste\"}"))
                 .andExpect(status().isOk())
@@ -252,11 +257,11 @@ class OrderApiTest extends AbstractH2Test {
 
         // Una orden cancelada ya no vuelve a moverse: confirmar o cancelar otra vez es transicion ilegal.
         mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
-                        .header(TestTenantFilter.HEADER, tenant.toString()))
+                        .header("Authorization", actor.bearer()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ILLEGAL_STATE_TRANSITION"));
         mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId)
-                        .header(TestTenantFilter.HEADER, tenant.toString()))
+                        .header("Authorization", actor.bearer()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ILLEGAL_STATE_TRANSITION"));
     }
@@ -266,13 +271,13 @@ class OrderApiTest extends AbstractH2Test {
         UUID tenant = UUID.randomUUID();
         String key = clave();
 
-        crearOrden(tenant, key, ACTOR, "{\"partnerId\":\"" + PARTNER + "\",\"currency\":\"COP\",\"lines\":[]}")
+        crearOrden(tenant, key, "{\"partnerId\":\"" + PARTNER + "\",\"currency\":\"COP\",\"lines\":[]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         assertThat(contar("select count(*) from idempotency_record where tenant_id = ? and \"key\" = ?", tenant, key))
                 .isZero();
 
-        crearOrden(tenant, key, ACTOR, body(PARTNER, SKU, 2))
+        crearOrden(tenant, key, body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated())
                 .andExpect(header().doesNotExist(IdempotencyService.REPLAYED_HEADER));
         assertThat(jdbc.queryForObject("select status from idempotency_record where tenant_id = ? and \"key\" = ?",
@@ -281,7 +286,7 @@ class OrderApiTest extends AbstractH2Test {
 
     @Test
     void un_cuerpo_invalido_es_400_validation_failed() throws Exception {
-        crearOrden(UUID.randomUUID(), clave(), ACTOR,
+        crearOrden(UUID.randomUUID(), clave(),
                 "{\"partnerId\":\"" + PARTNER + "\",\"currency\":\"COP\",\"lines\":[{\"skuId\":\"" + SKU
                         + "\",\"quantity\":0,\"unitPrice\":10}]}")
                 .andExpect(status().isBadRequest())
@@ -292,21 +297,29 @@ class OrderApiTest extends AbstractH2Test {
     @Test
     void una_orden_inexistente_es_404_en_consulta_confirmacion_y_cancelacion() throws Exception {
         UUID tenant = UUID.randomUUID();
+        TestAuth.Actor actor = testAuth.actorFor(tenant);
         UUID inexistente = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/v1/orders/{id}", inexistente).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(get("/api/v1/orders/{id}", inexistente).header("Authorization", actor.bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mockMvc.perform(post("/api/v1/orders/{id}/confirm", inexistente).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(post("/api/v1/orders/{id}/confirm", inexistente).header("Authorization", actor.bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mockMvc.perform(post("/api/v1/orders/{id}/cancel", inexistente).header(TestTenantFilter.HEADER, tenant.toString()))
+        mockMvc.perform(post("/api/v1/orders/{id}/cancel", inexistente).header("Authorization", actor.bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
+    @Test
+    void sin_token_la_api_de_ordenes_es_401() throws Exception {
+        mockMvc.perform(get("/api/v1/orders/{id}", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
     private String crearBorrador(UUID tenant) throws Exception {
-        MvcResult result = crearOrden(tenant, clave(), ACTOR, body(PARTNER, SKU, 2))
+        MvcResult result = crearOrden(tenant, clave(), body(PARTNER, SKU, 2))
                 .andExpect(status().isCreated())
                 .andReturn();
         return json.readTree(result.getResponse().getContentAsString()).path("id").asText();
@@ -314,21 +327,17 @@ class OrderApiTest extends AbstractH2Test {
 
     private org.springframework.test.web.servlet.ResultActions confirmar(UUID tenant, String orderId) throws Exception {
         return mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
-                .header(TestTenantFilter.HEADER, tenant.toString())
-                .header(ActorId.HEADER, ACTOR.toString()));
+                .header("Authorization", testAuth.actorFor(tenant).bearer()));
     }
 
-    private org.springframework.test.web.servlet.ResultActions crearOrden(UUID tenant, String key, UUID actor, String body)
+    private org.springframework.test.web.servlet.ResultActions crearOrden(UUID tenant, String key, String body)
             throws Exception {
         MockHttpServletRequestBuilder builder = post("/api/v1/orders")
-                .header(TestTenantFilter.HEADER, tenant.toString())
+                .header("Authorization", testAuth.actorFor(tenant).bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
         if (key != null) {
             builder.header(IdempotencyService.HEADER, key);
-        }
-        if (actor != null) {
-            builder.header(ActorId.HEADER, actor.toString());
         }
         return mockMvc.perform(builder);
     }

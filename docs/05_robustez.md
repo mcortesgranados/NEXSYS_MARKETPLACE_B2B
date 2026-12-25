@@ -312,7 +312,7 @@ Cada compensación deja: el evento que la originó (`correlationId`), el comando
 
 ### 7.2 Autenticación y autorización
 
-- OIDC con el IdP corporativo; JWT de acceso con vida ≤ 15 min, claims `sub`, `tid`, `roles`, `scope`; refresh con rotación; revocación mediante `token_version` en `user_account`.
+- OIDC con el IdP corporativo; JWT de acceso con vida ≤ 15 min, claims `sub`, `tid`, `roles`, `scope` y `tv`; refresh con rotación; revocación mediante `token_version` en `user_account`. El filtro de tenant (WF-12) verifica en cada petición que exista una cuenta `ACTIVE` con `idp_subject = sub` en el tenant `tid` y que `tv` coincida con `user_account.token_version`; si no, `401 UNAUTHENTICATED`. Los roles y permisos efectivos de `/me` se resuelven en la base del tenant (no en el claim), de modo que un token con roles añadidos no eleva privilegios. El `sub` es el sujeto del IdP: el mismo `sub` en dos tenants son dos cuentas distintas.
 - Clientes de API: *client credentials*, secreto guardado como Argon2id o bcrypt, dos claves activas en rotación, scopes mínimos, límite de tasa y bloqueo por intentos fallidos.
 - Autorización RBAC + ABAC en el servicio de aplicación (no en el controlador): `AccessPolicy` evalúa rol, recurso, acción y condición (`territorio`, `segmento`, `fabricante autorizado`, vigencia de certificación). Por defecto: denegar.
 - Separación de funciones: aprobador distinto de quien solicita; las acciones de alto riesgo (cancelar factura, liberar cupo manualmente, re-ejecutar DLQ) exigen rol + justificación escrita en la auditoría.

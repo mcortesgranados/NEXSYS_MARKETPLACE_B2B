@@ -1,0 +1,12 @@
+package com.nexsys.marketplace.identity.infra;
+
+import com.nexsys.marketplace.identity.domain.Role;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+interface RoleJpaRepository extends JpaRepository<Role, UUID> {
+
+    Optional<Role> findByTenantIdAndCode(UUID tenantId, String code);
+}

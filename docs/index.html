@@ -3434,7 +3434,7 @@ html[data-theme="dark"] .doc blockquote {
 <p><strong>Agregado:</strong> <code>Tenant</code></p>
 <ul>
 <li><code>Tenant</code>: <code>id</code>, <code>code</code>, <code>name</code>, <code>type</code> (NEXSYS, RESELLER, MANUFACTURER, SUPPLIER), <code>status</code>, <code>parentId</code>, <code>currency</code>, <code>timezone</code>, <code>createdAt</code>, <code>version</code>.</li>
-<li><code>UserAccount</code>: <code>id</code>, <code>tenantId</code>, <code>email</code>, <code>displayName</code>, <code>status</code>, <code>idpSubject</code>, <code>lastLoginAt</code>.</li>
+<li><code>UserAccount</code>: <code>id</code>, <code>tenantId</code>, <code>email</code>, <code>displayName</code>, <code>status</code> (<code>INVITED</code>, <code>ACTIVE</code>, <code>SUSPENDED</code>), <code>idpSubject</code>, <code>tokenVersion</code>, <code>lastLoginAt</code>. <code>idpSubject</code> es el claim <code>sub</code> del JWT; <code>tokenVersion</code> es el claim <code>tv</code> y se compara en cada petición (WF-12): al revocar acceso se incrementa y los tokens ya emitidos dejan de servir.</li>
 <li><code>Role</code>, <code>Permission</code>, <code>RolePermission</code>, <code>UserRole</code>.</li>
 <li><code>AccessPolicy</code>: reglas de autorización por tenant, rol, recurso y atributo.</li>
 <li><code>ApiCredential</code>: client id, hash de secreto, scopes, expiración.</li>

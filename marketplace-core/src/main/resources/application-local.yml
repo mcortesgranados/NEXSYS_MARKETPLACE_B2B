@@ -1,0 +1,9 @@
+# Perfil `local`: solo para demo en la estacion de trabajo.
+# Activa el emisor de tokens HS256 (`nexsys.security.mode=local`) y expone POST /api/v1/auth/local-token.
+# Nunca usar en produccion: en produccion el perfil activo no es `local` y `nexsys.security.mode` es `oidc`.
+nexsys:
+  security:
+    mode: local
+    local:
+      secret: ${NEXSYS_SECURITY_LOCAL_SECRET:nexsys-local-demo-secret-change-me-0123456789}
+      ttl: PT15M

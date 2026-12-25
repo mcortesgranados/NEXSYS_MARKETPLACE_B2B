@@ -14,6 +14,7 @@ public enum ErrorCode {
 
     VALIDATION_FAILED(400, "Solicitud invalida", null),
     IDEMPOTENCY_KEY_REQUIRED(400, "Clave de idempotencia requerida", null),
+    UNAUTHENTICATED(401, "No autenticado", null),
     FORBIDDEN(403, "Acceso denegado", null),
     NOT_FOUND(404, "Recurso no encontrado", null),
     METHOD_NOT_ALLOWED(405, "Metodo no permitido", null),

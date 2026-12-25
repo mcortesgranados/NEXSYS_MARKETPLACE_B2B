@@ -26,3 +26,13 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+nexsys:
+  security:
+    # oidc (produccion): resource server contra el IdP; exige issuer-uri al arrancar.
+    # local (solo demo y pruebas): emisor HS256 propio; el endpoint /api/v1/auth/local-token no existe en oidc.
+    mode: ${NEXSYS_SECURITY_MODE:oidc}
+    issuer-uri: ${NEXSYS_OIDC_ISSUER_URI:}
+    local:
+      secret: ${NEXSYS_SECURITY_LOCAL_SECRET:}
+      ttl: ${NEXSYS_SECURITY_LOCAL_TTL:PT15M}

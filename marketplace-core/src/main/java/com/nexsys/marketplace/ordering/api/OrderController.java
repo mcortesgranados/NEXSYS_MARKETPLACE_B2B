@@ -72,9 +72,8 @@ public class OrderController {
     })
     public OrderResponse create(
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idempotencyKey,
-            @RequestHeader(value = ActorId.HEADER, required = false) String actorHeader,
             @Valid @RequestBody CreateOrderRequest request) {
-        return orderService.create(request, idempotencyKey, ActorId.fromHeader(actorHeader));
+        return orderService.create(request, idempotencyKey, ActorId.current());
     }
 
     @GetMapping("/{id}")
@@ -110,10 +109,9 @@ public class OrderController {
     })
     public OrderResponse confirm(
             @PathVariable UUID id,
-            @RequestHeader(value = ActorId.HEADER, required = false) String actorHeader,
             @Valid @RequestBody(required = false) ConfirmOrderRequest request) {
         ConfirmOrderRequest command = request == null ? ConfirmOrderRequest.DEFAULT : request;
-        return orderService.confirm(id, command, ActorId.fromHeader(actorHeader));
+        return orderService.confirm(id, command, ActorId.current());
     }
 
     @PostMapping("/{id}/cancel")
@@ -133,9 +131,8 @@ public class OrderController {
     })
     public OrderResponse cancel(
             @PathVariable UUID id,
-            @RequestHeader(value = ActorId.HEADER, required = false) String actorHeader,
             @Valid @RequestBody(required = false) CancelOrderRequest request) {
         CancelOrderRequest command = request == null ? CancelOrderRequest.EMPTY : request;
-        return orderService.cancel(id, command, ActorId.fromHeader(actorHeader));
+        return orderService.cancel(id, command, ActorId.current());
     }
 }

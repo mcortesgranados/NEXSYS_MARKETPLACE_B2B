@@ -3,6 +3,8 @@ package com.nexsys.marketplace.shared.api;
 import com.nexsys.marketplace.shared.domain.DomainException;
 import com.nexsys.marketplace.shared.domain.ErrorCode;
 import com.nexsys.marketplace.support.AbstractH2Test;
+import com.nexsys.marketplace.support.TestAuth;
+import com.nexsys.marketplace.support.TestAuthConfiguration;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
@@ -32,15 +34,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * con Retry-After (el otro es CONCURRENT_MODIFICATION, cubierto en las pruebas de ordenes).
  */
 @AutoConfigureMockMvc
-@Import(ApiErrorContractTest.FailingController.class)
+@Import({ApiErrorContractTest.FailingController.class, TestAuthConfiguration.class})
 class ApiErrorContractTest extends AbstractH2Test {
 
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private TestAuth testAuth;
+
     @Test
     void un_409_devuelve_problem_json_con_code_correlationId_y_retry_after() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/_test/idempotency-in-progress")
+                        .header("Authorization", testAuth.platformAdmin().bearer())
                         .header(CorrelationId.HEADER, "corr-test-0001"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -60,7 +66,7 @@ class ApiErrorContractTest extends AbstractH2Test {
 
     @Test
     void un_412_no_lleva_retry_after() throws Exception {
-        mockMvc.perform(get("/api/v1/_test/precondition"))
+        mockMvc.perform(get("/api/v1/_test/precondition").header("Authorization", testAuth.platformAdmin().bearer()))
                 .andExpect(status().isPreconditionFailed())
                 .andExpect(header().doesNotExist("Retry-After"))
                 .andExpect(jsonPath("$.code").value("PRECONDITION_FAILED"))
@@ -71,6 +77,7 @@ class ApiErrorContractTest extends AbstractH2Test {
     @Test
     void una_validacion_invalida_devuelve_errors_con_el_campo() throws Exception {
         mockMvc.perform(post("/api/v1/_test/validation")
+                        .header("Authorization", testAuth.platformAdmin().bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"\"}"))
                 .andExpect(status().isBadRequest())
@@ -82,7 +89,7 @@ class ApiErrorContractTest extends AbstractH2Test {
 
     @Test
     void un_error_inesperado_es_500_sin_filtrar_el_mensaje_interno() throws Exception {
-        mockMvc.perform(get("/api/v1/_test/boom"))
+        mockMvc.perform(get("/api/v1/_test/boom").header("Authorization", testAuth.platformAdmin().bearer()))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.detail").value("Error interno"));
@@ -90,7 +97,7 @@ class ApiErrorContractTest extends AbstractH2Test {
 
     @Test
     void un_recurso_inexistente_es_404_del_catalogo() throws Exception {
-        mockMvc.perform(get("/api/v1/_test/no-existe"))
+        mockMvc.perform(get("/api/v1/_test/no-existe").header("Authorization", testAuth.platformAdmin().bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
@@ -98,7 +105,7 @@ class ApiErrorContractTest extends AbstractH2Test {
 
     @Test
     void un_metodo_no_soportado_es_405_del_catalogo() throws Exception {
-        mockMvc.perform(delete("/api/v1/tenants"))
+        mockMvc.perform(delete("/api/v1/tenants").header("Authorization", testAuth.platformAdmin().bearer()))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
     }
@@ -106,6 +113,7 @@ class ApiErrorContractTest extends AbstractH2Test {
     @Test
     void un_content_type_no_soportado_es_415_del_catalogo() throws Exception {
         mockMvc.perform(post("/api/v1/tenants")
+                        .header("Authorization", testAuth.platformAdmin().bearer())
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("hola"))
                 .andExpect(status().isUnsupportedMediaType())
