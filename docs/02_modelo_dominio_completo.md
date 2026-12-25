@@ -3,6 +3,8 @@
 
 > **Alcance:** este documento es el mapa maestro del marketplace completo. Cada uno de los 24 módulos tiene un bounded context, un agregado responsable, tablas, reglas, eventos y una superficie de API. La implementación se hace por fases, pero ningún módulo queda fuera del diseño.
 
+> **Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría de diseño).** Se incorporaron al modelo: `reservedAmount` y la vista `credit_account`/`credit_exposure` (libro de cupo, P-17); `stock_reservation.order_line_id` con su único parcial, `serial.active_shipment_id`, `payment_allocation`, `quote_transition`, `renewal UNIQUE (subscription_id, due_date)` y la cadena de auditoría (`sequence`, `hash`, `previous_hash`, `before_hash`, `after_hash`, `audit_chain_head`); `PriceList.partnerTier`/`isPublic` y `PriceRule.scope`/`scopeRef`; `SalesOrder.quoteVersionId`; eventos `OrderDraftCreated` (al crear el `DRAFT`) y `OrderPlaced` (en `submit`); `PaymentReceived` con productor único `Integration (ERP)`; la transición de backorder la ejecuta Ordering. Detalle en `outputs/auditoria_diseno_2026-12-24.md`.
+
 ---
 
 ## 1. Decisión de alcance
@@ -124,7 +126,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 - `PartnerAddress`: `id`, `partnerId`, `type` (FISCAL, SHIPPING), `line1`, `city`, `region`, `country`, `postalCode`.
 - `EndCustomer`: `id`, `tenantId`, `resellerId`, `legalName`, `taxId`, `segment`, `country`, `status`.
 - `PartnerCertification`: ver `Certification`.
-- `CreditAccount`: `id`, `tenantId`, `partnerId`, `currency`, `limitAmount`, `consumedAmount`, `version` (espejo local del cupo; la fuente de verdad del crédito se decide en descubrimiento, ver `06` WF-27).
+- `CreditAccount`: `id`, `tenantId`, `partnerId`, `currency`, `limitAmount`, `reservedAmount`, `consumedAmount`, `version`. Es el libro local del cupo: `available = limitAmount − reservedAmount − consumedAmount`; `reservedAmount` son las órdenes confirmadas aún no facturadas y `consumedAmount` es la cartera facturada impaga. El límite se reconcilia a diario con el ERP (`05` §2.6, `06` WF-27); la vista de lectura `credit_exposure` proyecta `reservedAmount + consumedAmount` y no se usa para decidir.
 
 **Invariantes:**
 
@@ -175,9 +177,9 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 
 **Agregado:** `PriceList`
 
-- `PriceList`: `id`, `tenantId`, `manufacturerId`, `contractId`, `name`, `currency`, `validFrom`, `validTo`, `status`, `version`.
+- `PriceList`: `id`, `tenantId`, `manufacturerId`, `contractId`, `name`, `currency`, `partnerTier`, `isPublic`, `validFrom`, `validTo`, `status`, `version`. Resolución de lista (`05` §4.2): contrato vigente del partner y fabricante → lista por `partnerTier` → lista pública (`isPublic`).
 - `PriceListItem`: `id`, `priceListId`, `skuId`, `listPrice`, `minimumQuantity`, `termMonths`, `priceBasis` (PER_UNIT, PER_SEAT, PER_TERM), `priority`.
-- `PriceRule`: `id`, `priceListId`, `ruleType` (VOLUME, PARTNER_TIER, PROMOTION, CONTRACT, DEAL), `conditionsJson`, `adjustmentType` (PERCENT, FIXED), `value`, `priority`, `stackable`, `validFrom`, `validTo`.
+- `PriceRule`: `id`, `priceListId`, `ruleType` (VOLUME, PARTNER_TIER, PROMOTION, CONTRACT, DEAL), `scope` (SKU, PRODUCT, CATEGORY, MANUFACTURER), `scopeRef`, `conditionsJson`, `adjustmentType` (PERCENT, FIXED), `value`, `priority`, `stackable`, `validFrom`, `validTo`. El desempate por prioridad usa la especificidad `SKU > PRODUCT > CATEGORY > MANUFACTURER`.
 - `PriceCalculation`: `id`, `tenantId`, `partnerId`, `skuId`, `quantity`, `termMonths`, `currency`, `basePrice`, `discountTotal`, `finalPrice`, `breakdownJson`, `priceListVersion`, `calculatedAt`, `validUntil`, `inputsHash`.
 - `Promotion`: `id`, `tenantId`, `manufacturerId`, `code`, `name`, `type`, `validFrom`, `validTo`, `status`, `conditionsJson`, `benefitJson`, `stackable`.
 - `DiscountPolicy`: `id`, `tenantId`, `manufacturerId`, `partnerTier`, `maxPercent`, `requiresApprovalAbove`, `status`.
@@ -210,7 +212,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 - `onHand >= reserved + allocated + safetyStock` o se genera backorder explícito.
 - **Semántica de contadores:** `reserved` es la cantidad retenida por reservas `HELD`; `allocated` es la cantidad comprometida por reservas `CONFIRMED` aún no despachadas. `ATP = onHand − reserved − allocated − safetyStock`.
 - **Transiciones de contadores:** reservar suma `reserved`; confirmar la reserva resta `reserved` y suma `allocated`; liberar una `HELD` resta `reserved`; liberar una `CONFIRMED` resta `allocated`; despachar resta `allocated` y `onHand` con movimiento `OUT`; una reserva `HELD` vencida pasa a `EXPIRED` y resta `reserved`.
-- Un backorder se resuelve cuando llega stock: la línea se reserva y confirma y la orden pasa `BACKORDER → ALLOCATED`; si no hay stock, sigue en `BACKORDER`.
+- Un backorder se resuelve cuando llega stock: Inventory reserva y confirma la línea y publica `InventoryReserved`; Ordering, dueño de `SalesOrder`, la pasa `BACKORDER → ALLOCATED`; si no hay stock, sigue en `BACKORDER`.
 - Una reserva no puede superar el ATP del nodo.
 - Una reserva expirada se libera y genera evento.
 - El ATP siempre tiene `observedAt` y `source`; no se muestra stock “en tiempo real” sin esa evidencia.
@@ -250,7 +252,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 
 **Agregado:** `SalesOrder`
 
-- `SalesOrder`: `id`, `tenantId`, `partnerId`, `endCustomerId`, `quoteId`, `customerPoId`, `status`, `currency`, `subtotal`, `discountTotal`, `taxTotal`, `total`, `fxRate`, `fxRateDate`, `fxSource`, `creditStatus`, `idempotencyKey`, `version`.
+- `SalesOrder`: `id`, `tenantId`, `partnerId`, `endCustomerId`, `quoteId`, `quoteVersionId`, `customerPoId`, `status`, `currency`, `subtotal`, `discountTotal`, `taxTotal`, `total`, `fxRate`, `fxRateDate`, `fxSource`, `creditStatus`, `idempotencyKey`, `version`.
 - `SalesOrderLine`: `id`, `orderId`, `skuId`, `quantity`, `termMonths`, `unitPrice`, `discountAmount`, `taxRate`, `taxAmount`, `total`, `reservationId`, `status`.
 - `PurchaseOrder`: `id`, `tenantId`, `partnerId`, `type` (CUSTOMER, SUPPLIER), `poNumber`, `supplierId`, `status`, `currency`, `total`, `requestedDate`, `externalRef`.
 - `OrderFulfillment`: `id`, `orderId`, `type` (STOCK, DROP_SHIP, PROVISIONING), `supplierId`, `inventoryNodeId`, `shipmentId`, `status`.
@@ -268,7 +270,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 
 **Estados:** `DRAFT → PENDING_VALIDATION → CONFIRMED → ALLOCATED → PARTIALLY_FULFILLED → FULFILLED → INVOICED → CLOSED`; alternos `ON_HOLD`, `BACKORDER`, `CANCELLED`, `RETURNED`.
 
-**Eventos:** `OrderPlaced`, `OrderConfirmed`, `OrderAllocated`, `OrderPartiallyFulfilled`, `OrderFulfilled`, `OrderCancelled`, `PurchaseOrderIssued`.
+**Eventos:** `OrderDraftCreated` (al crear la orden en `DRAFT`), `OrderPlaced` (al pasar a `PENDING_VALIDATION` en `submit`), `OrderConfirmed`, `OrderAllocated`, `OrderPartiallyFulfilled`, `OrderFulfilled`, `OrderCancelled`, `PurchaseOrderIssued`.
 
 ### 4.9 Facturación
 
@@ -290,7 +292,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 
 **Estados:** `DRAFT → ISSUED → PARTIALLY_PAID → PAID`; alternos `OVERDUE`, `VOID`, `CREDITED`.
 
-**Eventos:** `InvoiceIssued`, `InvoiceOverdue`, `CreditNoteIssued`, `PaymentReceived`.
+**Eventos:** `InvoiceIssued`, `InvoiceOverdue`, `CreditNoteIssued`. `PaymentReceived` no lo produce Billing: lo produce `Integration (ERP)` al recibir el pago y Billing lo consume para aplicar `PaymentAllocation`.
 
 ### 4.10 Suscripciones y renovaciones
 
@@ -324,7 +326,7 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 
 - `Shipment`: `id`, `tenantId`, `orderId`, `carrier`, `trackingNumber`, `status`, `shippedAt`, `deliveredAt`, `version`.
 - `ShipmentLine`: `id`, `shipmentId`, `orderLineId`, `quantity`, `serialId`.
-- `Serial`: `id`, `skuId`, `serialNumber`, `status`, `warehouseId`, `warrantyStart`, `warrantyEnd`.
+- `Serial`: `id`, `skuId`, `serialNumber`, `status`, `warehouseId`, `warrantyStart`, `warrantyEnd`, `activeShipmentId` (índice único parcial; se limpia al entregar o devolver).
 - `TrackingEvent`: `id`, `shipmentId`, `code`, `description`, `occurredAt`, `source`.
 - `ProofOfDelivery`: `id`, `shipmentId`, `receivedBy`, `documentUrl`, `deliveredAt`.
 - `Rma`: `id`, `tenantId`, `orderId`, `serialId`, `reason`, `status`, `resolution`, `createdAt`.
@@ -360,7 +362,8 @@ La arquitectura inicial sigue siendo **monolito modular** con módulos internos 
 ### 4.13 Seguridad y auditoría
 
 - `AccessPolicy`: `id`, `tenantId`, `role`, `resource`, `action`, `conditionJson`, `effect`.
-- `AuditEvent`: `id`, `tenantId`, `actorId`, `action`, `resourceType`, `resourceId`, `beforeJson`, `afterJson`, `ip`, `correlationId`, `occurredAt`.
+- `AuditEvent`: `id`, `tenantId`, `sequence`, `hash`, `previousHash`, `actorId`, `action`, `resourceType`, `resourceId`, `beforeJson`, `afterJson`, `beforeHash`, `afterHash`, `ip`, `correlationId`, `occurredAt`. `sequence` es monótona por tenant y `hash` encadena `previousHash` según la fórmula de `05` §7.3; `beforeHash`/`afterHash` son la huella del antes/después redactado.
+- `AuditChainHead`: `tenantId`, `lastSequence`, `lastHash`. Una fila por tenant; se actualiza con `FOR UPDATE` y un trigger solo permite avanzar `lastSequence` (no rebobinar).
 
 **Invariantes:**
 
@@ -435,30 +438,35 @@ ShipmentLine 0..1 ── 1 Serial
 | `discount_request` | `id`, `quote_id`, `quote_version_id`, `status`, `requested_by`, `approver_id`, `requested_percent`, `decided_at` | Índice único parcial `(quote_version_id) WHERE status = 'APPROVED'`; `CHECK (approver_id <> requested_by)` | Único registro de la aprobación de descuento (WF-17) |
 | `inventory_node` | `id`, `tenant_id`, `type`, `country`, `status` | Índice por tenant | |
 | `stock_item` | `id`, `tenant_id`, `node_id`, `sku_id`, `on_hand`, `reserved`, `allocated`, `safety_stock`, `version` | `unique(node_id, sku_id)`; `CHECK (on_hand >= 0 AND reserved >= 0 AND allocated >= 0 AND safety_stock >= 0 AND on_hand >= reserved + allocated + safety_stock)` | Bloqueo optimista + `UPDATE` condicional (WF-19/WF-20); el ATP es derivado (`on_hand − reserved − allocated − safety_stock`), no una columna mutable |
-| `stock_reservation` | `id`, `stock_item_id`, `order_id`, `quantity`, `status`, `expires_at` | Índice por order/status | |
+| `stock_reservation` | `id`, `tenant_id`, `stock_item_id`, `order_id`, `order_line_id`, `quantity`, `status`, `expires_at` | Índice por order/status; `UNIQUE (order_line_id) WHERE status IN ('HELD','CONFIRMED')` | Una línea no puede tener dos reservas activas (`05` §2.3/§3.2, WF-20) |
 | `availability_promise` | `id`, `sku_id`, `node_id`, `atp`, `lead_time_days`, `source`, `observed_at` | Índice por sku/fecha | |
 | `cart` | `id`, `tenant_id`, `partner_id`, `currency`, `status`, `expires_at` | Índice por partner/status | |
 | `cart_line` | `id`, `cart_id`, `sku_id`, `quantity`, `term_months`, `price_calculation_id` | Check `quantity > 0` | |
 | `quote` | `id`, `tenant_id`, `partner_id`, `currency`, `status`, `current_version` | Índice por partner/status | `status` es proyección de la versión vigente; la vigencia está en `quote_version.valid_until` |
 | `quote_version` | `id`, `quote_id`, `version_number`, `status`, `subtotal`, `discount_total`, `tax_total`, `total`, `valid_until` | `unique(quote_id, version_number)` | Inmutable; `valid_until = min(price_calculation.valid_until, tax_rate.valid_to)` |
 | `quote_line` | `id`, `quote_version_id`, `sku_id`, `quantity`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `total` | Check `quantity > 0` | |
-| `quote_approval` | `id`, `quote_id`, `quote_version_id`, `approver_id`, `status`, `reason` | Índice por quote/status | |
+| `quote_approval` | `id`, `quote_id`, `quote_version_id`, `approver_id`, `status`, `reason` | Índice por quote/status | Historial de decisiones; dueño Sales (`05` §2.4) |
+| `quote_transition` | `id`, `tenant_id`, `quote_id`, `quote_version_id`, `from_status`, `to_status`, `reason`, `actor_id`, `occurred_at` | Índice por quote/fecha | Append-only; una fila por transición (WF-23) |
 | `purchase_order` | `id`, `tenant_id`, `partner_id`, `type`, `po_number`, `status`, `currency`, `total` | `unique(tenant_id, type, po_number)` | Cliente/proveedor |
 | `sales_order` | `id`, `tenant_id`, `partner_id`, `quote_id`, `quote_version_id`, `status`, `currency`, `subtotal`, `discount_total`, `tax_total`, `total`, `fx_rate`, `fx_rate_date`, `fx_source`, `credit_status`, `idempotency_key`, `version` | `unique(tenant_id, idempotency_key)`; `UNIQUE (tenant_id, quote_version_id) WHERE quote_version_id IS NOT NULL` | Bloqueo optimista; una orden por versión de cotización (P-02); la tasa se congela al confirmar |
-| `sales_order_line` | `id`, `order_id`, `sku_id`, `quantity`, `term_months`, `unit_price`, `tax_rate`, `total`, `reservation_id` | Check `quantity > 0` | |
+| `sales_order_line` | `id`, `order_id`, `sku_id`, `quantity`, `term_months`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `total`, `reservation_id`, `status` | Check `quantity > 0` | |
 | `order_fulfillment` | `id`, `order_id`, `type`, `supplier_id`, `inventory_node_id`, `shipment_id`, `status` | Índice por order/status | |
 | `order_status_history` | `id`, `order_id`, `from_status`, `to_status`, `actor_id`, `occurred_at` | Append-only | Auditoría de estado |
 | `invoice` | `id`, `tenant_id`, `source_type`, `source_id`, `order_id`, `subscription_id`, `seat_change_id`, `renewal_id`, `invoice_number`, `status`, `currency`, `subtotal`, `tax_total`, `rounding_total`, `total`, `fx_rate`, `fx_rate_date`, `fx_source`, `issued_at`, `due_at`, `external_ref`, `version` | `unique(tenant_id, invoice_number)`; `UNIQUE (tenant_id, source_type, source_id)`; `CHECK` de origen único | Factura fiscal en ERP; `sum(line.total) = total` (P-05); una factura por origen (orden, suscripción, cambio de asientos o renovación) |
 | `credit_note` | `id`, `tenant_id`, `invoice_id`, `amount`, `currency`, `status` | Índice por invoice | |
+| `payment_allocation` | `id`, `tenant_id`, `invoice_id`, `payment_reference`, `amount`, `allocated_at` | `unique(tenant_id, payment_reference)`; índice por invoice | Un pago por referencia externa (`05` §3.2, WF-33) |
 | `subscription` | `id`, `tenant_id`, `partner_id`, `sku_id`, `quantity`, `term_months`, `start_date`, `end_date`, `auto_renew`, `status` | Check `quantity >= 0` | |
 | `seat_change` | `id`, `tenant_id`, `subscription_id`, `seat_change_id`, `effective_date`, `delta`, `quantity_after`, `proration_amount`, `status` | `unique(tenant_id, subscription_id, seat_change_id)`; índice por suscripción/fecha | `seat_change_id` es la clave de idempotencia del cliente (05 §2.4) |
 | `entitlement` | `id`, `tenant_id`, `subscription_id`, `manufacturer_entitlement_id`, `seats`, `status`, `expires_at` | `unique(tenant_id, manufacturer_entitlement_id)` | |
-| `renewal` | `id`, `subscription_id`, `due_date`, `status`, `quote_id`, `order_id` | Índice por due_date/status | |
+| `renewal` | `id`, `subscription_id`, `due_date`, `status`, `quote_id`, `order_id` | `unique(subscription_id, due_date)`; índice por due_date/status | Una renovación por suscripción y periodo (`05` §3.2, WF-36) |
+| `credit_account` | `id`, `tenant_id`, `partner_id`, `currency`, `limit_amount`, `reserved_amount`, `consumed_amount`, `version` | `unique(tenant_id, partner_id, currency)`; `CHECK (limit_amount >= 0 AND reserved_amount >= 0 AND consumed_amount >= 0)` | Libro local del cupo (`05` §2.6, P-17); lectura `credit_exposure = reserved_amount + consumed_amount` |
 | `contract_commitment` | `id`, `tenant_id`, `contract_id`, `period_start`, `period_end`, `minimum_quantity`, `minimum_amount`, `consumed_quantity`, `consumed_amount`, `status` | Índice por contrato/periodo | Dueño único del compromiso trienal (E2) |
 | `commitment_consumption` | `id`, `tenant_id`, `commitment_id`, `period_start`, `period_end`, `quantity`, `amount` | `unique(commitment_id, period_start)` | Libro de consumo por periodo (E10) |
 | `shipment` | `id`, `tenant_id`, `order_id`, `carrier`, `tracking_number`, `status` | Índice por order/tracking | |
-| `serial` | `id`, `tenant_id`, `sku_id`, `serial_number`, `status`, `warehouse_id` | `unique(tenant_id, serial_number)` | |
+| `serial` | `id`, `tenant_id`, `sku_id`, `serial_number`, `status`, `warehouse_id`, `active_shipment_id` | `unique(tenant_id, serial_number)`; `UNIQUE (active_shipment_id)` (se limpia al entregar o devolver) | Un serial no puede estar en dos envíos activos (WF-38) |
 | `outbox_event` | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `aggregate_version`, `event_type`, `event_version`, `correlation_id`, `causation_id`, `payload`, `occurred_at`, `published_at`, `status`, `retry_count`, `next_attempt_at`, `last_error`, `locked_until` | Índice `(status, next_attempt_at, created_at)`; índice `(aggregate_id, aggregate_version)` | Transactional outbox; reclamado con `FOR UPDATE SKIP LOCKED` y orden por agregado (WF-03, WF-30) |
+| `audit_event` | `id`, `tenant_id`, `sequence`, `hash`, `previous_hash`, `actor_id`, `action`, `resource_type`, `resource_id`, `before_json`, `after_json`, `before_hash`, `after_hash`, `ip`, `correlation_id`, `occurred_at` | `unique(tenant_id, sequence)`; índice `(tenant_id, occurred_at DESC)` | Append-only; cadena de hash por tenant (`05` §7.3); trigger rechaza `UPDATE`/`DELETE` |
+| `audit_chain_head` | `tenant_id`, `last_sequence`, `last_hash` | PK `tenant_id`; trigger solo permite avanzar `last_sequence` | Cabeza de la cadena por tenant (WF-14) |
 | `inbox_message` | `id`, `tenant_id`, `message_id`, `consumer`, `processed_at`, `status` | `unique(consumer, message_id)` | Deduplicación |
 | `idempotency_record` | `key`, `tenant_id`, `operation`, `request_hash`, `response_status`, `response_body`, `expires_at` | `unique(tenant_id, key)` | |
 
@@ -502,6 +510,7 @@ ShipmentLine 0..1 ── 1 Serial
 | `QuoteVersioned` | Sales | CRM, Notification |
 | `QuoteApproved` | Sales | Ordering, CRM |
 | `QuoteAccepted` | Sales | Ordering, CRM |
+| `OrderDraftCreated` | Ordering | Audit |
 | `OrderPlaced` | Ordering | ERP, CRM, Inventory, Billing, Audit |
 | `OrderConfirmed` | Ordering | Inventory, Fulfillment, Billing |
 | `OrderAllocated` | Ordering | Fulfillment, Notification |
@@ -569,7 +578,7 @@ ShipmentLine 0..1 ── 1 Serial
 - Base: `/api/v1`.
 - Autenticación: OAuth2 / JWT; scopes por recurso.
 - Tenant: derivado del token y validado contra el recurso; nunca confiar en un `tenantId` del body.
-- Paginación: listados de negocio con `page`, `size`, `sort` y respuesta `content/page/size/total`; listados append-only o de alto volumen (`audit-events`, `outbox`, `dlq`, `stock-movements`) con cursor opaco `cursor` + `limit` y `nextCursor`. Cada endpoint declara una sola modalidad.
+- Paginación: listados de negocio con `page`, `size`, `sort` y respuesta `content/page/size/totalElements/totalPages/first/last` (`PageResponse`); listados append-only o de alto volumen (`audit-events`, `outbox`, `dlq`, `stock-movements`) con cursor opaco `cursor` + `limit` y `nextCursor`. Cada endpoint declara una sola modalidad.
 - Concurrencia: `ETag` / `If-Match` en recursos mutables.
 - Idempotencia: `Idempotency-Key` obligatorio en `POST` de órdenes, conversión de cotización, borradores de cotización, suscripciones, cambios de asientos, renovaciones, notas crédito y pagos (matriz completa en `05` §3.1).
 - Errores: RFC 9457 `application/problem+json` con `type`, `title`, `status`, `detail`, `code`, `correlationId`.
@@ -579,7 +588,7 @@ ShipmentLine 0..1 ── 1 Serial
 
 | Recurso | Endpoints clave | Notas |
 |---|---|---|
-| Tenants | `GET/POST /tenants`, `GET /tenants/{id}` | Solo administración autorizada |
+| Tenants | `GET/POST /tenants`, `GET /tenants/{id}` | Solo administración autorizada. El listado `GET /tenants` está retirado en el código por RLS y vuelve en WF-12 junto con `suspend`/`reactivate` |
 | Partners | `GET/POST /partners`, `GET /partners/{id}`, `POST /partners/{id}/credit-checks` | Reseller como cliente |
 | End customers | `GET/POST /partners/{id}/end-customers` | Aislados por reseller |
 | Manufacturers | `GET/POST /manufacturers`, `GET /manufacturers/{id}/programs` | |
@@ -693,12 +702,12 @@ Las fases ordenan el alcance; la ejecución (etapas E1–E14, paquetes WF-01…W
 El proyecto `marketplace-core` está creado con:
 
 - Java 17 + Spring Boot 3.5.16 + Maven.
-- PostgreSQL 18 + Flyway: `V1` (núcleo), `V2` (robustez transversal), `V3` (RLS de catálogo), `V14` (orden) y `V14_1` (relay del outbox); V4–V13 reservadas para E2–E8.
+- PostgreSQL 18 + Flyway: `V1` (núcleo), `V2` (robustez transversal), `V3` (RLS de catálogo), `V14` (orden) y `V14_1` (relay del outbox); `V4`–`V18` son la secuencia planificada de E2–E12 (`06` §5–§7).
 - H2 solo para la prueba de contexto; las pruebas de integración usan PostgreSQL real.
 - Implementado: `tenancy` (tenant + RLS), `ordering` (`SalesOrder` con máquina de estados, bloqueo optimista y reintento), `shared` (`Money`, `ErrorCode`, RFC 9457, correlación, outbox/inbox/idempotencia), `audit` (entidad), `catalog`, `network`, `pricing` (agregados básicos) e `integration` (relay del outbox, sweeper, replay, publicación Kafka/logging, inbox) — WF-01, WF-02, WF-03, WF-04, WF-26, WF-29 y WF-30 en código.
-- **106 pruebas en verde** (0 fallos, 0 omitidas); 98 de los cortes A/B y 8 unitarias nuevas de WF-30. La prueba de integración PostgreSQL de relay/sweeper/inbox/replay de WF-30 está pendiente.
+- **106 pruebas en verde** (0 fallos, 0 omitidas): 98 del Corte A (R1 + WF-26 + WF-29) y 8 unitarias nuevas de WF-30. La prueba de integración PostgreSQL de relay/sweeper/inbox/replay de WF-30 está pendiente.
 - `docs/api/openapi.json` con 7 operaciones.
 
-**Siguiente bloque:** cerrar la prueba de integración de WF-30 (los 8 criterios de `06` WF-30) y el primer commit de git; después, el resto de E2–E4 según `06` §4–§8.
+**Siguiente bloque:** cerrar la prueba de integración de WF-30 (los 8 criterios de `06` WF-30); el primer commit ya existe (línea base del 24-dic-2026). Después, E4 → E2 → E3 según `06` §4–§8.
 
 La regla se mantiene: **ningún agregado se implementa sin invariantes y pruebas**. Si un módulo aún no tiene modelo, no se empieza por el controller.

@@ -26,7 +26,8 @@ import java.util.UUID;
  * Casos de uso de la orden de venta (WF-26): crear, consultar, confirmar y cancelar.
  *
  * <p>Cada comando escribe su cambio de estado, su fila en {@code order_status_history} y su evento de
- * outbox ({@code OrderPlaced}, {@code OrderConfirmed}, {@code OrderCancelled}, {@code InventoryReleased})
+ * outbox ({@code OrderDraftCreated} al crear el borrador, {@code OrderPlaced} al pasar a
+ * {@code PENDING_VALIDATION}, {@code OrderConfirmed}, {@code OrderCancelled}, {@code InventoryReleased})
  * en la misma transaccion. {@code confirm} y {@code cancel} se ejecutan bajo
  * {@link OptimisticRetryExecutor}: si otra solicitud modifico la orden, se relee y se reevalua el
  * comando; si el conflicto persiste, {@code 409 CONCURRENT_MODIFICATION}.</p>
@@ -83,7 +84,7 @@ public class OrderService {
                     drafts,
                     actorId);
             SalesOrder saved = orders.save(order);
-            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderPlaced", EVENT_VERSION,
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderDraftCreated", EVENT_VERSION,
                     payload(saved, null));
             return OrderResponse.from(saved);
         });
@@ -98,10 +99,12 @@ public class OrderService {
     public OrderResponse confirm(UUID id, ConfirmOrderRequest request, UUID actorId) {
         return retryExecutor.execute(() -> transactions.execute(status -> {
             SalesOrder order = load(id);
+            UUID tenantId = order.getTenantId();
             if (order.getStatus() == SalesOrderStatus.DRAFT) {
                 order.submit(actorId, "Envio a validacion");
+                outboxWriter.append(tenantId, AGGREGATE_TYPE, order.getId(), "OrderPlaced", EVENT_VERSION,
+                        payload(order, null));
             }
-            UUID tenantId = order.getTenantId();
             boolean creditApproved = creditCheckPort.hasAvailableCredit(
                     tenantId, order.getPartnerId(), order.getTotal(), order.getCurrency());
             Map<UUID, UUID> reservationsByLine = new LinkedHashMap<>();

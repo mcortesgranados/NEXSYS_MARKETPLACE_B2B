@@ -1841,6 +1841,7 @@ html[data-theme="dark"] .doc blockquote {
 <blockquote>
 <p><strong>Actualización 24-dic-2026.</strong> Este documento incorpora los ajustes de <code>05_robustez.md</code>: <code>PROVISIONING_FAILED</code> y el evento <code>ProvisioningFailed</code> en <code>SM-03</code>; <code>inputsHash</code> en <code>PriceCalculation</code> (CD-04); <code>fxRate</code>, <code>fxRateDate</code>, <code>fxSource</code> y <code>roundingTotal</code> en <code>Invoice</code>, y <code>roundingAdjustment</code> en <code>InvoiceLine</code> (CD-09); <code>tenantId</code>, <code>eventVersion</code>, <code>nextAttemptAt</code>, <code>lastError</code> y <code>lockedUntil</code> en <code>OutboxEvent</code>, y el evento <code>ReconciliationMismatch</code> (CD-08, CD-12).</p>
 <p><strong>Revisión de coherencia 24-dic (segunda pasada).</strong> <code>SM-06</code> (Shipment: <code>CREATED → PICKING → SHIPPED → IN_TRANSIT → DELIVERED</code>, alternos <code>FAILED</code>, <code>RETURNED</code>, <code>CANCELLED</code>) y los nombres <code>TrackingEvent</code>/<code>ProofOfDelivery</code> son la referencia para WF-38. La aprobación de descuento es <code>DiscountRequest</code> (CD-04); <code>QuoteApproval</code> (CD-06) queda como historial de decisiones. <code>draft_quote</code> (SD-06) devuelve un borrador sin persistir. <code>SD-01</code> usa el descuento del 12 % sobre umbral del 10 %.</p>
+<p><strong>Fix pack de coherencia 24-dic-2026 (cuarta pasada).</strong> <code>OrderDraftCreated</code> al crear el <code>DRAFT</code> y <code>OrderPlaced</code> en <code>submit</code> (SD-02, CD-07); la transición de backorder la ejecuta Ordering (CD-05); <code>PriceList.partnerTier</code>/<code>isPublic</code> y <code>PriceRule.scope</code>/<code>scopeRef</code> (CD-04); <code>QuoteRejected</code> en SM-01 y <code>InvoiceOverdue</code>/<code>CreditNoteIssued</code> en SM-05; estado real del código en §8 (8 paquetes, <code>integration</code> con api/app/domain/infra, <code>SalesOrderLine</code> y <code>OrderFulfillment</code> implementados).</p>
 </blockquote>
 <hr />
 <h2 id="uml-1-mapa-de-los-28-diagramas">1. Mapa de los 28 diagramas</h2>
@@ -2772,6 +2773,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><code>DiscountRequest</code> depende de <code>DiscountPolicy</code>: si el porcentaje pedido supera <code>requiresApprovalAbove</code>, exige aprobación; <code>maxPercent</code> es el tope duro.</li>
 <li><code>Promotion</code> (programas del fabricante) se omitió del dibujo; vive en el mismo contexto y se documenta en doc 02 §4.5.</li>
 <li>Regla de oro visible en la nota: la IA no calcula precios, solo consulta y explica un <code>PriceCalculation</code>.</li>
+<li><code>PriceList</code> distingue <code>partnerTier</code> e <code>isPublic</code> (precedencia contrato → tier → pública) y <code>PriceRule</code> lleva <code>scope</code>/<code>scopeRef</code> para desempatar por especificidad SKU &gt; PRODUCT &gt; CATEGORY &gt; MANUFACTURER (<code>05</code> §4.2, WF-16).</li>
 </ul>
 <h3 id="uml-55-cd-05-inventario-y-disponibilidad">5.5 CD-05 · Inventario y disponibilidad</h3>
 <figure class="uml-figure">
@@ -2867,6 +2869,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><code>StockItem</code> 1─* <code>AvailabilityPromise</code>: cada promesa es una foto con <code>source</code> y <code>observedAt</code>, no un número «en tiempo real» sin evidencia.</li>
 <li>Invariantes: <code>onHand ≥ reserved + allocated + safetyStock</code> o backorder explícito; una reserva no supera el ATP; la reserva expirada se libera con evento; <code>version</code> habilita bloqueo optimista.</li>
 <li>En cloud, la «disponibilidad» es capacidad y entitlement, no stock físico (ver CD-08).</li>
+<li>La transición <code>BACKORDER → ALLOCATED</code> la ejecuta Ordering al consumir <code>InventoryReserved</code>; Inventory no escribe <code>SalesOrder</code> (regla de propiedad de <code>05</code> §2.1).</li>
 </ul>
 <h3 id="uml-56-cd-06-carrito-y-cotizacion-versionada">5.6 CD-06 · Carrito y cotización versionada</h3>
 <figure class="uml-figure">
@@ -3619,7 +3622,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Alternos:</strong> REJECTED (vuelve a DRAFT como versión corregida), CANCELLED, EXPIRED (vence <code>validUntil</code>) y SUPERSEDED (se creó una versión nueva).</li>
 <li><strong>Transiciones prohibidas:</strong> editar una versión <code>SENT</code>; convertir una <code>EXPIRED</code>; convertir dos veces.</li>
 <li><strong>Aprobación de descuento:</strong> aprobar crea una versión nueva N+1 recalculada en <code>APPROVED</code> y marca N como <code>SUPERSEDED</code>; rechazar deja N en <code>REJECTED</code>. <code>quote_approval</code> es historial de Sales y lo escribe <code>QuoteApprovalPort</code>.</li>
-<li><strong>Eventos:</strong> <code>QuoteVersioned</code>, <code>QuoteApproved</code>, <code>QuoteSent</code>, <code>QuoteAccepted</code>, <code>QuoteConverted</code>, <code>QuoteExpired</code>.</li>
+<li><strong>Eventos:</strong> <code>QuoteVersioned</code>, <code>QuoteApproved</code>, <code>QuoteSent</code>, <code>QuoteAccepted</code>, <code>QuoteConverted</code>, <code>QuoteExpired</code>, <code>QuoteRejected</code>.</li>
 </ul>
 <h3 id="uml-62-sm-02-salesorder">6.2 SM-02 · SalesOrder</h3>
 <figure class="uml-figure">
@@ -3714,7 +3717,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Camino principal:</strong> DRAFT → PENDING_VALIDATION → CONFIRMED → ALLOCATED → PARTIALLY_FULFILLED → FULFILLED → INVOICED → CLOSED.</li>
 <li><strong>Alternos:</strong> ON_HOLD (crédito), BACKORDER (sin ATP), CANCELLED y RETURNED (RMA con nota crédito).</li>
 <li><strong>Transiciones prohibidas:</strong> confirmar sin crédito o sin ATP reservado; cancelar una orden facturada sin nota crédito.</li>
-<li><strong>Eventos:</strong> <code>OrderPlaced</code>, <code>OrderConfirmed</code>, <code>OrderAllocated</code>, <code>OrderPartiallyFulfilled</code>, <code>OrderFulfilled</code>, <code>OrderCancelled</code>.</li>
+<li><strong>Eventos:</strong> <code>OrderDraftCreated</code> (en <code>DRAFT</code>), <code>OrderPlaced</code> (en <code>submit</code>, <code>PENDING_VALIDATION</code>), <code>OrderConfirmed</code>, <code>OrderAllocated</code>, <code>OrderPartiallyFulfilled</code>, <code>OrderFulfilled</code>, <code>OrderCancelled</code>.</li>
 </ul>
 <h3 id="uml-63-sm-03-subscription">6.3 SM-03 · Subscription</h3>
 <figure class="uml-figure">
@@ -3918,7 +3921,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Camino principal:</strong> DRAFT → ISSUED → PARTIALLY_PAID → PAID, con OVERDUE al vencer el plazo.</li>
 <li><strong>Alternos:</strong> VOID (antes de emitir) y CREDITED (nota crédito total o parcial).</li>
 <li><strong>Transiciones prohibidas:</strong> modificar una factura emitida; emitir sin líneas.</li>
-<li><strong>Eventos:</strong> <code>InvoiceIssued</code>.</li>
+<li><strong>Eventos:</strong> <code>InvoiceIssued</code>, <code>InvoiceOverdue</code>, <code>CreditNoteIssued</code> (<code>PaymentReceived</code> lo produce Integration (ERP) y Billing lo consume para aplicar <code>PaymentAllocation</code>).</li>
 </ul>
 <h3 id="uml-66-sm-06-shipment">6.6 SM-06 · Shipment</h3>
 <figure class="uml-figure">
@@ -4536,12 +4539,12 @@ html[data-theme="dark"] .doc blockquote {
 <tr>
 <td>PKG-01 (capas del módulo)</td>
 <td>doc 03 §3.3</td>
-<td><code>tenancy</code>, <code>ordering</code> y <code>shared</code> con api/app/domain/infra; <code>catalog</code>, <code>network</code>, <code>pricing</code>, <code>audit</code> e <code>integration</code> con domain/infra</td>
+<td><code>tenancy</code>, <code>ordering</code>, <code>integration</code> y <code>shared</code> con api/app/domain/infra; <code>catalog</code>, <code>network</code>, <code>pricing</code> y <code>audit</code> con domain/infra</td>
 </tr>
 <tr>
 <td>PKG-02 (módulos)</td>
 <td>doc 03 §3.3</td>
-<td>13 paquetes diseñados; 10 existen como código; ArchUnit en verde</td>
+<td>13 contextos + <code>shared</code> diseñados; 8 paquetes existen como código (<code>tenancy</code>, <code>ordering</code>, <code>catalog</code>, <code>network</code>, <code>pricing</code>, <code>audit</code>, <code>integration</code>, <code>shared</code>); ArchUnit en verde</td>
 </tr>
 <tr>
 <td>CD-11 · <code>Tenant</code></td>
@@ -4571,7 +4574,7 @@ html[data-theme="dark"] .doc blockquote {
 <tr>
 <td>CD-07 · <code>SalesOrder</code></td>
 <td><code>ordering/domain</code></td>
-<td>Implementado (máquina de estados, historial, bloqueo optimista); <code>SalesOrderLine</code>, <code>PurchaseOrder</code>, <code>OrderFulfillment</code> diseñados</td>
+<td>Implementado (máquina de estados, historial, bloqueo optimista, <code>SalesOrderLine</code>, <code>OrderStatusHistory</code>, <code>OrderFulfillment</code>); <code>PurchaseOrder</code> diseñado</td>
 </tr>
 <tr>
 <td>CD-02, CD-05, CD-06, CD-08 a CD-10</td>

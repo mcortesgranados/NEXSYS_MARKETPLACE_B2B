@@ -126,7 +126,7 @@ class OrderApiTest extends AbstractH2Test {
 
         assertThat(json.readTree(replay.getResponse().getContentAsString())).isEqualTo(json.readTree(firstBody));
         assertThat(contar("select count(*) from sales_order where tenant_id = ?", tenant)).isEqualTo(1);
-        assertThat(contar("select count(*) from outbox_event where tenant_id = ? and event_type = 'OrderPlaced'", tenant))
+        assertThat(contar("select count(*) from outbox_event where tenant_id = ? and event_type = 'OrderDraftCreated'", tenant))
                 .isEqualTo(1);
     }
 

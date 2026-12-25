@@ -117,3 +117,7 @@ Lo verificado sin hallazgos: los 24 módulos, 14 etapas, 51 paquetes, 9 gates y 
 5. Cerrar con `mvn -o verify` contra PostgreSQL, build de docs y entrada en `AI_CONTEXT` §7.
 
 Con correcciones 1–4 aplicadas (una sesión de trabajo de 2 h si las decisiones se toman en el momento), el diseño queda listo para empezar WF-30 (pruebas de integración) y después E2 sin ambigüedades de contrato.
+
+## 7. Estado de corrección (25-dic-2026)
+
+Los 12 hallazgos y los 15 menores quedaron aplicados en el fix pack del 25-dic (commit posterior a la línea base `d89ed04`). Cambios de código: `OrderService` emite `OrderDraftCreated` al crear el `DRAFT` y `OrderPlaced` al pasar a `PENDING_VALIDATION` dentro de `confirm`; `OrderController`, `OrderApiTest` y `OrderPostgresTest` alineados. Todo lo demás son ediciones de `docs/00`–`06` y regeneración de HTML/OpenAPI. Verificación: `mvn -B -o verify` contra PostgreSQL local → 106 pruebas, 0 fallos, 0 errores, 0 omitidas; `build_docs.py` sin avisos. Detalle en `AI_CONTEXT.md` §7.

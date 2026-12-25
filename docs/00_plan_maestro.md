@@ -126,7 +126,7 @@ Esa historia es la primera fase. El alcance total incluye los **24 módulos** de
 - Seguridad y auditoría.
 - Catálogo centralizado, productos y SKU.
 
-> La correspondencia exacta módulo → etapa está en `02` §3 (columna Fase), `03` §10.7 y `06` §11.1. Inventario y disponibilidad (módulos 9 y 10) pertenecen a la Fase 2.
+> La correspondencia exacta módulo → etapa está en `02` §3 (columna Fase), `03` §10.7 y `06` §11.1. Inventario y disponibilidad (módulos 9 y 10) pertenecen a la Fase 2. Las viñetas de cada fase son capacidades: cuando una no tiene módulo numerado propio se indica con su WF.
 
 ### Fase 2 — Motor transaccional
 
@@ -136,8 +136,9 @@ Esa historia es la primera fase. El alcance total incluye los **24 módulos** de
 - Cotizaciones versionadas.
 - Órdenes de compra.
 - Order Management.
-- Inventario reservado, ATP y backorder.
-- Reglas de crédito y cupo.
+- Inventarios (reservas, movimientos y backorder) — módulo 9.
+- Disponibilidad (ATP con fecha y fuente) — módulo 10.
+- Libro de crédito y cupo dentro de la orden — sin módulo numerado propio: se implementa en WF-27 (módulos 14 y 19).
 
 ### Fase 3 — Ingresos recurrentes y cumplimiento
 
@@ -148,8 +149,8 @@ Esa historia es la primera fase. El alcance total incluye los **24 módulos** de
 - Integración ERP.
 - Integración CRM.
 - Integración con fabricantes.
-- Portales/API de aprovisionamiento.
-- Conciliación y cartera. Comisiones y rebates **no** tienen módulo en el mapa de 24 y quedan fuera del plan base hasta confirmar el requisito (`06` §3.7).
+- Portales/API de aprovisionamiento (capacidad de WF-43 dentro de los módulos 20–22; sin módulo numerado propio).
+- Conciliación y cartera (capacidad de WF-33/WF-41; sin módulo numerado propio). Comisiones y rebates **no** tienen módulo en el mapa de 24 y quedan fuera del plan base hasta confirmar el requisito (`06` §3.7).
 
 ### Fase 4 — Inteligencia y operación
 
@@ -294,4 +295,4 @@ No son para demostrar que sabes; son para descubrir el terreno antes de proponer
 
 ## 13. Siguiente paso inmediato
 
-El diseño del núcleo está cerrado en `01`–`06` (el estado real del código y del tablero, en `AI_CONTEXT.md` §3 y §7). El siguiente paso es cerrar la prueba de integración de **WF-30** (8 criterios de `06` WF-30) y hacer el primer commit de git; después, seguir E2–E4 según `06` §4–§8. El orden, las pruebas de aceptación y el corte de demo por sesiones están en `06_plan_implementacion_detallado.md` §4, §6 y §9.
+El diseño del núcleo está cerrado en `01`–`06` (el estado real del código y del tablero, en `AI_CONTEXT.md` §3 y §7). El primer commit ya existe (línea base `d89ed04`, 24-dic-2026). El siguiente paso es cerrar la prueba de integración de **WF-30** (8 criterios de `06` WF-30); después, seguir E4 → E2 → E3 según `06` §4–§8. El orden, las pruebas de aceptación y el corte de demo por sesiones están en `06_plan_implementacion_detallado.md` §4, §6 y §9.

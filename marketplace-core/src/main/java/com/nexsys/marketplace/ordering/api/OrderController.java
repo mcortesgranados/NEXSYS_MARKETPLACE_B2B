@@ -55,7 +55,7 @@ public class OrderController {
     @ResponseStatus(HttpStatus.CREATED)
     @Idempotent
     @Operation(operationId = "createOrder", summary = "Crea una orden en DRAFT",
-            description = "Exige Idempotency-Key (UUID o ULID de 16 a 64 caracteres). Con la misma clave y el mismo cuerpo devuelve la orden original con Idempotency-Replayed: true; con otro cuerpo responde 422 IDEMPOTENCY_KEY_REUSED. Congela precios y totales, registra la primera fila del historial y escribe OrderPlaced en el outbox.")
+            description = "Exige Idempotency-Key (UUID o ULID de 16 a 64 caracteres). Con la misma clave y el mismo cuerpo devuelve la orden original con Idempotency-Replayed: true; con otro cuerpo responde 422 IDEMPOTENCY_KEY_REUSED. Congela precios y totales, registra la primera fila del historial y escribe OrderDraftCreated en el outbox.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Orden creada (o reproducida)",
                     content = @Content(mediaType = JSON, schema = @Schema(implementation = OrderResponse.class))),

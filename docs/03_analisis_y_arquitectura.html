@@ -1838,6 +1838,7 @@ html[data-theme="dark"] .doc blockquote {
 <p><strong>Cómo usar este documento en entrevista.</strong> Se distinguen tres capas y no se mezclan: (1) <strong>hechos públicos</strong> de Nexsys, con fuente; (2) <strong>propuesta arquitectónica</strong> de esta preparación, presentada como decisión con alternativas y trade-offs; (3) <strong>supuestos por validar</strong> en el descubrimiento. Nunca presentar la propuesta como experiencia vivida.</p>
 <p><strong>Actualización 24-dic-2026.</strong> El alcance de producto no cambia: siguen los 24 módulos y las 4 macro-fases. Se alineó el detalle con el diseño vigente: estados y fallo de aprovisionamiento de <code>Subscription</code> (<code>PROVISIONING_FAILED</code>) y evento <code>ProvisioningFailed</code>; evento <code>ReconciliationMismatch</code>; evento de reserva <code>InventoryReserved</code>; SLO y RTO/RPO iguales a <code>05_robustez.md</code> §9; y la §10 se declara mapa de macro-fases, con el plan ejecutable (14 etapas, 51 paquetes, 9 gates, 160 sesiones) en <code>06_plan_implementacion_detallado.md</code>. El estado de construcción se actualizó al 24-dic.</p>
 <p><strong>Revisión de coherencia 24-dic-2026 (segunda pasada).</strong> Se eliminaron las referencias a la ruta de 5 días y a los bloques <code>M2.x</code>: la §10.2–§10.6 hablan en etapas E1–E14 y paquetes WF. El ciclo de dependencias <code>billing</code> ↔ <code>subscriptions</code> se rompió (billing consume eventos; subscriptions no conoce a billing). El catálogo de tools quedó en 11 (<code>draft_quote</code> no persiste; <code>get_order_status</code>, <code>get_quote</code>, <code>search_knowledge</code> añadidas). El endpoint de pricing es <code>POST /api/v1/pricing/calculations</code>. Los criterios de IA y los SLO son los de <code>05</code> §7.5 y §9.1.</p>
+<p><strong>Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría de diseño).</strong> <code>OrderDraftCreated</code> al crear el <code>DRAFT</code> y <code>OrderPlaced</code> en <code>submit</code>; <code>OrderConfirmed</code> lo produce Ordering y el ERP solo acusa o rechaza; <code>InvoiceIssued</code> lo produce Billing; <code>PaymentReceived</code>, Integration (ERP); E13 usa las 10 tools de lectura (9 de negocio + <code>search_knowledge</code>) y <code>draft_quote</code>. El plan ejecutable pasa a E4 antes de E2 (<code>06</code> §4).</p>
 </blockquote>
 <hr />
 <h2 id="arq-1-resumen-ejecutivo">1. Resumen ejecutivo</h2>
@@ -2234,7 +2235,7 @@ html[data-theme="dark"] .doc blockquote {
 
   <text x="20" y="580" font-size="10.5" fill="var(--muted)">Redis: solo si hay evidencia de cuello de botella (caché de catálogo/precio con TTL corto e invalidación por evento). No aparece en el camino crítico.</text>
 </svg>
-<figcaption class="chain-caption">El núcleo es un único despliegue Spring Boot con módulos internos; el copiloto nace separado por lenguaje y cadencia; Kafka solo transporta integración con sistemas externos.</figcaption>
+<figcaption class="chain-caption">El núcleo es un único despliegue Spring Boot con módulos internos; el copiloto nace separado por lenguaje y cadencia; Kafka solo transporta integración con sistemas externos. El diagrama muestra los módulos comerciales principales; `logistics`, `integration`, `audit` e `identity` (dentro de `platform`) se omiten por claridad.</figcaption>
 </figure>
 
 <h3 id="arq-33-nivel-3-componentes-internos-del-nucleo">3.3 Nivel 3 — Componentes internos del núcleo</h3>
@@ -2519,7 +2520,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>5</td>
 <td>Emitir orden de compra</td>
 <td>Reseller → Ordering</td>
-<td>Requiere <code>Idempotency-Key</code>; valida crédito y contrato vigente</td>
+<td>Requiere <code>Idempotency-Key</code>; valida crédito y contrato vigente; crea la orden y la pasa a <code>PENDING_VALIDATION</code> con <code>OrderPlaced</code> + <code>OutboxEvent</code> en la misma transacción</td>
 </tr>
 <tr>
 <td>6</td>
@@ -2531,7 +2532,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>7</td>
 <td>Confirmar orden</td>
 <td>Ordering</td>
-<td>Transición válida; escribe <code>OrderPlaced</code> + <code>OutboxEvent</code> en la misma transacción</td>
+<td>Transición válida; escribe <code>OrderConfirmed</code> + <code>OutboxEvent</code> en la misma transacción</td>
 </tr>
 <tr>
 <td>8</td>
@@ -2543,7 +2544,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>9</td>
 <td>Crear orden de venta / validar cartera</td>
 <td>ERP</td>
-<td>Consumidor idempotente por <code>eventId</code>; respuesta asíncrona <code>OrderConfirmed</code> o rechazo</td>
+<td>Consumidor idempotente por <code>eventId</code>; respuesta asíncrona: acuse o rechazo (<code>OrderConfirmed</code> lo produce Ordering, no el ERP)</td>
 </tr>
 <tr>
 <td>10</td>
@@ -2702,10 +2703,10 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 <tr>
 <td><code>InvoiceIssued</code></td>
-<td>Billing / ERP</td>
+<td>Billing</td>
 <td>Ordering, CRM, Audit</td>
 <td><code>orderId</code></td>
-<td>Número de factura único por orden</td>
+<td>Número de factura único por orden; la factura fiscal la emite el ERP con <code>externalRef</code></td>
 </tr>
 <tr>
 <td><code>SubscriptionActivated</code></td>
@@ -3199,7 +3200,7 @@ html[data-theme="dark"] .doc blockquote {
 <tr>
 <td>E13 — Copiloto de ventas con IA</td>
 <td>WF-44…47</td>
-<td>Servicio FastAPI con las 9 tools de lectura (token del usuario), RAG con citas sobre pgvector, <code>draft_quote</code> con HITL, golden set, red teaming y trazas</td>
+<td>Servicio FastAPI con las 10 tools de lectura (las 9 de negocio de WF-44 más <code>search_knowledge</code>, con token del usuario), RAG con citas sobre pgvector, <code>draft_quote</code> con HITL, golden set, red teaming y trazas</td>
 <td>0 precios inventados; el borrador no persiste sin confirmación; exactitud de tool ≥ 98 %, citas válidas ≥ 95 % (G7)</td>
 </tr>
 <tr>
@@ -3248,7 +3249,7 @@ html[data-theme="dark"] .doc blockquote {
 <ul>
 <li><strong>Hecho (documentación):</strong> <code>00_plan_maestro.md</code>, <code>01_modelo_negocio.md</code>, <code>02_modelo_dominio_completo.md</code>, este documento, <code>04_diagramas_uml.md</code> (28 diagramas, alineado con robustez), <code>05_robustez.md</code> (17 propiedades verificables P-01…P-17) y <code>06_plan_implementacion_detallado.md</code> (14 etapas, 51 paquetes, 9 gates, 160 sesiones), más el sitio HTML.</li>
 <li><strong>Hecho (código):</strong> <code>marketplace-core</code> con <code>Tenant</code>, <code>Partner</code>, <code>Product</code>, <code>Sku</code>, <code>PriceList</code>, <code>PriceListItem</code>, <code>Money</code>, <code>V1</code>–<code>V3</code>, <code>V14</code> y <code>V14_1</code>, <code>SalesOrder</code> (WF-26/WF-29), RLS, idempotencia HTTP, outbox/inbox y relay/sweeper/replay (WF-30 en código) y <strong>106 pruebas en verde</strong> (0 fallos, 0 omitidas). La prueba de integración PostgreSQL de WF-30 está pendiente.</li>
-<li><strong>Siguiente bloque:</strong> cerrar la prueba de integración de WF-30 (8 criterios), el primer commit de git y después E2–E4 según <code>06</code> §4–§8.</li>
+<li><strong>Siguiente bloque:</strong> cerrar la prueba de integración de WF-30 (8 criterios); después E4 → E2 → E3 según <code>06</code> §4–§8 (el primer commit ya existe: línea base <code>d89ed04</code> del 24-dic-2026).</li>
 <li><strong>Planificado, no iniciado:</strong> etapas E2–E14 (Fase 1 restante y Fases 2–4). Documentos pendientes con numeración fijada: <code>07_plan_90_dias.md</code>, <code>08_ai_copilot_y_mcp.md</code>, <code>09_integraciones_y_progress.md</code>, <code>10_story_bank.md</code> y <code>11_prueba_tecnica/</code>; repos <code>ai-copilot/</code>, <code>erp-integration/</code>, <code>infra/</code>.</li>
 <li><strong>Pendiente de higiene:</strong> repositorio git sin commit inicial (todo sin rastrear).</li>
 </ul>

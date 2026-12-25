@@ -1842,6 +1842,7 @@ html[data-theme="dark"] .doc blockquote {
 <blockquote>
 <p><strong>Revisión de coherencia 24-dic (segunda pasada).</strong> Se fijó un único dueño de la aprobación de descuento (<code>DiscountRequest</code>; <code>quote_approval</code> es historial), <code>draft_quote</code> no persiste, el catálogo de error se declara abierto y con <code>PRECONDITION_FAILED</code>, las tablas hijas llevan <code>tenant_id</code> desnormalizado para RLS (V3/V12), la fórmula de hash de auditoría es la de §7.3 y el SLO de confirmación de orden es p95 &lt; 2 s (<code>06</code> WF-50 se alineó a este número).</p>
 <p><strong>Revisión de diseño 24-dic (tercera pasada).</strong> Se cerraron las decisiones de propiedad de cotización (Sales dueño; pricing llama a <code>QuoteApprovalPort</code>), el sobre de eventos (<code>correlationId</code>, <code>causationId</code>, <code>aggregateVersion</code> y orden por agregado), la contabilidad de stock (<code>reserved</code>/<code>allocated</code>), el libro de cupo (<code>P-17</code>), la facturación de suscripciones (origen de <code>Invoice</code>), el congelamiento de FX/impuesto, la convención de esquema (tenant vs referencia global), la matriz de idempotencia y el orden WF-29 → WF-25/WF-26. Detalle en §11 y en <code>06</code> §11.3.</p>
+<p><strong>Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría).</strong> El job <code>expire-reservations</code> deja la reserva en <code>EXPIRED</code> (§2.3, §5.3); <code>ETag</code>/<code>If-Match</code> se aplica desde el primer recurso versionado que lo exponga (WF-23, WF-26), no como requisito global (§2.2); la transición <code>BACKORDER → ALLOCATED</code> la hace Ordering al consumir <code>InventoryReserved</code> (§2.3); la paginación distingue offset y cursor (§7.4); se añaden a §5.3 los jobs <code>expire-carts</code>, <code>reconcile-stock</code>, <code>reconcile-credit</code> y <code>reconcile-invoices-erp</code>.</p>
 </blockquote>
 <hr />
 <h2 id="rob-1-que-significa-robusto-las-17-propiedades">1. Qué significa robusto: las 17 propiedades</h2>
@@ -2013,7 +2014,7 @@ html[data-theme="dark"] .doc blockquote {
 </tr>
 </tbody>
 </table></div>
-<p>La API expone la versión como <code>ETag</code>. En <code>PATCH</code>/<code>PUT</code> de recursos versionados, <code>If-Match</code> es obligatorio; si no coincide → <code>412 PRECONDITION_FAILED</code>. Un conflicto de versión nunca se resuelve con «el último gana».</p>
+<p>La API expone la versión como <code>ETag</code>. En <code>PATCH</code>/<code>PUT</code> de recursos versionados, <code>If-Match</code> es obligatorio; si no coincide → <code>412 PRECONDITION_FAILED</code>. Un conflicto de versión nunca se resuelve con «el último gana». Este contrato entra en vigor con el primer recurso mutable versionado que lo exponga (WF-23/WF-26) y se añade al DoD de cada recurso versionado nuevo; no es un requisito global de E1 ni de E2.</p>
 <h3 id="rob-23-no-sobreventa-la-reserva-es-una-operacion-condicional">2.3 No sobreventa: la reserva es una operación condicional</h3>
 <p>La reserva no se calcula en memoria y luego se guarda. Es una única sentencia condicional atómica:</p>
 <pre><code class="language-sql">UPDATE stock_item
@@ -2027,7 +2028,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Confirmar</strong> una reserva es también condicional: <code>UPDATE stock_reservation SET status = 'CONFIRMED' WHERE id = :id AND status = 'HELD' AND expires_at &gt; now()</code>; en la misma transacción <code>stock_item</code> pasa la cantidad de <code>reserved</code> a <code>allocated</code> (<code>reserved = reserved - :qty, allocated = allocated + :qty</code>); 0 filas → <code>409 RESERVATION_EXPIRED</code>, la orden pasa a <code>ON_HOLD</code> o <code>BACKORDER</code>.</li>
 <li><strong>Contadores:</strong> <code>reserved</code> es la cantidad de reservas <code>HELD</code>; <code>allocated</code> es la cantidad de reservas <code>CONFIRMED</code> aún no despachadas. Liberar una <code>HELD</code> resta <code>reserved</code>; liberar una <code>CONFIRMED</code> resta <code>allocated</code>; despachar resta <code>allocated</code> y <code>on_hand</code> con movimiento <code>OUT</code>. El <code>CHECK</code> de la fila impide que cualquier resta deje el contador negativo.</li>
 <li><strong>Expiración</strong>: barrido cada 60 s con <code>SELECT … WHERE status = 'HELD' AND expires_at &lt;= now() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED</code>; cada reserva vencida pasa a <code>EXPIRED</code>, genera movimiento <code>RELEASE</code>, <strong>resta</strong> <code>reserved</code> y publica <code>InventoryReleased</code> con <code>reason = EXPIRED</code>.</li>
-<li><strong>Backorder:</strong> si no hay ATP y <code>backorderAllowed</code>, la línea queda en <code>BACKORDER</code> y la orden puede confirmarse con esa línea; cuando llega stock, <code>BackorderService</code> reserva y confirma la línea (<code>HELD → CONFIRMED</code>) y la orden pasa <code>BACKORDER → ALLOCATED</code>. Si no llega stock, la orden sigue en <code>BACKORDER</code> o se cancela.</li>
+<li><strong>Backorder:</strong> si no hay ATP y <code>backorderAllowed</code>, la línea queda en <code>BACKORDER</code> y la orden puede confirmarse con esa línea; cuando llega stock, <code>BackorderService</code> (Inventory) reserva y confirma la línea (<code>HELD → CONFIRMED</code>) y publica <code>InventoryReserved</code>; <strong>Ordering</strong>, dueño de <code>SalesOrder</code>, la pasa <code>BACKORDER → ALLOCATED</code> al consumirlo (Inventory no escribe la orden). Si no llega stock, la orden sigue en <code>BACKORDER</code> o se cancela.</li>
 <li><strong>Multi-nodo</strong>: el reparto se hace en orden determinista por prioridad de nodo y <code>stockItemId</code>, para que dos órdenes concurrentes no elijan rutas distintas de forma arbitraria.</li>
 <li><strong>Cloud</strong>: el «stock» es capacidad de asientos; se protege con <code>version</code> en <code>Subscription</code> y la condición <code>quantity + :delta &gt;= 0</code> (§2.4). La escasez de asientos se gestiona con entitlement del fabricante, no con <code>stock_item</code>.</li>
 </ul>
@@ -2289,7 +2290,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>60 s</td>
 <td>500</td>
 <td><code>FOR UPDATE SKIP LOCKED</code></td>
-<td><code>RELEASED</code> + <code>InventoryReleased(reason=EXPIRED)</code></td>
+<td><code>EXPIRED</code> + <code>InventoryReleased(reason=EXPIRED)</code></td>
 <td>lag del barrido &gt; 5 min</td>
 </tr>
 <tr>
@@ -2363,6 +2364,38 @@ html[data-theme="dark"] .doc blockquote {
 <td>cursor</td>
 <td>sincroniza contactos y oportunidades sin PII</td>
 <td>cualquier fallo</td>
+</tr>
+<tr>
+<td><code>expire-carts</code></td>
+<td>15 min</td>
+<td>500</td>
+<td>cursor</td>
+<td><code>EXPIRED</code> + <code>CartExpired</code> (WF-22)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>reconcile-stock</code></td>
+<td>diaria</td>
+<td>por nodo</td>
+<td>cursor</td>
+<td><code>stock_item.on_hand</code> ↔ suma de <code>stock_movement</code>; diferencia → <code>ADJUST</code> auditado y <code>ReconciliationMismatch</code> (WF-21)</td>
+<td>cualquier diferencia</td>
+</tr>
+<tr>
+<td><code>reconcile-credit</code></td>
+<td>diaria</td>
+<td>por partner</td>
+<td>cursor</td>
+<td>cartera del ERP ↔ <code>credit_account</code>; diferencia → recalcular cupo y bloquear si corresponde (WF-27/WF-41)</td>
+<td>cualquier diferencia</td>
+</tr>
+<tr>
+<td><code>reconcile-invoices-erp</code></td>
+<td>diaria</td>
+<td>1000</td>
+<td>cursor</td>
+<td><code>invoice</code> ↔ ERP (total, estado, <code>issued_at</code>); diferencia → caso de Finanzas, nunca editar la factura (WF-41)</td>
+<td>cualquier diferencia</td>
 </tr>
 </tbody>
 </table></div>
@@ -2552,7 +2585,7 @@ html[data-theme="dark"] .doc blockquote {
 <h3 id="rob-74-superficie-de-api-y-errores">7.4 Superficie de API y errores</h3>
 <ul>
 <li>Errores RFC 9457 (<code>application/problem+json</code>) con <code>code</code> estable, <code>correlationId</code>, <code>tenantId</code> y campos de detalle (<code>errors[]</code>, <code>retryAfter</code>); la cabecera <code>X-Correlation-Id</code> viaja en toda respuesta (WF-02). El catálogo canónico —código, HTTP, paquete dueño y condición— está en <code>06</code> §11.3; el enum <code>ErrorCode</code> es la semilla y cada paquete agrega su constante con prueba, sin sinónimos.</li>
-<li>Límites: cuerpo ≤ 1 MB, página ≤ 200 elementos, timeout de petición 10 s, paginación por cursor. Validación en el borde (formato) y en el dominio (reglas); el total enviado por el cliente nunca se acepta: se recalcula.</li>
+<li>Límites: cuerpo ≤ 1 MB, página ≤ 200 elementos, timeout de petición 10 s; paginación con offset en listados de negocio y cursor opaco en listados append-only o de alto volumen (<code>02</code> §9). Validación en el borde (formato) y en el dominio (reglas); el total enviado por el cliente nunca se acepta: se recalcula.</li>
 <li>Contratos OpenAPI 3.1 versionados; un cambio incompatible rompe CI y exige nueva versión de endpoint.</li>
 </ul>
 <h3 id="rob-75-gobernanza-de-la-ia">7.5 Gobernanza de la IA</h3>

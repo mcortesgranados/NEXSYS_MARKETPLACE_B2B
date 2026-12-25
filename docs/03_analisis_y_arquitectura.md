@@ -7,6 +7,8 @@
 
 > **Revisión de coherencia 24-dic-2026 (segunda pasada).** Se eliminaron las referencias a la ruta de 5 días y a los bloques `M2.x`: la §10.2–§10.6 hablan en etapas E1–E14 y paquetes WF. El ciclo de dependencias `billing` ↔ `subscriptions` se rompió (billing consume eventos; subscriptions no conoce a billing). El catálogo de tools quedó en 11 (`draft_quote` no persiste; `get_order_status`, `get_quote`, `search_knowledge` añadidas). El endpoint de pricing es `POST /api/v1/pricing/calculations`. Los criterios de IA y los SLO son los de `05` §7.5 y §9.1.
 
+> **Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría de diseño).** `OrderDraftCreated` al crear el `DRAFT` y `OrderPlaced` en `submit`; `OrderConfirmed` lo produce Ordering y el ERP solo acusa o rechaza; `InvoiceIssued` lo produce Billing; `PaymentReceived`, Integration (ERP); E13 usa las 10 tools de lectura (9 de negocio + `search_knowledge`) y `draft_quote`. El plan ejecutable pasa a E4 antes de E2 (`06` §4).
+
 ---
 
 ## 1. Resumen ejecutivo
@@ -286,7 +288,7 @@ Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox tr
 
   <text x="20" y="580" font-size="10.5" fill="var(--muted)">Redis: solo si hay evidencia de cuello de botella (caché de catálogo/precio con TTL corto e invalidación por evento). No aparece en el camino crítico.</text>
 </svg>
-<figcaption class="chain-caption">El núcleo es un único despliegue Spring Boot con módulos internos; el copiloto nace separado por lenguaje y cadencia; Kafka solo transporta integración con sistemas externos.</figcaption>
+<figcaption class="chain-caption">El núcleo es un único despliegue Spring Boot con módulos internos; el copiloto nace separado por lenguaje y cadencia; Kafka solo transporta integración con sistemas externos. El diagrama muestra los módulos comerciales principales; `logistics`, `integration`, `audit` e `identity` (dentro de `platform`) se omiten por claridad.</figcaption>
 </figure>
 
 ### 3.3 Nivel 3 — Componentes internos del núcleo
@@ -349,11 +351,11 @@ Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox tr
 | 2 | Consultar precio y disponibilidad | Marketplace → Pricing / Inventory | Precio con desglose, versión y vigencia; ATP con timestamp y fuente |
 | 3 | Solicitar cotización por 50 unidades | Reseller → Sales | Se crea `Quote` + `QuoteVersion` inmutable con vigencia |
 | 4 | Aplicar descuento si excede umbral | Pricing | `DiscountRequested` → aprobación segregada (`DiscountApproved`) |
-| 5 | Emitir orden de compra | Reseller → Ordering | Requiere `Idempotency-Key`; valida crédito y contrato vigente |
+| 5 | Emitir orden de compra | Reseller → Ordering | Requiere `Idempotency-Key`; valida crédito y contrato vigente; crea la orden y la pasa a `PENDING_VALIDATION` con `OrderPlaced` + `OutboxEvent` en la misma transacción |
 | 6 | Reservar disponibilidad | Inventory | `InventoryReserved` con expiración; `UPDATE` condicional sobre ATP; concurrencia por `version` |
-| 7 | Confirmar orden | Ordering | Transición válida; escribe `OrderPlaced` + `OutboxEvent` en la misma transacción |
+| 7 | Confirmar orden | Ordering | Transición válida; escribe `OrderConfirmed` + `OutboxEvent` en la misma transacción |
 | 8 | Publicar evento | Outbox publisher → Kafka | Al menos una vez; reintentos con backoff; DLQ si falla |
-| 9 | Crear orden de venta / validar cartera | ERP | Consumidor idempotente por `eventId`; respuesta asíncrona `OrderConfirmed` o rechazo |
+| 9 | Crear orden de venta / validar cartera | ERP | Consumidor idempotente por `eventId`; respuesta asíncrona: acuse o rechazo (`OrderConfirmed` lo produce Ordering, no el ERP) |
 | 10 | Orden de compra al fabricante / drop-ship | ERP / Marketplace → Fabricante | Referencia externa guardada; reconciliación si no responde |
 | 11 | Despacho y logística | Logística | `ShipmentDispatched` → `ShipmentDelivered`; seriales y POD |
 | 12 | Facturar | ERP (factura fiscal) + Billing (documento comercial) | Una factura por orden de compra enviada (regla publicada del marketplace de canal) |
@@ -386,7 +388,7 @@ Forma técnica: **monolito modular Spring Boot 3 + PostgreSQL**, con **outbox tr
 | `OrderPlaced` | Ordering | ERP, CRM, Inventory, Billing, Audit | `orderId` | `eventId` + `orderId` en tabla de deduplicación |
 | `OrderConfirmed` | Ordering | Inventory, Fulfillment, Billing | `orderId` | Transición idempotente por estado esperado |
 | `InventoryReserved` | Inventory | Ordering | `skuId` + nodo | Reserva con `transactionId` único |
-| `InvoiceIssued` | Billing / ERP | Ordering, CRM, Audit | `orderId` | Número de factura único por orden |
+| `InvoiceIssued` | Billing | Ordering, CRM, Audit | `orderId` | Número de factura único por orden; la factura fiscal la emite el ERP con `externalRef` |
 | `SubscriptionActivated` | Subscriptions | Billing, CRM, Entitlement, Audit | `subscriptionId` | Alta única por contrato |
 | `SeatChanged` | Subscriptions | Billing, Manufacturer integration | `subscriptionId` | Delta firmado con `changeId` |
 | `RenewalDue` | Subscriptions | CRM, Sales, Notification | `subscriptionId` | Un aviso por periodo y umbral |
@@ -582,7 +584,7 @@ Las 4 fases no cambian el alcance: **los 24 módulos siguen en el mapa**; las fa
 
 | Etapa | Paquetes | Qué queda construido | Criterio de aceptación |
 |---|---|---|---|
-| E13 — Copiloto de ventas con IA | WF-44…47 | Servicio FastAPI con las 9 tools de lectura (token del usuario), RAG con citas sobre pgvector, `draft_quote` con HITL, golden set, red teaming y trazas | 0 precios inventados; el borrador no persiste sin confirmación; exactitud de tool ≥ 98 %, citas válidas ≥ 95 % (G7) |
+| E13 — Copiloto de ventas con IA | WF-44…47 | Servicio FastAPI con las 10 tools de lectura (las 9 de negocio de WF-44 más `search_knowledge`, con token del usuario), RAG con citas sobre pgvector, `draft_quote` con HITL, golden set, red teaming y trazas | 0 precios inventados; el borrador no persiste sin confirmación; exactitud de tool ≥ 98 %, citas válidas ≥ 95 % (G7) |
 | E14 — Operación, CI/CD y continuidad | WF-48…51 | Docker Compose y Dockerfiles, pipeline con gates de robustez, OpenTelemetry y dashboards, K8s/Helm, PITR y runbooks | `docker compose up` + smoke; pipeline rojo ante violación ArchUnit; restauración medida con RTO ≤ 2 h / RPO ≤ 5 min (G8) |
 
 **Criterios de salida:** el stack se levanta con un comando; el copiloto no puede responder precio sin tool; hay runbook de incidentes y tablero de SLO.
@@ -601,7 +603,7 @@ Las 4 fases no cambian el alcance: **los 24 módulos siguen en el mapa**; las fa
 
 - **Hecho (documentación):** `00_plan_maestro.md`, `01_modelo_negocio.md`, `02_modelo_dominio_completo.md`, este documento, `04_diagramas_uml.md` (28 diagramas, alineado con robustez), `05_robustez.md` (17 propiedades verificables P-01…P-17) y `06_plan_implementacion_detallado.md` (14 etapas, 51 paquetes, 9 gates, 160 sesiones), más el sitio HTML.
 - **Hecho (código):** `marketplace-core` con `Tenant`, `Partner`, `Product`, `Sku`, `PriceList`, `PriceListItem`, `Money`, `V1`–`V3`, `V14` y `V14_1`, `SalesOrder` (WF-26/WF-29), RLS, idempotencia HTTP, outbox/inbox y relay/sweeper/replay (WF-30 en código) y **106 pruebas en verde** (0 fallos, 0 omitidas). La prueba de integración PostgreSQL de WF-30 está pendiente.
-- **Siguiente bloque:** cerrar la prueba de integración de WF-30 (8 criterios), el primer commit de git y después E2–E4 según `06` §4–§8.
+- **Siguiente bloque:** cerrar la prueba de integración de WF-30 (8 criterios); después E4 → E2 → E3 según `06` §4–§8 (el primer commit ya existe: línea base `d89ed04` del 24-dic-2026).
 - **Planificado, no iniciado:** etapas E2–E14 (Fase 1 restante y Fases 2–4). Documentos pendientes con numeración fijada: `07_plan_90_dias.md`, `08_ai_copilot_y_mcp.md`, `09_integraciones_y_progress.md`, `10_story_bank.md` y `11_prueba_tecnica/`; repos `ai-copilot/`, `erp-integration/`, `infra/`.
 - **Pendiente de higiene:** repositorio git sin commit inicial (todo sin rastrear).
 

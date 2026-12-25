@@ -107,6 +107,9 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 "select count(*) from order_status_history where order_id = ? and actor_id = ?",
                 UUID.fromString(orderId), ACTOR)).isEqualTo(3);
         assertThat(contarEnTenant(a.tenantId(),
+                "select count(*) from outbox_event where aggregate_id = ? and event_type = 'OrderDraftCreated' and tenant_id = ?",
+                UUID.fromString(orderId), a.tenantId())).isEqualTo(1);
+        assertThat(contarEnTenant(a.tenantId(),
                 "select count(*) from outbox_event where aggregate_id = ? and event_type = 'OrderPlaced' and tenant_id = ?",
                 UUID.fromString(orderId), a.tenantId())).isEqualTo(1);
         assertThat(contarEnTenant(a.tenantId(),
@@ -144,7 +147,7 @@ class OrderPostgresTest extends AbstractPostgresTest {
         assertThat(contarEnTenant(escenario.tenantId(), "select count(*) from sales_order where tenant_id = ?",
                 escenario.tenantId())).isEqualTo(1);
         assertThat(contarEnTenant(escenario.tenantId(),
-                "select count(*) from outbox_event where tenant_id = ? and event_type = 'OrderPlaced'",
+                "select count(*) from outbox_event where tenant_id = ? and event_type = 'OrderDraftCreated'",
                 escenario.tenantId())).isEqualTo(1);
 
         // El registro de idempotencia quedo COMPLETED con la respuesta jsonb guardada.

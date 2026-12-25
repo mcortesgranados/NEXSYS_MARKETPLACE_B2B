@@ -9,6 +9,8 @@
 
 > **Revisión de coherencia 24-dic (segunda pasada).** `SM-06` (Shipment: `CREATED → PICKING → SHIPPED → IN_TRANSIT → DELIVERED`, alternos `FAILED`, `RETURNED`, `CANCELLED`) y los nombres `TrackingEvent`/`ProofOfDelivery` son la referencia para WF-38. La aprobación de descuento es `DiscountRequest` (CD-04); `QuoteApproval` (CD-06) queda como historial de decisiones. `draft_quote` (SD-06) devuelve un borrador sin persistir. `SD-01` usa el descuento del 12 % sobre umbral del 10 %.
 
+> **Fix pack de coherencia 24-dic-2026 (cuarta pasada).** `OrderDraftCreated` al crear el `DRAFT` y `OrderPlaced` en `submit` (SD-02, CD-07); la transición de backorder la ejecuta Ordering (CD-05); `PriceList.partnerTier`/`isPublic` y `PriceRule.scope`/`scopeRef` (CD-04); `QuoteRejected` en SM-01 y `InvoiceOverdue`/`CreditNoteIssued` en SM-05; estado real del código en §8 (8 paquetes, `integration` con api/app/domain/infra, `SalesOrderLine` y `OrderFulfillment` implementados).
+
 ---
 
 ## 1. Mapa de los 28 diagramas
@@ -154,6 +156,7 @@ Doce contextos, un diagrama por contexto. Las cajas con «agregado raíz» son l
 - `DiscountRequest` depende de `DiscountPolicy`: si el porcentaje pedido supera `requiresApprovalAbove`, exige aprobación; `maxPercent` es el tope duro.
 - `Promotion` (programas del fabricante) se omitió del dibujo; vive en el mismo contexto y se documenta en doc 02 §4.5.
 - Regla de oro visible en la nota: la IA no calcula precios, solo consulta y explica un `PriceCalculation`.
+- `PriceList` distingue `partnerTier` e `isPublic` (precedencia contrato → tier → pública) y `PriceRule` lleva `scope`/`scopeRef` para desempatar por especificidad SKU > PRODUCT > CATEGORY > MANUFACTURER (`05` §4.2, WF-16).
 
 ### 5.5 CD-05 · Inventario y disponibilidad
 
@@ -163,6 +166,7 @@ Doce contextos, un diagrama por contexto. Las cajas con «agregado raíz» son l
 - `StockItem` 1─* `AvailabilityPromise`: cada promesa es una foto con `source` y `observedAt`, no un número «en tiempo real» sin evidencia.
 - Invariantes: `onHand ≥ reserved + allocated + safetyStock` o backorder explícito; una reserva no supera el ATP; la reserva expirada se libera con evento; `version` habilita bloqueo optimista.
 - En cloud, la «disponibilidad» es capacidad y entitlement, no stock físico (ver CD-08).
+- La transición `BACKORDER → ALLOCATED` la ejecuta Ordering al consumir `InventoryReserved`; Inventory no escribe `SalesOrder` (regla de propiedad de `05` §2.1).
 
 ### 5.6 CD-06 · Carrito y cotización versionada
 
@@ -239,7 +243,7 @@ Una tabla de estados no impide un estado inválido; una máquina de estados sí.
 - **Alternos:** REJECTED (vuelve a DRAFT como versión corregida), CANCELLED, EXPIRED (vence `validUntil`) y SUPERSEDED (se creó una versión nueva).
 - **Transiciones prohibidas:** editar una versión `SENT`; convertir una `EXPIRED`; convertir dos veces.
 - **Aprobación de descuento:** aprobar crea una versión nueva N+1 recalculada en `APPROVED` y marca N como `SUPERSEDED`; rechazar deja N en `REJECTED`. `quote_approval` es historial de Sales y lo escribe `QuoteApprovalPort`.
-- **Eventos:** `QuoteVersioned`, `QuoteApproved`, `QuoteSent`, `QuoteAccepted`, `QuoteConverted`, `QuoteExpired`.
+- **Eventos:** `QuoteVersioned`, `QuoteApproved`, `QuoteSent`, `QuoteAccepted`, `QuoteConverted`, `QuoteExpired`, `QuoteRejected`.
 
 ### 6.2 SM-02 · SalesOrder
 
@@ -248,7 +252,7 @@ Una tabla de estados no impide un estado inválido; una máquina de estados sí.
 - **Camino principal:** DRAFT → PENDING_VALIDATION → CONFIRMED → ALLOCATED → PARTIALLY_FULFILLED → FULFILLED → INVOICED → CLOSED.
 - **Alternos:** ON_HOLD (crédito), BACKORDER (sin ATP), CANCELLED y RETURNED (RMA con nota crédito).
 - **Transiciones prohibidas:** confirmar sin crédito o sin ATP reservado; cancelar una orden facturada sin nota crédito.
-- **Eventos:** `OrderPlaced`, `OrderConfirmed`, `OrderAllocated`, `OrderPartiallyFulfilled`, `OrderFulfilled`, `OrderCancelled`.
+- **Eventos:** `OrderDraftCreated` (en `DRAFT`), `OrderPlaced` (en `submit`, `PENDING_VALIDATION`), `OrderConfirmed`, `OrderAllocated`, `OrderPartiallyFulfilled`, `OrderFulfilled`, `OrderCancelled`.
 
 ### 6.3 SM-03 · Subscription
 
@@ -276,7 +280,7 @@ Una tabla de estados no impide un estado inválido; una máquina de estados sí.
 - **Camino principal:** DRAFT → ISSUED → PARTIALLY_PAID → PAID, con OVERDUE al vencer el plazo.
 - **Alternos:** VOID (antes de emitir) y CREDITED (nota crédito total o parcial).
 - **Transiciones prohibidas:** modificar una factura emitida; emitir sin líneas.
-- **Eventos:** `InvoiceIssued`.
+- **Eventos:** `InvoiceIssued`, `InvoiceOverdue`, `CreditNoteIssued` (`PaymentReceived` lo produce Integration (ERP) y Billing lo consume para aplicar `PaymentAllocation`).
 
 ### 6.6 SM-06 · Shipment
 
@@ -355,14 +359,14 @@ Cada secuencia muestra una sola cosa que el sistema debe garantizar. Las llamada
 
 | Elemento del UML | Dónde vive en el diseño | Estado al 24-dic-2026 |
 |---|---|---|
-| PKG-01 (capas del módulo) | doc 03 §3.3 | `tenancy`, `ordering` y `shared` con api/app/domain/infra; `catalog`, `network`, `pricing`, `audit` e `integration` con domain/infra |
-| PKG-02 (módulos) | doc 03 §3.3 | 13 paquetes diseñados; 10 existen como código; ArchUnit en verde |
+| PKG-01 (capas del módulo) | doc 03 §3.3 | `tenancy`, `ordering`, `integration` y `shared` con api/app/domain/infra; `catalog`, `network`, `pricing` y `audit` con domain/infra |
+| PKG-02 (módulos) | doc 03 §3.3 | 13 contextos + `shared` diseñados; 8 paquetes existen como código (`tenancy`, `ordering`, `catalog`, `network`, `pricing`, `audit`, `integration`, `shared`); ArchUnit en verde |
 | CD-11 · `Tenant` | `tenancy/domain` | Implementado; `UserAccount`, `Role`, `AccessPolicy`, `AuditEvent` diseñados (`AuditEvent` con entidad) |
 | CD-03 · `Product`, `Sku` | `catalog/domain` | `Product` y `Sku` con estados; `Category`, `Attribute`, `Bundle` diseñados |
 | CD-01 · `Partner` | `network/domain` | `Partner` implementado; `Contract`, `Manufacturer`, `Supplier` diseñados |
 | CD-04 · `PriceList`, `PriceListItem` | `pricing/domain` | Implementados; `PriceRule` y `PriceCalculation` diseñados |
 | CD-04 · `Money` | `shared/domain/Money` | Implementado como objeto de valor |
-| CD-07 · `SalesOrder` | `ordering/domain` | Implementado (máquina de estados, historial, bloqueo optimista); `SalesOrderLine`, `PurchaseOrder`, `OrderFulfillment` diseñados |
+| CD-07 · `SalesOrder` | `ordering/domain` | Implementado (máquina de estados, historial, bloqueo optimista, `SalesOrderLine`, `OrderStatusHistory`, `OrderFulfillment`); `PurchaseOrder` diseñado |
 | CD-02, CD-05, CD-06, CD-08 a CD-10 | paquetes por construir | Diseñados en doc 02 §4 y en este documento; sin código todavía |
 | SM-01 a SM-07 | métodos de los agregados | `SM-02` implementada en `SalesOrder`; el resto definido aquí y en doc 02 §7 |
 | SD-02 · outbox + relay + inbox | `shared` + `integration` | `OutboxEvent`, `InboxMessage` e `IdempotencyRecord` implementados; relay, sweeper, replay e inbox en código (WF-30); prueba de integración PostgreSQL pendiente |

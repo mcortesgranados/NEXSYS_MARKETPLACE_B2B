@@ -8,6 +8,8 @@
 > **Revisión de coherencia 24-dic (segunda pasada).** Se fijó un único dueño de la aprobación de descuento (`DiscountRequest`; `quote_approval` es historial), `draft_quote` no persiste, el catálogo de error se declara abierto y con `PRECONDITION_FAILED`, las tablas hijas llevan `tenant_id` desnormalizado para RLS (V3/V12), la fórmula de hash de auditoría es la de §7.3 y el SLO de confirmación de orden es p95 < 2 s (`06` WF-50 se alineó a este número).
 >
 > **Revisión de diseño 24-dic (tercera pasada).** Se cerraron las decisiones de propiedad de cotización (Sales dueño; pricing llama a `QuoteApprovalPort`), el sobre de eventos (`correlationId`, `causationId`, `aggregateVersion` y orden por agregado), la contabilidad de stock (`reserved`/`allocated`), el libro de cupo (`P-17`), la facturación de suscripciones (origen de `Invoice`), el congelamiento de FX/impuesto, la convención de esquema (tenant vs referencia global), la matriz de idempotencia y el orden WF-29 → WF-25/WF-26. Detalle en §11 y en `06` §11.3.
+>
+> **Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría).** El job `expire-reservations` deja la reserva en `EXPIRED` (§2.3, §5.3); `ETag`/`If-Match` se aplica desde el primer recurso versionado que lo exponga (WF-23, WF-26), no como requisito global (§2.2); la transición `BACKORDER → ALLOCATED` la hace Ordering al consumir `InventoryReserved` (§2.3); la paginación distingue offset y cursor (§7.4); se añaden a §5.3 los jobs `expire-carts`, `reconcile-stock`, `reconcile-credit` y `reconcile-invoices-erp`.
 
 ---
 
@@ -57,7 +59,7 @@ La regla de interpretación: si una propiedad no se cumple, el sistema debe qued
 | Relay de outbox | Kafka no confirma | Reclamo del mismo evento (misma clave de partición) | 10 intentos; luego estado `FAILED` y alerta; replay manual |
 | Llamada externa | Timeout o 5xx | Solo verbos idempotentes, con la misma clave de idempotencia | 2 reintentos; circuit breaker (§3.4) |
 
-La API expone la versión como `ETag`. En `PATCH`/`PUT` de recursos versionados, `If-Match` es obligatorio; si no coincide → `412 PRECONDITION_FAILED`. Un conflicto de versión nunca se resuelve con «el último gana».
+La API expone la versión como `ETag`. En `PATCH`/`PUT` de recursos versionados, `If-Match` es obligatorio; si no coincide → `412 PRECONDITION_FAILED`. Un conflicto de versión nunca se resuelve con «el último gana». Este contrato entra en vigor con el primer recurso mutable versionado que lo exponga (WF-23/WF-26) y se añade al DoD de cada recurso versionado nuevo; no es un requisito global de E1 ni de E2.
 
 ### 2.3 No sobreventa: la reserva es una operación condicional
 
@@ -75,7 +77,7 @@ UPDATE stock_item
 - **Confirmar** una reserva es también condicional: `UPDATE stock_reservation SET status = 'CONFIRMED' WHERE id = :id AND status = 'HELD' AND expires_at > now()`; en la misma transacción `stock_item` pasa la cantidad de `reserved` a `allocated` (`reserved = reserved - :qty, allocated = allocated + :qty`); 0 filas → `409 RESERVATION_EXPIRED`, la orden pasa a `ON_HOLD` o `BACKORDER`.
 - **Contadores:** `reserved` es la cantidad de reservas `HELD`; `allocated` es la cantidad de reservas `CONFIRMED` aún no despachadas. Liberar una `HELD` resta `reserved`; liberar una `CONFIRMED` resta `allocated`; despachar resta `allocated` y `on_hand` con movimiento `OUT`. El `CHECK` de la fila impide que cualquier resta deje el contador negativo.
 - **Expiración**: barrido cada 60 s con `SELECT … WHERE status = 'HELD' AND expires_at <= now() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED`; cada reserva vencida pasa a `EXPIRED`, genera movimiento `RELEASE`, **resta** `reserved` y publica `InventoryReleased` con `reason = EXPIRED`.
-- **Backorder:** si no hay ATP y `backorderAllowed`, la línea queda en `BACKORDER` y la orden puede confirmarse con esa línea; cuando llega stock, `BackorderService` reserva y confirma la línea (`HELD → CONFIRMED`) y la orden pasa `BACKORDER → ALLOCATED`. Si no llega stock, la orden sigue en `BACKORDER` o se cancela.
+- **Backorder:** si no hay ATP y `backorderAllowed`, la línea queda en `BACKORDER` y la orden puede confirmarse con esa línea; cuando llega stock, `BackorderService` (Inventory) reserva y confirma la línea (`HELD → CONFIRMED`) y publica `InventoryReserved`; **Ordering**, dueño de `SalesOrder`, la pasa `BACKORDER → ALLOCATED` al consumirlo (Inventory no escribe la orden). Si no llega stock, la orden sigue en `BACKORDER` o se cancela.
 - **Multi-nodo**: el reparto se hace en orden determinista por prioridad de nodo y `stockItemId`, para que dos órdenes concurrentes no elijan rutas distintas de forma arbitraria.
 - **Cloud**: el «stock» es capacidad de asientos; se protege con `version` en `Subscription` y la condición `quantity + :delta >= 0` (§2.4). La escasez de asientos se gestiona con entitlement del fabricante, no con `stock_item`.
 
@@ -236,7 +238,7 @@ La IA no participa en este cálculo: consulta un `PriceCalculation` ya emitido y
 
 | Job | Frecuencia | Lote | Reclamo | Efecto idempotente | Alerta si… |
 |---|---|---|---|---|---|
-| `expire-reservations` | 60 s | 500 | `FOR UPDATE SKIP LOCKED` | `RELEASED` + `InventoryReleased(reason=EXPIRED)` | lag del barrido > 5 min |
+| `expire-reservations` | 60 s | 500 | `FOR UPDATE SKIP LOCKED` | `EXPIRED` + `InventoryReleased(reason=EXPIRED)` | lag del barrido > 5 min |
 | `expire-quotes` | 15 min | 500 | igual | `EXPIRED` si `validUntil` pasó | — |
 | `renewal-due` | diario 06:00 | por suscripción | cursor | `RenewalDue` único por `(suscripción, dueDate, umbral)` | renovaciones sin cotizar > umbral |
 | `invoice-overdue` | diario | 1000 | igual | `OVERDUE` si `dueAt < hoy` | cartera vencida |
@@ -246,6 +248,10 @@ La IA no participa en este cálculo: consulta un `PriceCalculation` ya emitido y
 | `audit-chain-verify` | diario | por tenant | cursor | recalcula y compara la cadena de hash | cadena rota ⇒ alerta crítica |
 | `purge-idempotency` | diario | 5000 | igual | borra registros con `expires_at < now()` | — |
 | `reconcile-crm` | semanal | 500 | cursor | sincroniza contactos y oportunidades sin PII | cualquier fallo |
+| `expire-carts` | 15 min | 500 | cursor | `EXPIRED` + `CartExpired` (WF-22) | — |
+| `reconcile-stock` | diaria | por nodo | cursor | `stock_item.on_hand` ↔ suma de `stock_movement`; diferencia → `ADJUST` auditado y `ReconciliationMismatch` (WF-21) | cualquier diferencia |
+| `reconcile-credit` | diaria | por partner | cursor | cartera del ERP ↔ `credit_account`; diferencia → recalcular cupo y bloquear si corresponde (WF-27/WF-41) | cualquier diferencia |
+| `reconcile-invoices-erp` | diaria | 1000 | cursor | `invoice` ↔ ERP (total, estado, `issued_at`); diferencia → caso de Finanzas, nunca editar la factura (WF-41) | cualquier diferencia |
 
 Todo job es paginado, con cursor y con avance registrado; ninguno hace `SELECT` de la tabla completa. Los jobs corren con un contexto de tenant explícito y dejan `AuditEvent` cuando cambian estado de negocio.
 
@@ -323,7 +329,7 @@ Cada compensación deja: el evento que la originó (`correlationId`), el comando
 ### 7.4 Superficie de API y errores
 
 - Errores RFC 9457 (`application/problem+json`) con `code` estable, `correlationId`, `tenantId` y campos de detalle (`errors[]`, `retryAfter`); la cabecera `X-Correlation-Id` viaja en toda respuesta (WF-02). El catálogo canónico —código, HTTP, paquete dueño y condición— está en `06` §11.3; el enum `ErrorCode` es la semilla y cada paquete agrega su constante con prueba, sin sinónimos.
-- Límites: cuerpo ≤ 1 MB, página ≤ 200 elementos, timeout de petición 10 s, paginación por cursor. Validación en el borde (formato) y en el dominio (reglas); el total enviado por el cliente nunca se acepta: se recalcula.
+- Límites: cuerpo ≤ 1 MB, página ≤ 200 elementos, timeout de petición 10 s; paginación con offset en listados de negocio y cursor opaco en listados append-only o de alto volumen (`02` §9). Validación en el borde (formato) y en el dominio (reglas); el total enviado por el cliente nunca se acepta: se recalcula.
 - Contratos OpenAPI 3.1 versionados; un cambio incompatible rompe CI y exige nueva versión de endpoint.
 
 ### 7.5 Gobernanza de la IA

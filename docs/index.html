@@ -2135,7 +2135,7 @@ html[data-theme="dark"] .doc blockquote {
 <li>Catálogo centralizado, productos y SKU.</li>
 </ul>
 <blockquote>
-<p>La correspondencia exacta módulo → etapa está en <code>02</code> §3 (columna Fase), <code>03</code> §10.7 y <code>06</code> §11.1. Inventario y disponibilidad (módulos 9 y 10) pertenecen a la Fase 2.</p>
+<p>La correspondencia exacta módulo → etapa está en <code>02</code> §3 (columna Fase), <code>03</code> §10.7 y <code>06</code> §11.1. Inventario y disponibilidad (módulos 9 y 10) pertenecen a la Fase 2. Las viñetas de cada fase son capacidades: cuando una no tiene módulo numerado propio se indica con su WF.</p>
 </blockquote>
 <h3 id="plan-fase-2-motor-transaccional">Fase 2 — Motor transaccional</h3>
 <ul>
@@ -2145,8 +2145,9 @@ html[data-theme="dark"] .doc blockquote {
 <li>Cotizaciones versionadas.</li>
 <li>Órdenes de compra.</li>
 <li>Order Management.</li>
-<li>Inventario reservado, ATP y backorder.</li>
-<li>Reglas de crédito y cupo.</li>
+<li>Inventarios (reservas, movimientos y backorder) — módulo 9.</li>
+<li>Disponibilidad (ATP con fecha y fuente) — módulo 10.</li>
+<li>Libro de crédito y cupo dentro de la orden — sin módulo numerado propio: se implementa en WF-27 (módulos 14 y 19).</li>
 </ul>
 <h3 id="plan-fase-3-ingresos-recurrentes-y-cumplimiento">Fase 3 — Ingresos recurrentes y cumplimiento</h3>
 <ul>
@@ -2157,8 +2158,8 @@ html[data-theme="dark"] .doc blockquote {
 <li>Integración ERP.</li>
 <li>Integración CRM.</li>
 <li>Integración con fabricantes.</li>
-<li>Portales/API de aprovisionamiento.</li>
-<li>Conciliación y cartera. Comisiones y rebates <strong>no</strong> tienen módulo en el mapa de 24 y quedan fuera del plan base hasta confirmar el requisito (<code>06</code> §3.7).</li>
+<li>Portales/API de aprovisionamiento (capacidad de WF-43 dentro de los módulos 20–22; sin módulo numerado propio).</li>
+<li>Conciliación y cartera (capacidad de WF-33/WF-41; sin módulo numerado propio). Comisiones y rebates <strong>no</strong> tienen módulo en el mapa de 24 y quedan fuera del plan base hasta confirmar el requisito (<code>06</code> §3.7).</li>
 </ul>
 <h3 id="plan-fase-4-inteligencia-y-operacion">Fase 4 — Inteligencia y operación</h3>
 <ul>
@@ -2375,7 +2376,7 @@ html[data-theme="dark"] .doc blockquote {
 </ol>
 <hr />
 <h2 id="plan-13-siguiente-paso-inmediato">13. Siguiente paso inmediato</h2>
-<p>El diseño del núcleo está cerrado en <code>01</code>–<code>06</code> (el estado real del código y del tablero, en <code>AI_CONTEXT.md</code> §3 y §7). El siguiente paso es cerrar la prueba de integración de <strong>WF-30</strong> (8 criterios de <code>06</code> WF-30) y hacer el primer commit de git; después, seguir E2–E4 según <code>06</code> §4–§8. El orden, las pruebas de aceptación y el corte de demo por sesiones están en <code>06_plan_implementacion_detallado.md</code> §4, §6 y §9.</p>
+<p>El diseño del núcleo está cerrado en <code>01</code>–<code>06</code> (el estado real del código y del tablero, en <code>AI_CONTEXT.md</code> §3 y §7). El primer commit ya existe (línea base <code>d89ed04</code>, 24-dic-2026). El siguiente paso es cerrar la prueba de integración de <strong>WF-30</strong> (8 criterios de <code>06</code> WF-30); después, seguir E4 → E2 → E3 según <code>06</code> §4–§8. El orden, las pruebas de aceptación y el corte de demo por sesiones están en <code>06_plan_implementacion_detallado.md</code> §4, §6 y §9.</p>
         </section>
 
         <section class="doc" id="modulo-1" data-number="02" aria-label="Módulo 1: modelo de negocio">
@@ -3097,6 +3098,7 @@ html[data-theme="dark"] .doc blockquote {
 <h2 id="dominio-agregados-datos-apis-y-fases-para-cubrir-los-24-modulos">Agregados, datos, APIs y fases para cubrir los 24 módulos</h2>
 <blockquote>
 <p><strong>Alcance:</strong> este documento es el mapa maestro del marketplace completo. Cada uno de los 24 módulos tiene un bounded context, un agregado responsable, tablas, reglas, eventos y una superficie de API. La implementación se hace por fases, pero ningún módulo queda fuera del diseño.</p>
+<p><strong>Fix pack de coherencia 24-dic-2026 (cuarta pasada, cierre de la auditoría de diseño).</strong> Se incorporaron al modelo: <code>reservedAmount</code> y la vista <code>credit_account</code>/<code>credit_exposure</code> (libro de cupo, P-17); <code>stock_reservation.order_line_id</code> con su único parcial, <code>serial.active_shipment_id</code>, <code>payment_allocation</code>, <code>quote_transition</code>, <code>renewal UNIQUE (subscription_id, due_date)</code> y la cadena de auditoría (<code>sequence</code>, <code>hash</code>, <code>previous_hash</code>, <code>before_hash</code>, <code>after_hash</code>, <code>audit_chain_head</code>); <code>PriceList.partnerTier</code>/<code>isPublic</code> y <code>PriceRule.scope</code>/<code>scopeRef</code>; <code>SalesOrder.quoteVersionId</code>; eventos <code>OrderDraftCreated</code> (al crear el <code>DRAFT</code>) y <code>OrderPlaced</code> (en <code>submit</code>); <code>PaymentReceived</code> con productor único <code>Integration (ERP)</code>; la transición de backorder la ejecuta Ordering. Detalle en <code>outputs/auditoria_diseno_2026-12-24.md</code>.</p>
 </blockquote>
 <hr />
 <h2 id="dominio-1-decision-de-alcance">1. Decisión de alcance</h2>
@@ -3439,7 +3441,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><code>PartnerAddress</code>: <code>id</code>, <code>partnerId</code>, <code>type</code> (FISCAL, SHIPPING), <code>line1</code>, <code>city</code>, <code>region</code>, <code>country</code>, <code>postalCode</code>.</li>
 <li><code>EndCustomer</code>: <code>id</code>, <code>tenantId</code>, <code>resellerId</code>, <code>legalName</code>, <code>taxId</code>, <code>segment</code>, <code>country</code>, <code>status</code>.</li>
 <li><code>PartnerCertification</code>: ver <code>Certification</code>.</li>
-<li><code>CreditAccount</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>currency</code>, <code>limitAmount</code>, <code>consumedAmount</code>, <code>version</code> (espejo local del cupo; la fuente de verdad del crédito se decide en descubrimiento, ver <code>06</code> WF-27).</li>
+<li><code>CreditAccount</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>currency</code>, <code>limitAmount</code>, <code>reservedAmount</code>, <code>consumedAmount</code>, <code>version</code>. Es el libro local del cupo: <code>available = limitAmount − reservedAmount − consumedAmount</code>; <code>reservedAmount</code> son las órdenes confirmadas aún no facturadas y <code>consumedAmount</code> es la cartera facturada impaga. El límite se reconcilia a diario con el ERP (<code>05</code> §2.6, <code>06</code> WF-27); la vista de lectura <code>credit_exposure</code> proyecta <code>reservedAmount + consumedAmount</code> y no se usa para decidir.</li>
 </ul>
 <p><strong>Invariantes:</strong></p>
 <ul>
@@ -3486,9 +3488,9 @@ html[data-theme="dark"] .doc blockquote {
 <h3 id="dominio-45-pricing-engine-y-descuentos">4.5 Pricing Engine y descuentos</h3>
 <p><strong>Agregado:</strong> <code>PriceList</code></p>
 <ul>
-<li><code>PriceList</code>: <code>id</code>, <code>tenantId</code>, <code>manufacturerId</code>, <code>contractId</code>, <code>name</code>, <code>currency</code>, <code>validFrom</code>, <code>validTo</code>, <code>status</code>, <code>version</code>.</li>
+<li><code>PriceList</code>: <code>id</code>, <code>tenantId</code>, <code>manufacturerId</code>, <code>contractId</code>, <code>name</code>, <code>currency</code>, <code>partnerTier</code>, <code>isPublic</code>, <code>validFrom</code>, <code>validTo</code>, <code>status</code>, <code>version</code>. Resolución de lista (<code>05</code> §4.2): contrato vigente del partner y fabricante → lista por <code>partnerTier</code> → lista pública (<code>isPublic</code>).</li>
 <li><code>PriceListItem</code>: <code>id</code>, <code>priceListId</code>, <code>skuId</code>, <code>listPrice</code>, <code>minimumQuantity</code>, <code>termMonths</code>, <code>priceBasis</code> (PER_UNIT, PER_SEAT, PER_TERM), <code>priority</code>.</li>
-<li><code>PriceRule</code>: <code>id</code>, <code>priceListId</code>, <code>ruleType</code> (VOLUME, PARTNER_TIER, PROMOTION, CONTRACT, DEAL), <code>conditionsJson</code>, <code>adjustmentType</code> (PERCENT, FIXED), <code>value</code>, <code>priority</code>, <code>stackable</code>, <code>validFrom</code>, <code>validTo</code>.</li>
+<li><code>PriceRule</code>: <code>id</code>, <code>priceListId</code>, <code>ruleType</code> (VOLUME, PARTNER_TIER, PROMOTION, CONTRACT, DEAL), <code>scope</code> (SKU, PRODUCT, CATEGORY, MANUFACTURER), <code>scopeRef</code>, <code>conditionsJson</code>, <code>adjustmentType</code> (PERCENT, FIXED), <code>value</code>, <code>priority</code>, <code>stackable</code>, <code>validFrom</code>, <code>validTo</code>. El desempate por prioridad usa la especificidad <code>SKU &gt; PRODUCT &gt; CATEGORY &gt; MANUFACTURER</code>.</li>
 <li><code>PriceCalculation</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>skuId</code>, <code>quantity</code>, <code>termMonths</code>, <code>currency</code>, <code>basePrice</code>, <code>discountTotal</code>, <code>finalPrice</code>, <code>breakdownJson</code>, <code>priceListVersion</code>, <code>calculatedAt</code>, <code>validUntil</code>, <code>inputsHash</code>.</li>
 <li><code>Promotion</code>: <code>id</code>, <code>tenantId</code>, <code>manufacturerId</code>, <code>code</code>, <code>name</code>, <code>type</code>, <code>validFrom</code>, <code>validTo</code>, <code>status</code>, <code>conditionsJson</code>, <code>benefitJson</code>, <code>stackable</code>.</li>
 <li><code>DiscountPolicy</code>: <code>id</code>, <code>tenantId</code>, <code>manufacturerId</code>, <code>partnerTier</code>, <code>maxPercent</code>, <code>requiresApprovalAbove</code>, <code>status</code>.</li>
@@ -3519,7 +3521,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><code>onHand &gt;= reserved + allocated + safetyStock</code> o se genera backorder explícito.</li>
 <li><strong>Semántica de contadores:</strong> <code>reserved</code> es la cantidad retenida por reservas <code>HELD</code>; <code>allocated</code> es la cantidad comprometida por reservas <code>CONFIRMED</code> aún no despachadas. <code>ATP = onHand − reserved − allocated − safetyStock</code>.</li>
 <li><strong>Transiciones de contadores:</strong> reservar suma <code>reserved</code>; confirmar la reserva resta <code>reserved</code> y suma <code>allocated</code>; liberar una <code>HELD</code> resta <code>reserved</code>; liberar una <code>CONFIRMED</code> resta <code>allocated</code>; despachar resta <code>allocated</code> y <code>onHand</code> con movimiento <code>OUT</code>; una reserva <code>HELD</code> vencida pasa a <code>EXPIRED</code> y resta <code>reserved</code>.</li>
-<li>Un backorder se resuelve cuando llega stock: la línea se reserva y confirma y la orden pasa <code>BACKORDER → ALLOCATED</code>; si no hay stock, sigue en <code>BACKORDER</code>.</li>
+<li>Un backorder se resuelve cuando llega stock: Inventory reserva y confirma la línea y publica <code>InventoryReserved</code>; Ordering, dueño de <code>SalesOrder</code>, la pasa <code>BACKORDER → ALLOCATED</code>; si no hay stock, sigue en <code>BACKORDER</code>.</li>
 <li>Una reserva no puede superar el ATP del nodo.</li>
 <li>Una reserva expirada se libera y genera evento.</li>
 <li>El ATP siempre tiene <code>observedAt</code> y <code>source</code>; no se muestra stock “en tiempo real” sin esa evidencia.</li>
@@ -3554,7 +3556,7 @@ html[data-theme="dark"] .doc blockquote {
 <h3 id="dominio-48-ordenes-de-compra-y-order-management">4.8 Órdenes de compra y Order Management</h3>
 <p><strong>Agregado:</strong> <code>SalesOrder</code></p>
 <ul>
-<li><code>SalesOrder</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>endCustomerId</code>, <code>quoteId</code>, <code>customerPoId</code>, <code>status</code>, <code>currency</code>, <code>subtotal</code>, <code>discountTotal</code>, <code>taxTotal</code>, <code>total</code>, <code>fxRate</code>, <code>fxRateDate</code>, <code>fxSource</code>, <code>creditStatus</code>, <code>idempotencyKey</code>, <code>version</code>.</li>
+<li><code>SalesOrder</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>endCustomerId</code>, <code>quoteId</code>, <code>quoteVersionId</code>, <code>customerPoId</code>, <code>status</code>, <code>currency</code>, <code>subtotal</code>, <code>discountTotal</code>, <code>taxTotal</code>, <code>total</code>, <code>fxRate</code>, <code>fxRateDate</code>, <code>fxSource</code>, <code>creditStatus</code>, <code>idempotencyKey</code>, <code>version</code>.</li>
 <li><code>SalesOrderLine</code>: <code>id</code>, <code>orderId</code>, <code>skuId</code>, <code>quantity</code>, <code>termMonths</code>, <code>unitPrice</code>, <code>discountAmount</code>, <code>taxRate</code>, <code>taxAmount</code>, <code>total</code>, <code>reservationId</code>, <code>status</code>.</li>
 <li><code>PurchaseOrder</code>: <code>id</code>, <code>tenantId</code>, <code>partnerId</code>, <code>type</code> (CUSTOMER, SUPPLIER), <code>poNumber</code>, <code>supplierId</code>, <code>status</code>, <code>currency</code>, <code>total</code>, <code>requestedDate</code>, <code>externalRef</code>.</li>
 <li><code>OrderFulfillment</code>: <code>id</code>, <code>orderId</code>, <code>type</code> (STOCK, DROP_SHIP, PROVISIONING), <code>supplierId</code>, <code>inventoryNodeId</code>, <code>shipmentId</code>, <code>status</code>.</li>
@@ -3571,7 +3573,7 @@ html[data-theme="dark"] .doc blockquote {
 <li>La PO del cliente es un documento de referencia; no reemplaza la orden interna.</li>
 </ul>
 <p><strong>Estados:</strong> <code>DRAFT → PENDING_VALIDATION → CONFIRMED → ALLOCATED → PARTIALLY_FULFILLED → FULFILLED → INVOICED → CLOSED</code>; alternos <code>ON_HOLD</code>, <code>BACKORDER</code>, <code>CANCELLED</code>, <code>RETURNED</code>.</p>
-<p><strong>Eventos:</strong> <code>OrderPlaced</code>, <code>OrderConfirmed</code>, <code>OrderAllocated</code>, <code>OrderPartiallyFulfilled</code>, <code>OrderFulfilled</code>, <code>OrderCancelled</code>, <code>PurchaseOrderIssued</code>.</p>
+<p><strong>Eventos:</strong> <code>OrderDraftCreated</code> (al crear la orden en <code>DRAFT</code>), <code>OrderPlaced</code> (al pasar a <code>PENDING_VALIDATION</code> en <code>submit</code>), <code>OrderConfirmed</code>, <code>OrderAllocated</code>, <code>OrderPartiallyFulfilled</code>, <code>OrderFulfilled</code>, <code>OrderCancelled</code>, <code>PurchaseOrderIssued</code>.</p>
 <h3 id="dominio-49-facturacion">4.9 Facturación</h3>
 <p><strong>Agregado:</strong> <code>Invoice</code></p>
 <ul>
@@ -3590,7 +3592,7 @@ html[data-theme="dark"] .doc blockquote {
 <li>Una factura tiene <strong>un solo origen</strong> (<code>ORDER</code>, <code>SUBSCRIPTION</code>, <code>SEAT_CHANGE</code> o <code>RENEWAL</code>), con <code>UNIQUE (tenant_id, source_type, source_id)</code>; la factura de suscripción, la de cambio de asientos y la de renovación usan el mismo agregado <code>Invoice</code> y se emiten al recibir <code>SubscriptionActivated</code>, <code>SeatChanged</code> y <code>RenewalCompleted</code> (WF-31/32/34/35/36).</li>
 </ul>
 <p><strong>Estados:</strong> <code>DRAFT → ISSUED → PARTIALLY_PAID → PAID</code>; alternos <code>OVERDUE</code>, <code>VOID</code>, <code>CREDITED</code>.</p>
-<p><strong>Eventos:</strong> <code>InvoiceIssued</code>, <code>InvoiceOverdue</code>, <code>CreditNoteIssued</code>, <code>PaymentReceived</code>.</p>
+<p><strong>Eventos:</strong> <code>InvoiceIssued</code>, <code>InvoiceOverdue</code>, <code>CreditNoteIssued</code>. <code>PaymentReceived</code> no lo produce Billing: lo produce <code>Integration (ERP)</code> al recibir el pago y Billing lo consume para aplicar <code>PaymentAllocation</code>.</p>
 <h3 id="dominio-410-suscripciones-y-renovaciones">4.10 Suscripciones y renovaciones</h3>
 <p><strong>Agregado:</strong> <code>Subscription</code></p>
 <ul>
@@ -3619,7 +3621,7 @@ html[data-theme="dark"] .doc blockquote {
 <ul>
 <li><code>Shipment</code>: <code>id</code>, <code>tenantId</code>, <code>orderId</code>, <code>carrier</code>, <code>trackingNumber</code>, <code>status</code>, <code>shippedAt</code>, <code>deliveredAt</code>, <code>version</code>.</li>
 <li><code>ShipmentLine</code>: <code>id</code>, <code>shipmentId</code>, <code>orderLineId</code>, <code>quantity</code>, <code>serialId</code>.</li>
-<li><code>Serial</code>: <code>id</code>, <code>skuId</code>, <code>serialNumber</code>, <code>status</code>, <code>warehouseId</code>, <code>warrantyStart</code>, <code>warrantyEnd</code>.</li>
+<li><code>Serial</code>: <code>id</code>, <code>skuId</code>, <code>serialNumber</code>, <code>status</code>, <code>warehouseId</code>, <code>warrantyStart</code>, <code>warrantyEnd</code>, <code>activeShipmentId</code> (índice único parcial; se limpia al entregar o devolver).</li>
 <li><code>TrackingEvent</code>: <code>id</code>, <code>shipmentId</code>, <code>code</code>, <code>description</code>, <code>occurredAt</code>, <code>source</code>.</li>
 <li><code>ProofOfDelivery</code>: <code>id</code>, <code>shipmentId</code>, <code>receivedBy</code>, <code>documentUrl</code>, <code>deliveredAt</code>.</li>
 <li><code>Rma</code>: <code>id</code>, <code>tenantId</code>, <code>orderId</code>, <code>serialId</code>, <code>reason</code>, <code>status</code>, <code>resolution</code>, <code>createdAt</code>.</li>
@@ -3653,7 +3655,8 @@ html[data-theme="dark"] .doc blockquote {
 <h3 id="dominio-413-seguridad-y-auditoria">4.13 Seguridad y auditoría</h3>
 <ul>
 <li><code>AccessPolicy</code>: <code>id</code>, <code>tenantId</code>, <code>role</code>, <code>resource</code>, <code>action</code>, <code>conditionJson</code>, <code>effect</code>.</li>
-<li><code>AuditEvent</code>: <code>id</code>, <code>tenantId</code>, <code>actorId</code>, <code>action</code>, <code>resourceType</code>, <code>resourceId</code>, <code>beforeJson</code>, <code>afterJson</code>, <code>ip</code>, <code>correlationId</code>, <code>occurredAt</code>.</li>
+<li><code>AuditEvent</code>: <code>id</code>, <code>tenantId</code>, <code>sequence</code>, <code>hash</code>, <code>previousHash</code>, <code>actorId</code>, <code>action</code>, <code>resourceType</code>, <code>resourceId</code>, <code>beforeJson</code>, <code>afterJson</code>, <code>beforeHash</code>, <code>afterHash</code>, <code>ip</code>, <code>correlationId</code>, <code>occurredAt</code>. <code>sequence</code> es monótona por tenant y <code>hash</code> encadena <code>previousHash</code> según la fórmula de <code>05</code> §7.3; <code>beforeHash</code>/<code>afterHash</code> son la huella del antes/después redactado.</li>
+<li><code>AuditChainHead</code>: <code>tenantId</code>, <code>lastSequence</code>, <code>lastHash</code>. Una fila por tenant; se actualiza con <code>FOR UPDATE</code> y un trigger solo permite avanzar <code>lastSequence</code> (no rebobinar).</li>
 </ul>
 <p><strong>Invariantes:</strong></p>
 <ul>
@@ -3838,9 +3841,9 @@ ShipmentLine 0..1 ── 1 Serial
 </tr>
 <tr>
 <td><code>stock_reservation</code></td>
-<td><code>id</code>, <code>stock_item_id</code>, <code>order_id</code>, <code>quantity</code>, <code>status</code>, <code>expires_at</code></td>
-<td>Índice por order/status</td>
-<td></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>stock_item_id</code>, <code>order_id</code>, <code>order_line_id</code>, <code>quantity</code>, <code>status</code>, <code>expires_at</code></td>
+<td>Índice por order/status; <code>UNIQUE (order_line_id) WHERE status IN ('HELD','CONFIRMED')</code></td>
+<td>Una línea no puede tener dos reservas activas (<code>05</code> §2.3/§3.2, WF-20)</td>
 </tr>
 <tr>
 <td><code>availability_promise</code></td>
@@ -3882,7 +3885,13 @@ ShipmentLine 0..1 ── 1 Serial
 <td><code>quote_approval</code></td>
 <td><code>id</code>, <code>quote_id</code>, <code>quote_version_id</code>, <code>approver_id</code>, <code>status</code>, <code>reason</code></td>
 <td>Índice por quote/status</td>
-<td></td>
+<td>Historial de decisiones; dueño Sales (<code>05</code> §2.4)</td>
+</tr>
+<tr>
+<td><code>quote_transition</code></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>quote_id</code>, <code>quote_version_id</code>, <code>from_status</code>, <code>to_status</code>, <code>reason</code>, <code>actor_id</code>, <code>occurred_at</code></td>
+<td>Índice por quote/fecha</td>
+<td>Append-only; una fila por transición (WF-23)</td>
 </tr>
 <tr>
 <td><code>purchase_order</code></td>
@@ -3898,7 +3907,7 @@ ShipmentLine 0..1 ── 1 Serial
 </tr>
 <tr>
 <td><code>sales_order_line</code></td>
-<td><code>id</code>, <code>order_id</code>, <code>sku_id</code>, <code>quantity</code>, <code>term_months</code>, <code>unit_price</code>, <code>tax_rate</code>, <code>total</code>, <code>reservation_id</code></td>
+<td><code>id</code>, <code>order_id</code>, <code>sku_id</code>, <code>quantity</code>, <code>term_months</code>, <code>unit_price</code>, <code>discount_amount</code>, <code>tax_rate</code>, <code>tax_amount</code>, <code>total</code>, <code>reservation_id</code>, <code>status</code></td>
 <td>Check <code>quantity &gt; 0</code></td>
 <td></td>
 </tr>
@@ -3927,6 +3936,12 @@ ShipmentLine 0..1 ── 1 Serial
 <td></td>
 </tr>
 <tr>
+<td><code>payment_allocation</code></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>invoice_id</code>, <code>payment_reference</code>, <code>amount</code>, <code>allocated_at</code></td>
+<td><code>unique(tenant_id, payment_reference)</code>; índice por invoice</td>
+<td>Un pago por referencia externa (<code>05</code> §3.2, WF-33)</td>
+</tr>
+<tr>
 <td><code>subscription</code></td>
 <td><code>id</code>, <code>tenant_id</code>, <code>partner_id</code>, <code>sku_id</code>, <code>quantity</code>, <code>term_months</code>, <code>start_date</code>, <code>end_date</code>, <code>auto_renew</code>, <code>status</code></td>
 <td>Check <code>quantity &gt;= 0</code></td>
@@ -3947,8 +3962,14 @@ ShipmentLine 0..1 ── 1 Serial
 <tr>
 <td><code>renewal</code></td>
 <td><code>id</code>, <code>subscription_id</code>, <code>due_date</code>, <code>status</code>, <code>quote_id</code>, <code>order_id</code></td>
-<td>Índice por due_date/status</td>
-<td></td>
+<td><code>unique(subscription_id, due_date)</code>; índice por due_date/status</td>
+<td>Una renovación por suscripción y periodo (<code>05</code> §3.2, WF-36)</td>
+</tr>
+<tr>
+<td><code>credit_account</code></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>partner_id</code>, <code>currency</code>, <code>limit_amount</code>, <code>reserved_amount</code>, <code>consumed_amount</code>, <code>version</code></td>
+<td><code>unique(tenant_id, partner_id, currency)</code>; <code>CHECK (limit_amount &gt;= 0 AND reserved_amount &gt;= 0 AND consumed_amount &gt;= 0)</code></td>
+<td>Libro local del cupo (<code>05</code> §2.6, P-17); lectura <code>credit_exposure = reserved_amount + consumed_amount</code></td>
 </tr>
 <tr>
 <td><code>contract_commitment</code></td>
@@ -3970,15 +3991,27 @@ ShipmentLine 0..1 ── 1 Serial
 </tr>
 <tr>
 <td><code>serial</code></td>
-<td><code>id</code>, <code>tenant_id</code>, <code>sku_id</code>, <code>serial_number</code>, <code>status</code>, <code>warehouse_id</code></td>
-<td><code>unique(tenant_id, serial_number)</code></td>
-<td></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>sku_id</code>, <code>serial_number</code>, <code>status</code>, <code>warehouse_id</code>, <code>active_shipment_id</code></td>
+<td><code>unique(tenant_id, serial_number)</code>; <code>UNIQUE (active_shipment_id)</code> (se limpia al entregar o devolver)</td>
+<td>Un serial no puede estar en dos envíos activos (WF-38)</td>
 </tr>
 <tr>
 <td><code>outbox_event</code></td>
 <td><code>id</code>, <code>tenant_id</code>, <code>aggregate_type</code>, <code>aggregate_id</code>, <code>aggregate_version</code>, <code>event_type</code>, <code>event_version</code>, <code>correlation_id</code>, <code>causation_id</code>, <code>payload</code>, <code>occurred_at</code>, <code>published_at</code>, <code>status</code>, <code>retry_count</code>, <code>next_attempt_at</code>, <code>last_error</code>, <code>locked_until</code></td>
 <td>Índice <code>(status, next_attempt_at, created_at)</code>; índice <code>(aggregate_id, aggregate_version)</code></td>
 <td>Transactional outbox; reclamado con <code>FOR UPDATE SKIP LOCKED</code> y orden por agregado (WF-03, WF-30)</td>
+</tr>
+<tr>
+<td><code>audit_event</code></td>
+<td><code>id</code>, <code>tenant_id</code>, <code>sequence</code>, <code>hash</code>, <code>previous_hash</code>, <code>actor_id</code>, <code>action</code>, <code>resource_type</code>, <code>resource_id</code>, <code>before_json</code>, <code>after_json</code>, <code>before_hash</code>, <code>after_hash</code>, <code>ip</code>, <code>correlation_id</code>, <code>occurred_at</code></td>
+<td><code>unique(tenant_id, sequence)</code>; índice <code>(tenant_id, occurred_at DESC)</code></td>
+<td>Append-only; cadena de hash por tenant (<code>05</code> §7.3); trigger rechaza <code>UPDATE</code>/<code>DELETE</code></td>
+</tr>
+<tr>
+<td><code>audit_chain_head</code></td>
+<td><code>tenant_id</code>, <code>last_sequence</code>, <code>last_hash</code></td>
+<td>PK <code>tenant_id</code>; trigger solo permite avanzar <code>last_sequence</code></td>
+<td>Cabeza de la cadena por tenant (WF-14)</td>
 </tr>
 <tr>
 <td><code>inbox_message</code></td>
@@ -4152,6 +4185,11 @@ ShipmentLine 0..1 ── 1 Serial
 <td><code>QuoteAccepted</code></td>
 <td>Sales</td>
 <td>Ordering, CRM</td>
+</tr>
+<tr>
+<td><code>OrderDraftCreated</code></td>
+<td>Ordering</td>
+<td>Audit</td>
 </tr>
 <tr>
 <td><code>OrderPlaced</code></td>
@@ -4440,7 +4478,7 @@ ShipmentLine 0..1 ── 1 Serial
 <li>Base: <code>/api/v1</code>.</li>
 <li>Autenticación: OAuth2 / JWT; scopes por recurso.</li>
 <li>Tenant: derivado del token y validado contra el recurso; nunca confiar en un <code>tenantId</code> del body.</li>
-<li>Paginación: listados de negocio con <code>page</code>, <code>size</code>, <code>sort</code> y respuesta <code>content/page/size/total</code>; listados append-only o de alto volumen (<code>audit-events</code>, <code>outbox</code>, <code>dlq</code>, <code>stock-movements</code>) con cursor opaco <code>cursor</code> + <code>limit</code> y <code>nextCursor</code>. Cada endpoint declara una sola modalidad.</li>
+<li>Paginación: listados de negocio con <code>page</code>, <code>size</code>, <code>sort</code> y respuesta <code>content/page/size/totalElements/totalPages/first/last</code> (<code>PageResponse</code>); listados append-only o de alto volumen (<code>audit-events</code>, <code>outbox</code>, <code>dlq</code>, <code>stock-movements</code>) con cursor opaco <code>cursor</code> + <code>limit</code> y <code>nextCursor</code>. Cada endpoint declara una sola modalidad.</li>
 <li>Concurrencia: <code>ETag</code> / <code>If-Match</code> en recursos mutables.</li>
 <li>Idempotencia: <code>Idempotency-Key</code> obligatorio en <code>POST</code> de órdenes, conversión de cotización, borradores de cotización, suscripciones, cambios de asientos, renovaciones, notas crédito y pagos (matriz completa en <code>05</code> §3.1).</li>
 <li>Errores: RFC 9457 <code>application/problem+json</code> con <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>code</code>, <code>correlationId</code>.</li>
@@ -4459,7 +4497,7 @@ ShipmentLine 0..1 ── 1 Serial
 <tr>
 <td>Tenants</td>
 <td><code>GET/POST /tenants</code>, <code>GET /tenants/{id}</code></td>
-<td>Solo administración autorizada</td>
+<td>Solo administración autorizada. El listado <code>GET /tenants</code> está retirado en el código por RLS y vuelve en WF-12 junto con <code>suspend</code>/<code>reactivate</code></td>
 </tr>
 <tr>
 <td>Partners</td>
@@ -4719,13 +4757,13 @@ Content-Type: application/json
 <p>El proyecto <code>marketplace-core</code> está creado con:</p>
 <ul>
 <li>Java 17 + Spring Boot 3.5.16 + Maven.</li>
-<li>PostgreSQL 18 + Flyway: <code>V1</code> (núcleo), <code>V2</code> (robustez transversal), <code>V3</code> (RLS de catálogo), <code>V14</code> (orden) y <code>V14_1</code> (relay del outbox); V4–V13 reservadas para E2–E8.</li>
+<li>PostgreSQL 18 + Flyway: <code>V1</code> (núcleo), <code>V2</code> (robustez transversal), <code>V3</code> (RLS de catálogo), <code>V14</code> (orden) y <code>V14_1</code> (relay del outbox); <code>V4</code>–<code>V18</code> son la secuencia planificada de E2–E12 (<code>06</code> §5–§7).</li>
 <li>H2 solo para la prueba de contexto; las pruebas de integración usan PostgreSQL real.</li>
 <li>Implementado: <code>tenancy</code> (tenant + RLS), <code>ordering</code> (<code>SalesOrder</code> con máquina de estados, bloqueo optimista y reintento), <code>shared</code> (<code>Money</code>, <code>ErrorCode</code>, RFC 9457, correlación, outbox/inbox/idempotencia), <code>audit</code> (entidad), <code>catalog</code>, <code>network</code>, <code>pricing</code> (agregados básicos) e <code>integration</code> (relay del outbox, sweeper, replay, publicación Kafka/logging, inbox) — WF-01, WF-02, WF-03, WF-04, WF-26, WF-29 y WF-30 en código.</li>
-<li><strong>106 pruebas en verde</strong> (0 fallos, 0 omitidas); 98 de los cortes A/B y 8 unitarias nuevas de WF-30. La prueba de integración PostgreSQL de relay/sweeper/inbox/replay de WF-30 está pendiente.</li>
+<li><strong>106 pruebas en verde</strong> (0 fallos, 0 omitidas): 98 del Corte A (R1 + WF-26 + WF-29) y 8 unitarias nuevas de WF-30. La prueba de integración PostgreSQL de relay/sweeper/inbox/replay de WF-30 está pendiente.</li>
 <li><code>docs/api/openapi.json</code> con 7 operaciones.</li>
 </ul>
-<p><strong>Siguiente bloque:</strong> cerrar la prueba de integración de WF-30 (los 8 criterios de <code>06</code> WF-30) y el primer commit de git; después, el resto de E2–E4 según <code>06</code> §4–§8.</p>
+<p><strong>Siguiente bloque:</strong> cerrar la prueba de integración de WF-30 (los 8 criterios de <code>06</code> WF-30); el primer commit ya existe (línea base del 24-dic-2026). Después, E4 → E2 → E3 según <code>06</code> §4–§8.</p>
 <p>La regla se mantiene: <strong>ningún agregado se implementa sin invariantes y pruebas</strong>. Si un módulo aún no tiene modelo, no se empieza por el controller.</p>
         </section>
       </div>
