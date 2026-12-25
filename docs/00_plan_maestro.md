@@ -71,11 +71,11 @@ La siguiente prioridad es una estimación estratégica de estudio, no una ponder
 | M1 | Negocio y dominio | ¿Cómo gana dinero Nexsys y qué reglas debe respetar el software? | `docs/01_modelo_negocio.md` + mapa de actores + 15 reglas de negocio | Puede explicar hardware y suscripción sin confundir términos. |
 | M2 | Núcleo Marketplace | ¿Cómo se construyen todos los módulos comerciales del marketplace? | Repo Java 17/Spring Boot 3 con PostgreSQL, Flyway, OpenAPI, pruebas y módulos por bounded context | Un reseller cotiza, ordena y el sistema cubre el ciclo comercial completo. |
 | M3 | Arquitectura e integraciones | ¿Cómo se conecta con ERP, CRM, fabricantes y Kafka sin acoplarse? | Diseño en `docs/03_analisis_y_arquitectura.md` (ADR, eventos, fallos) y plan en `06_plan_implementacion_detallado.md` E12 (WF-40…43) + outbox y consumidor Kafka con DLQ | Puede mostrar el flujo y matar un consumidor sin perder el evento. |
-| M4 | AI Sales Copilot | ¿Cómo usar LLM, RAG, MCP y agentes sin inventar datos? | Diseño en `03` §7 y paquetes WF-44…47 de `06`; documento propio `08_ai_copilot_y_mcp.md` (pendiente) + FastAPI + tools + set de evaluación | El copiloto recomienda y prepara borrador de cotización, pero el precio viene del Pricing Engine y nada se persiste sin confirmación humana. |
+| M4 | AI Sales Copilot | ¿Cómo usar LLM, RAG, MCP y agentes sin inventar datos? | Diseño en `03` §7, `08_ai_copilot_y_mcp.md` y paquetes WF-44…47 de `06`; + FastAPI + tools + set de evaluación | El copiloto recomienda y prepara borrador de cotización, pero el precio viene del Pricing Engine y nada se persiste sin confirmación humana. |
 | M5 | Cloud, DevOps y seguridad | ¿Cómo se despliega, observa y asegura? | Docker Compose + CI + manifiestos K8s + threat model + dashboard | Levanta el stack con un comando y muestra trazas/métricas. |
 | M6 | Prueba técnica simulada | ¿Cómo rinde bajo presión en 120 minutos? | Simulación cronometrada + evaluación + solución de referencia | Entrega un diseño funcional y justifica decisiones. |
 | M7 | Entrevista Senior/Lead | ¿Cómo defiende decisiones y resuelve ambigüedad? | Story bank + banco de preguntas + simulaciones orales | Responde con estructura, ejemplo y trade-off. |
-| M8 | Primeros 90 días | ¿Qué haría en el cargo y cómo mediría el éxito? | `docs/07_plan_90_dias.md` (pendiente) + presentación de 10 minutos; el horizonte de 90 días ya está dimensionado en `06` §10 | Tiene diagnóstico, objetivos, riesgos y métricas. |
+| M8 | Primeros 90 días | ¿Qué haría en el cargo y cómo mediría el éxito? | `docs/07_plan_90_dias.md` + presentación de 10 minutos; el horizonte de 90 días está dimensionado en `06` §10 | Tiene diagnóstico, objetivos, riesgos y métricas. |
 
 ---
 
@@ -233,10 +233,10 @@ NEXSYS_MARKETPLACE_B2B/
 │  ├─ 04_diagramas_uml.md/.html           (módulo 4 · tarjeta 05)
 │  ├─ 05_robustez.md/.html                (módulo 5 · tarjeta 06)
 │  ├─ 06_plan_implementacion_detallado.md/.html (módulo 6 · tarjeta 07)
-│  ├─ 07_plan_90_dias.md                  (pendiente)
-│  ├─ 08_ai_copilot_y_mcp.md              (pendiente)
-│  ├─ 09_integraciones_y_progress.md      (pendiente)
-│  ├─ 10_story_bank.md                    (pendiente)
+│  ├─ 07_plan_90_dias.md/.html
+│  ├─ 08_ai_copilot_y_mcp.md/.html
+│  ├─ 09_integraciones_y_progress.md/.html
+│  ├─ 10_story_bank.md/.html
 │  └─ 11_prueba_tecnica/                  (pendiente)
 ├─ marketplace-core/        # Java 17 + Spring Boot 3 + PostgreSQL
 ├─ ai-copilot/              # Python + FastAPI + tool calling + RAG (pendiente)

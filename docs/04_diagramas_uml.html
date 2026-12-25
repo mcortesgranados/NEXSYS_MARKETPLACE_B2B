@@ -3855,7 +3855,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Camino principal:</strong> SCHEDULED → QUOTED → PENDING_PAYMENT → RENEWED.</li>
 <li><strong>Alternos:</strong> FAILED (rechazo de pago o crédito, con reintento) y LAPSED (vence el plazo sin renovar).</li>
 <li><strong>Transiciones prohibidas:</strong> renovar sin pago o crédito aprobado; renovar dos veces el mismo periodo.</li>
-<li><strong>Eventos:</strong> <code>RenewalDue</code>, <code>RenewalQuoted</code>, <code>RenewalCompleted</code>.</li>
+<li><strong>Eventos:</strong> <code>RenewalDue</code>, <code>RenewalQuoted</code>, <code>RenewalCompleted</code>, <code>RenewalLapsed</code>.</li>
 </ul>
 <h3 id="uml-65-sm-05-invoice">6.5 SM-05 · Invoice</h3>
 <figure class="uml-figure">
@@ -3990,7 +3990,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Camino principal:</strong> CREATED → PICKING → SHIPPED → IN_TRANSIT → DELIVERED.</li>
 <li><strong>Alternos:</strong> CANCELLED (antes de despachar), FAILED (novedad en tránsito, con reintento) y RETURNED (RMA).</li>
 <li><strong>Transiciones prohibidas:</strong> entregar más de lo despachado; reenviar un serial ya activo.</li>
-<li><strong>Eventos:</strong> <code>ShipmentDispatched</code>, <code>ShipmentDelivered</code>, <code>RmaRequested</code>.</li>
+<li><strong>Eventos:</strong> <code>ShipmentDispatched</code>, <code>ShipmentDelivered</code>, <code>RmaRequested</code>, <code>RmaCompleted</code>.</li>
 </ul>
 <h3 id="uml-67-sm-07-stockreservation">6.7 SM-07 · StockReservation</h3>
 <figure class="uml-figure">

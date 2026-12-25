@@ -259,6 +259,7 @@ def main():
     build_uml(css, js)
     build_robustez(css, js)
     build_plan_impl(css, js)
+    build_extra_docs(css, js)
 
 
 def build_architecture(css, js):
@@ -374,6 +375,143 @@ def build_plan_impl(css, js):
     print(f"Generado: {destination}")
     print(f"Módulo 6: {len(impl_html):,} caracteres de HTML")
     print(f"Total módulo 6: {len(output):,} caracteres")
+
+
+EXTRA_DOCS = [
+    {
+        "src": "07_plan_90_dias.md",
+        "out": "07_plan_90_dias.html",
+        "prefix": "d90-",
+        "anchor": "plan-90-dias",
+        "short": "Plan de 90 días",
+        "title": "Nexsys · Plan de los primeros 90 días",
+        "desc": "Plan de los primeros 90 días para el rol de Senior Forward Deployed Engineer en Nexsys: diagnóstico, cuatro tramos con gates verificables, métricas de negocio y orden de sacrificio.",
+        "kicker": "Documento aparte · Diagnóstico · Cuatro tramos · 90 días",
+        "h1": 'Plan de los primeros <span class="cover-accent">90 días</span>',
+        "lead": "Del día 1 al 90: diagnóstico, cuatro tramos con gates verificables, métricas de negocio y un orden de sacrificio explícito si la capacidad no alcanza.",
+        "note": "<strong>Fuente editable:</strong> <code>docs/07_plan_90_dias.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.",
+        "pills": [
+            "4 tramos · 13 semanas",
+            "160 sesiones · 35 de holgura",
+            "Hitos día 30 · 60 · 90",
+            "SLO de 05 §9.1",
+        ],
+        "prev": "06_plan_implementacion_detallado.html",
+        "next": "08_ai_copilot_y_mcp.html",
+        "footer_left": "Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026",
+    },
+    {
+        "src": "08_ai_copilot_y_mcp.md",
+        "out": "08_ai_copilot_y_mcp.html",
+        "prefix": "ai-",
+        "anchor": "ai-copilot",
+        "short": "AI Sales Copilot y MCP",
+        "title": "Nexsys · AI Sales Copilot, tools y MCP",
+        "desc": "Diseño del AI Sales Copilot del Marketplace B2B: arquitectura FastAPI, catálogo de 11 tools, servidor MCP, RAG con citas, human-in-the-loop y evaluación con golden set.",
+        "kicker": "Documento aparte · IA con gobierno · Tools · RAG · Evaluación",
+        "h1": 'AI Sales Copilot, <span class="cover-accent">tools y MCP</span>',
+        "lead": "Un copiloto que recomienda y prepara borradores de cotización sin inventar precios, stock ni estados: tools de solo lectura, RAG con citas, human-in-the-loop y evaluación bloqueante.",
+        "note": "<strong>Fuente editable:</strong> <code>docs/08_ai_copilot_y_mcp.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.",
+        "pills": [
+            "11 tools · 6 llamadas por turno",
+            "draft_quote sin persistencia",
+            "Golden set ≥ 60 casos",
+            "Gates 98 / 100 / 95 / 0",
+        ],
+        "prev": "07_plan_90_dias.html",
+        "next": "09_integraciones_y_progress.html",
+        "footer_left": "Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026",
+    },
+    {
+        "src": "09_integraciones_y_progress.md",
+        "out": "09_integraciones_y_progress.html",
+        "prefix": "intg-",
+        "anchor": "integraciones",
+        "short": "Integraciones y Progress",
+        "title": "Nexsys · Integraciones ERP, CRM, fabricantes y Progress",
+        "desc": "Diseño de integraciones del Marketplace B2B: contrato de eventos, outbox, inbox, DLQ, ERP, CRM, fabricantes y los patrones de integración con Progress/OpenEdge como hipótesis.",
+        "kicker": "Documento aparte · ERP · CRM · Fabricantes · Progress",
+        "h1": 'Integraciones ERP, CRM, fabricantes y <span class="cover-accent">Progress</span>',
+        "lead": "Cómo conectar el marketplace con lo que ya existe sin acoplarse ni duplicar la verdad: eventos versionados, outbox transaccional, DLQ con replay, reconciliación programada y una capa anti-corrupción para el legado.",
+        "note": "<strong>Fuente editable:</strong> <code>docs/09_integraciones_y_progress.md</code> · Progress/OpenEdge es hipótesis a confirmar (`03` §2.5).",
+        "pills": [
+            "Outbox + inbox + DLQ",
+            "At-least-once con efecto único",
+            "WF-40…43 · E12",
+            "Progress: hipótesis a confirmar",
+        ],
+        "prev": "08_ai_copilot_y_mcp.html",
+        "next": "10_story_bank.html",
+        "footer_left": "Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026",
+    },
+    {
+        "src": "10_story_bank.md",
+        "out": "10_story_bank.html",
+        "prefix": "sb-",
+        "anchor": "story-bank",
+        "short": "Story bank y posicionamiento",
+        "title": "Nexsys · Story bank y posicionamiento",
+        "desc": "Story bank para la entrevista de Senior Forward Deployed Engineer: brief de posicionamiento de 2 minutos, seis historias STAR verificables, preguntas de descubrimiento y guía de ensayo.",
+        "kicker": "Documento aparte · M0 y M7 · Historias STAR · Descubrimiento",
+        "h1": 'Story bank y <span class="cover-accent">posicionamiento</span>',
+        "lead": "Seis historias verificables, un guion de dos minutos y ocho preguntas de descubrimiento. Cada afirmación se puede mostrar en el repositorio; lo que no está documentado se deja como plantilla y no se inventa.",
+        "note": "<strong>Fuente editable:</strong> <code>docs/10_story_bank.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.",
+        "pills": [
+            "6 historias STAR",
+            "Brief de 2 minutos",
+            "8 preguntas de descubrimiento",
+            "Regla de honestidad",
+        ],
+        "prev": "09_integraciones_y_progress.html",
+        "next": "index.html",
+        "footer_left": "Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026",
+    },
+]
+
+
+def build_extra_docs(css, js):
+    template = (SCRIPTS / "doc_template.html").read_text(encoding="utf-8")
+    for meta in EXTRA_DOCS:
+        body_html, body_toc = convert_document(
+            DOCS / meta["src"],
+            meta["prefix"],
+            [],
+            skip_ids=set(),
+        )
+        pills = "".join(f'<span class="pill">{html.escape(p)}</span>' for p in meta["pills"])
+        footer_links = (
+            '<a href="index.html">index.html</a> · '
+            '<a href="03_analisis_y_arquitectura.html">Arquitectura</a> · '
+            '<a href="04_diagramas_uml.html">Diagramas UML</a> · '
+            '<a href="05_robustez.html">Diseño robusto</a> · '
+            '<a href="06_plan_implementacion_detallado.html">Plan detallado</a>'
+        )
+        output = (
+            template.replace("__DESC__", html.escape(meta["desc"], quote=True))
+            .replace("__TITLE__", html.escape(meta["title"]))
+            .replace("__BRAND_KICKER__", html.escape(meta["kicker"]))
+            .replace("__BRAND_TITLE__", html.escape(meta["title"]))
+            .replace("__NAV_PREV__", meta["prev"])
+            .replace("__NAV_NEXT__", meta["next"])
+            .replace("__KICKER__", html.escape(meta["kicker"]))
+            .replace("__H1__", meta["h1"])
+            .replace("__LEAD__", meta["lead"])
+            .replace("__NOTE__", meta["note"])
+            .replace("__PILLS__", pills)
+            .replace("__SHORT_TITLE__", html.escape(meta["short"]))
+            .replace("__ANCHOR__", meta["anchor"])
+            .replace("__TOC__", body_toc)
+            .replace("__BODY__", body_html)
+            .replace("__FOOTER_LEFT__", meta["footer_left"])
+            .replace("__SOURCE__", meta["src"])
+            .replace("__FOOTER_LINKS__", footer_links)
+            .replace("__CSS__", css)
+            .replace("__JS__", js)
+        )
+        destination = DOCS / meta["out"]
+        destination.write_text(output, encoding="utf-8")
+        print(f"Generado: {destination}")
+        print(f"  {len(body_html):,} caracteres de HTML")
 
 
 if __name__ == "__main__":

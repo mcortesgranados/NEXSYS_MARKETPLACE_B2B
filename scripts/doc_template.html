@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__DESC__">
+  <meta name="color-scheme" content="light dark">
+  <title>__TITLE__</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+__CSS__
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">__BRAND_KICKER__</span>
+          <span class="brand-title">__BRAND_TITLE__</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="__NAV_PREV__">Anterior</a>
+        <a class="btn" href="__NAV_NEXT__">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">__KICKER__</span>
+      <h1 id="cover-title">__H1__</h1>
+      <p class="cover-lead">
+        __LEAD__
+      </p>
+      <p class="cover-note">
+        __NOTE__
+      </p>
+      <div class="cover-meta">
+        __PILLS__
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">__SHORT_TITLE__</a>
+          <div class="toc">__TOC__</div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">__SHORT_TITLE__</a>
+              __TOC__
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="__ANCHOR__" aria-label="__SHORT_TITLE__">
+          __BODY__
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>__FOOTER_LEFT__</p>
+    <p>Fuente editable: <code>__SOURCE__</code> · __FOOTER_LINKS__</p>
+  </footer>
+
+  <script>
+__JS__
+  </script>
+</body>
+</html>

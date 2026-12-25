@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plan de los primeros 90 días para el rol de Senior Forward Deployed Engineer en Nexsys: diagnóstico, cuatro tramos con gates verificables, métricas de negocio y orden de sacrificio.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · Plan de los primeros 90 días</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Documento aparte · Diagnóstico · Cuatro tramos · 90 días</span>
+          <span class="brand-title">Nexsys · Plan de los primeros 90 días</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="06_plan_implementacion_detallado.html">Anterior</a>
+        <a class="btn" href="08_ai_copilot_y_mcp.html">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · Diagnóstico · Cuatro tramos · 90 días</span>
+      <h1 id="cover-title">Plan de los primeros <span class="cover-accent">90 días</span></h1>
+      <p class="cover-lead">
+        Del día 1 al 90: diagnóstico, cuatro tramos con gates verificables, métricas de negocio y un orden de sacrificio explícito si la capacidad no alcanza.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/07_plan_90_dias.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.
+      </p>
+      <div class="cover-meta">
+        <span class="pill">4 tramos · 13 semanas</span><span class="pill">160 sesiones · 35 de holgura</span><span class="pill">Hitos día 30 · 60 · 90</span><span class="pill">SLO de 05 §9.1</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">Plan de 90 días</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#d90-diagnostico-tramos-verificables-metricas-y-gobierno-para-el-rol-de-senior-forward-deployed-engineer">Diagnóstico, tramos verificables, métricas y gobierno para el rol de Senior Forward Deployed Engineer</a></li><li><a href="#d90-1-punto-de-partida">1. Punto de partida</a></li><li><a href="#d90-2-tesis-del-plan">2. Tesis del plan</a></li><li><a href="#d90-3-diagnostico-dias-110">3. Diagnóstico (días 1–10)</a></li><li><a href="#d90-4-objetivos-y-metricas">4. Objetivos y métricas</a><ul class="toc-sub"><li><a href="#d90-41-norte">4.1 Norte</a></li><li><a href="#d90-42-metricas-de-negocio-y-tecnicas">4.2 Métricas de negocio y técnicas</a></li></ul></li><li><a href="#d90-5-hoja-de-ruta-por-tramos">5. Hoja de ruta por tramos</a><ul class="toc-sub"><li><a href="#d90-51-dias-121-fundaciones-y-red-comercial">5.1 Días 1–21 — Fundaciones y red comercial</a></li><li><a href="#d90-52-dias-2242-precio-y-disponibilidad">5.2 Días 22–42 — Precio y disponibilidad</a></li><li><a href="#d90-53-dias-4363-cotizacion-orden-y-facturacion">5.3 Días 43–63 — Cotización, orden y facturación</a></li><li><a href="#d90-54-dias-6490-suscripciones-integracion-y-operacion">5.4 Días 64–90 — Suscripciones, integración y operación</a></li></ul></li><li><a href="#d90-6-hitos-de-negocio">6. Hitos de negocio</a></li><li><a href="#d90-7-cadencia-y-gobierno">7. Cadencia y gobierno</a></li><li><a href="#d90-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</a></li><li><a href="#d90-9-si-la-capacidad-es-menor-orden-de-sacrificio">9. Si la capacidad es menor: orden de sacrificio</a></li><li><a href="#d90-10-guion-de-presentacion-de-10-minutos">10. Guion de presentación de 10 minutos</a></li><li><a href="#d90-11-limites-de-este-plan">11. Límites de este plan</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">Plan de 90 días</a>
+              <ul class="toc-list"><li><a href="#d90-diagnostico-tramos-verificables-metricas-y-gobierno-para-el-rol-de-senior-forward-deployed-engineer">Diagnóstico, tramos verificables, métricas y gobierno para el rol de Senior Forward Deployed Engineer</a></li><li><a href="#d90-1-punto-de-partida">1. Punto de partida</a></li><li><a href="#d90-2-tesis-del-plan">2. Tesis del plan</a></li><li><a href="#d90-3-diagnostico-dias-110">3. Diagnóstico (días 1–10)</a></li><li><a href="#d90-4-objetivos-y-metricas">4. Objetivos y métricas</a><ul class="toc-sub"><li><a href="#d90-41-norte">4.1 Norte</a></li><li><a href="#d90-42-metricas-de-negocio-y-tecnicas">4.2 Métricas de negocio y técnicas</a></li></ul></li><li><a href="#d90-5-hoja-de-ruta-por-tramos">5. Hoja de ruta por tramos</a><ul class="toc-sub"><li><a href="#d90-51-dias-121-fundaciones-y-red-comercial">5.1 Días 1–21 — Fundaciones y red comercial</a></li><li><a href="#d90-52-dias-2242-precio-y-disponibilidad">5.2 Días 22–42 — Precio y disponibilidad</a></li><li><a href="#d90-53-dias-4363-cotizacion-orden-y-facturacion">5.3 Días 43–63 — Cotización, orden y facturación</a></li><li><a href="#d90-54-dias-6490-suscripciones-integracion-y-operacion">5.4 Días 64–90 — Suscripciones, integración y operación</a></li></ul></li><li><a href="#d90-6-hitos-de-negocio">6. Hitos de negocio</a></li><li><a href="#d90-7-cadencia-y-gobierno">7. Cadencia y gobierno</a></li><li><a href="#d90-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</a></li><li><a href="#d90-9-si-la-capacidad-es-menor-orden-de-sacrificio">9. Si la capacidad es menor: orden de sacrificio</a></li><li><a href="#d90-10-guion-de-presentacion-de-10-minutos">10. Guion de presentación de 10 minutos</a></li><li><a href="#d90-11-limites-de-este-plan">11. Límites de este plan</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="plan-90-dias" aria-label="Plan de 90 días">
+          <h1 id="d90-modulo-7-plan-de-los-primeros-90-dias">Módulo 7 — Plan de los primeros 90 días</h1>
+<h2 id="d90-diagnostico-tramos-verificables-metricas-y-gobierno-para-el-rol-de-senior-forward-deployed-engineer">Diagnóstico, tramos verificables, métricas y gobierno para el rol de Senior Forward Deployed Engineer</h2>
+<blockquote>
+<p><strong>Para qué sirve.</strong> Es la respuesta a «¿qué harías en tus primeros 90 días?». No es una lista de tareas: es un plan con supuestos explícitos, hitos que se pueden verificar con un comando o un tablero, y un orden de sacrificio si la capacidad no alcanza. Se apoya en el horizonte ya dimensionado en <code>06_plan_implementacion_detallado.md</code> §10 y en las propiedades y SLO de <code>05_robustez.md</code>.</p>
+<p><strong>Regla de honestidad.</strong> Los números de capacidad (15 sesiones por semana, 160 sesiones, 18 % de holgura) son un supuesto de planeación, no un compromiso de plazo. Todo lo que depende de sistemas de Nexsys (producto Progress, dueño del crédito, alcance real del marketplace) se marca como <strong>hipótesis a confirmar en la primera semana</strong>.</p>
+</blockquote>
+<hr />
+<h2 id="d90-1-punto-de-partida">1. Punto de partida</h2>
+<p>Lo que se sabe por fuentes públicas (ver <code>00</code> §2 y <code>01</code>): Nexsys es un mayorista de valor agregado con una red de resellers, VARs, ISVs e integradores; ya opera un marketplace de canal (Nexsys CSP Store / Marketplace) con línea de crédito, facturación en USD, una factura por orden de compra, cargos proporcionales por asientos, renovaciones automáticas y compromisos trienales (3YC). El marketplace convive con ERP, CRM, portales de fabricantes y, posiblemente, un legado Progress/OpenEdge.</p>
+<p>Lo que no se sabe y se asume para planear:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Supuesto</th>
+<th>Lo que cambia si es falso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>El equipo tiene 1 persona dedicada en el rol (o el equivalente de 30 h efectivas/semana)</td>
+<td>Con menos capacidad se aplica el orden de sacrificio de §9</td>
+</tr>
+<tr>
+<td>El ERP es el sistema de registro de facturación y cartera; el marketplace lleva un libro local de cupo reconciliado</td>
+<td>Si el marketplace concede el crédito, cambia el adaptador de reconciliación (WF-27/WF-41)</td>
+</tr>
+<tr>
+<td>Existe al menos una API o una réplica de lectura de los sistemas de registro</td>
+<td>Si solo hay acceso a base de datos, se aplica el patrón D de <code>09</code> §8</td>
+</tr>
+<tr>
+<td>La entrevista y el arranque no obligan a reemplazar el marketplace actual</td>
+<td>Si el mandato es reemplazar, el plan de migración es un trabajo aparte que hay que dimensionar antes del día 1</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="d90-2-tesis-del-plan">2. Tesis del plan</h2>
+<ol>
+<li><strong>Primero el camino que produce ingresos.</strong> El orden es red comercial y precio → disponibilidad y reserva → cotización → orden → outbox → facturación → suscripción. Todo lo demás se construye encima.</li>
+<li><strong>Cada tramo cierra con evidencia ejecutable.</strong> Un gate es un comando o un tablero, no una opinión. Si no se puede demostrar, no está terminado.</li>
+<li><strong>Integrar, no reemplazar.</strong> El ERP sigue siendo dueño de la contabilidad; el CRM, del pipeline; el fabricante, del entitlement. El marketplace coordina y deja rastro.</li>
+<li><strong>Supuestos tempranos, no tardíos.</strong> La primera semana se dedica a descubrir sistemas de registro, volúmenes, restricciones fiscales y el alcance real del marketplace. Lo que no se confirme se escribe como riesgo, no se esconde.</li>
+</ol>
+<hr />
+<h2 id="d90-3-diagnostico-dias-110">3. Diagnóstico (días 1–10)</h2>
+<p>Objetivo: salir con un mapa de sistemas, un acuerdo de alcance y tres riesgos priorizados. No se escribe código de producción en esta ventana salvo correcciones menores.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Actividad</th>
+<th>Entregable</th>
+<th>Con quién</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mapa de sistemas de registro: partner, producto, precio, inventario, orden, factura, suscripción</td>
+<td>Diagrama de contexto con dueño, interfaz disponible (API, archivo, base de datos) y frecuencia de actualización</td>
+<td>Dueño de ERP, CRM, integraciones y operación de fabricantes</td>
+</tr>
+<tr>
+<td>Inventario de integraciones existentes y puntos de dolor</td>
+<td>Lista priorizada de reprocesos (precio, stock, crédito, facturación, aprovisionamiento, renovaciones)</td>
+<td>Equipo de operaciones y comercial</td>
+</tr>
+<tr>
+<td>Confirmación del alcance real del marketplace y del usuario primario</td>
+<td>Párrafo de alcance firmado con el sponsor; lista de lo que queda fuera</td>
+<td>Sponsor y líder de producto</td>
+</tr>
+<tr>
+<td>Restricciones de seguridad, datos, facturación electrónica y país</td>
+<td>Lista de restricciones obligatorias y su impacto en el plan</td>
+<td>Seguridad, finanzas, cumplimiento</td>
+</tr>
+<tr>
+<td>Volumetría: resellers activos, SKUs, órdenes/día, asientos</td>
+<td>Números base para dimensionar búsqueda, caché y partición</td>
+<td>Operación y datos</td>
+</tr>
+<tr>
+<td>Producto Progress/OpenEdge: versión, dueño, interfaces, restricciones</td>
+<td>Ficha técnica y decisión del patrón de integración (<code>09</code> §8)</td>
+<td>Dueño del legado y equipo de integración</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Salida del diagnóstico:</strong> actualización de los supuestos de este documento, riesgos con dueño y fecha de revisión, y propuesta de alcance de 90 días ajustada. Si el diagnóstico cambia el orden de los tramos, se cambia el plan, no se oculta.</p>
+<hr />
+<h2 id="d90-4-objetivos-y-metricas">4. Objetivos y métricas</h2>
+<h3 id="d90-41-norte">4.1 Norte</h3>
+<p>Que un reseller autorizado pueda <strong>ver solo lo que puede comprar, con un precio explicable, y convertir una cotización en una orden que no se pierde ni se duplica</strong>.</p>
+<h3 id="d90-42-metricas-de-negocio-y-tecnicas">4.2 Métricas de negocio y técnicas</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimensión</th>
+<th>Métrica</th>
+<th>Objetivo</th>
+<th>Se mide con</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cobertura comercial</td>
+<td>Resellers activos que ven catálogo y precio autorizado</td>
+<td>100 % de los resellers piloto</td>
+<td>Consulta de autorizaciones y catálogo</td>
+</tr>
+<tr>
+<td>Explicabilidad</td>
+<td>Precios con <code>breakdown</code> y <code>priceCalculationId</code></td>
+<td>100 %</td>
+<td>Pricing Engine</td>
+</tr>
+<tr>
+<td>Tiempo de cotización</td>
+<td>Tiempo desde la solicitud hasta la cotización enviada</td>
+<td>Línea base del diagnóstico y reducción acordada</td>
+<td>Marca de tiempo de estados</td>
+</tr>
+<tr>
+<td>Exactitud de stock</td>
+<td>SKUs con ATP y <code>observedAt</code></td>
+<td>100 %</td>
+<td><code>availability_promise</code></td>
+</tr>
+<tr>
+<td>Sin sobreventa</td>
+<td>Reservas confirmadas por encima del ATP</td>
+<td>0</td>
+<td>CHECK e índice único, prueba de concurrencia</td>
+</tr>
+<tr>
+<td>Sin pérdida de orden</td>
+<td>Órdenes confirmadas sin evento en outbox</td>
+<td>0 (duro)</td>
+<td>Conciliación outbox</td>
+</tr>
+<tr>
+<td>Entrega de eventos</td>
+<td>Lag del outbox p95 / máximo</td>
+<td>&lt; 5 s / &lt; 60 s</td>
+<td><code>outbox_lag_seconds</code></td>
+</tr>
+<tr>
+<td>Operación de integración</td>
+<td>DLQ abiertas en régimen</td>
+<td>0</td>
+<td><code>dlq_size</code></td>
+</tr>
+<tr>
+<td>Reconciliación</td>
+<td>Discrepancias abiertas &gt; 24 h</td>
+<td>0</td>
+<td>Casos de operaciones</td>
+</tr>
+<tr>
+<td>Facturación</td>
+<td>Facturas cuadradas al centavo</td>
+<td>100 %</td>
+<td><code>sum(line.total) = invoice.total</code></td>
+</tr>
+<tr>
+<td>Suscripciones</td>
+<td><code>PROVISIONING_FAILED</code> sin alerta ni estado conocido</td>
+<td>0</td>
+<td>Evento y alerta</td>
+</tr>
+<tr>
+<td>IA</td>
+<td>Precios inventados en el golden set</td>
+<td>0</td>
+<td>Arnés de evaluación</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los SLO completos, con definición y presupuesto de error, están en <code>05</code> §9.1. La meta a 90 días no es «tener 24 módulos»: es tener <strong>el camino crítico en producción o listo para producción</strong>, con el resto dimensionado y con gates de CI que lo defiendan.</p>
+<hr />
+<h2 id="d90-5-hoja-de-ruta-por-tramos">5. Hoja de ruta por tramos</h2>
+<p>Supuesto de capacidad: 15 sesiones de 2 h por semana; 13 semanas ≈ 195 sesiones. El plan usa 160 sesiones y deja <strong>35 sesiones (18 %) de holgura</strong> para descubrimiento, retrabajo y ensayos (<code>06</code> §10).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tramo</th>
+<th>Semanas</th>
+<th>Etapas</th>
+<th>Sesiones</th>
+<th>Acumulado</th>
+<th>Capacidad</th>
+<th>Hito verificable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Días 1–21</td>
+<td>S1–S3</td>
+<td>E1–E4</td>
+<td>39</td>
+<td>39</td>
+<td>45</td>
+<td>G0–G2: catálogo autorizado por partner, aislamiento y auditoría</td>
+</tr>
+<tr>
+<td>Días 22–42</td>
+<td>S4–S6</td>
+<td>E5, E6</td>
+<td>23</td>
+<td>62</td>
+<td>90</td>
+<td>G3: precio explicable y reserva que no sobrevende</td>
+</tr>
+<tr>
+<td>Días 43–63</td>
+<td>S7–S9</td>
+<td>E7, E8, E9</td>
+<td>37</td>
+<td>99</td>
+<td>135</td>
+<td>G4–G5: cotizar → ordenar → confirmar → facturar, extremo a extremo</td>
+</tr>
+<tr>
+<td>Días 64–90</td>
+<td>S10–S13</td>
+<td>E10–E14</td>
+<td>61</td>
+<td>160</td>
+<td>195</td>
+<td>G6–G8: suscripción, ERP con DLQ, copiloto evaluado, stack operable</td>
+</tr>
+<tr>
+<td>Holgura</td>
+<td>—</td>
+<td>—</td>
+<td>35</td>
+<td>—</td>
+<td>—</td>
+<td>Descubrimiento, retrabajo, ensayos</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d90-51-dias-121-fundaciones-y-red-comercial">5.1 Días 1–21 — Fundaciones y red comercial</h3>
+<ul>
+<li><strong>Qué se construye:</strong> arnés de arquitectura y contrato de error (E1), identidad, autorización y auditoría encadenada (E4), red comercial: fabricantes, proveedores, clientes y contratos (E2), catálogo y publicación (E3).</li>
+<li><strong>Orden:</strong> E1 → E4 → E2 → E3 (<code>06</code> §4). E4 va antes de E2 para que la red comercial nazca con JWT, <code>@Audited</code> y <code>403 NOT_AUTHORIZED</code>.</li>
+<li><strong>Cómo se prueba:</strong> <code>mvn -o verify</code> con ArchUnit y PostgreSQL; <code>TenantIsolationTest</code> por endpoint; gate G1 con catálogo solo para partners autorizados.</li>
+<li><strong>Riesgo principal:</strong> querer construir catálogo completo antes de tener identidad y autorización. Mitigación: el gate G2 no se negocia.</li>
+</ul>
+<h3 id="d90-52-dias-2242-precio-y-disponibilidad">5.2 Días 22–42 — Precio y disponibilidad</h3>
+<ul>
+<li><strong>Qué se construye:</strong> Pricing Engine y descuentos (E5) e inventario y disponibilidad (E6): <code>PriceCalculation</code> con <code>inputsHash</code>, desglose de 7 pasos, libro de ATP, <code>StockReservation</code> con <code>CHECK</code> e índice único, backorder y barrido de expiración.</li>
+<li><strong>Cómo se prueba:</strong> mismos insumos → mismo <code>inputsHash</code>; dos hilos por el último ATP → uno gana; reserva vencida → <code>EXPIRED</code> + <code>InventoryReleased</code>.</li>
+<li><strong>Riesgo principal:</strong> que el precio se recalcule al ordenar o que el stock se prometa sin <code>observedAt</code>. Mitigación: congelar <code>quote_line.unit_price</code> y no aceptar ATP sin fuente.</li>
+</ul>
+<h3 id="d90-53-dias-4363-cotizacion-orden-y-facturacion">5.3 Días 43–63 — Cotización, orden y facturación</h3>
+<ul>
+<li><strong>Qué se construye:</strong> carrito, cotización versionada e idempotencia HTTP (E7); orden, crédito y consistencia transaccional (E8); facturación (E9).</li>
+<li><strong>Cómo se prueba:</strong> doble <code>POST /orders</code> con la misma clave → una orden; confirmar dos veces → <code>200</code> + <code>409</code>; <code>OrderConfirmed</code> → outbox → relay; factura <code>ISSUED</code> inmutable; pago parcial → <code>PARTIALLY_PAID</code>.</li>
+<li><strong>Hito de negocio:</strong> cotizar, aprobar descuento, convertir en orden, confirmar con stock reservado y facturar. Cero sobreventa y cero órdenes duplicadas por reintento.</li>
+<li><strong>Riesgo principal:</strong> convertir el marketplace en libro mayor. Mitigación: <code>external_ref</code> para la factura fiscal del ERP y regla escrita.</li>
+</ul>
+<h3 id="d90-54-dias-6490-suscripciones-integracion-y-operacion">5.4 Días 64–90 — Suscripciones, integración y operación</h3>
+<ul>
+<li><strong>Qué se construye:</strong> suscripciones y renovaciones (E10), logística y RMA (E11), integración ERP/CRM/fabricantes con DLQ (E12), copiloto con evaluación (E13), CI/CD, observabilidad y runbooks (E14).</li>
+<li><strong>Cómo se prueba:</strong> entitlements conciliados; <code>PROVISIONING_FAILED</code> sin factura; ERP caído no bloquea la orden; DLQ visible y replay idempotente; golden set en verde; <code>docker compose up</code> reproducible.</li>
+<li><strong>Hito de negocio:</strong> suscripción con entitlement conciliado, ERP integrado con DLQ operable, copiloto con evals, stack operable.</li>
+<li><strong>Riesgo principal:</strong> llegar a la integración sin contratos de eventos estables. Mitigación: el catálogo de eventos y el sobre se definen desde E1 (<code>02</code> §8, <code>03</code> §5.3).</li>
+</ul>
+<hr />
+<h2 id="d90-6-hitos-de-negocio">6. Hitos de negocio</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Día</th>
+<th>Qué puede hacer el negocio</th>
+<th>Cómo se mide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30</td>
+<td>Un reseller autorizado ve su catálogo, su contrato y un precio explicable</td>
+<td>100 % de precios con <code>breakdown</code>; 0 SKU no autorizados visibles</td>
+</tr>
+<tr>
+<td>60</td>
+<td>Cotizar, aprobar descuento, convertir en orden y confirmar con stock reservado</td>
+<td>0 sobreventa en prueba de concurrencia; 0 órdenes duplicadas por reintento</td>
+</tr>
+<tr>
+<td>90</td>
+<td>Suscripciones con entitlement conciliado, ERP integrado con DLQ operable, copiloto con evals</td>
+<td>0 <code>PROVISIONING_FAILED</code> sin alerta; 0 precios inventados en el golden set; outbox p95 &lt; 5 s</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="d90-7-cadencia-y-gobierno">7. Cadencia y gobierno</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ritmo</th>
+<th>Qué ocurre</th>
+<th>Salida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diario (asíncrono)</td>
+<td>Estado del día, bloqueos y siguiente movimiento</td>
+<td>Nota de 5 líneas</td>
+</tr>
+<tr>
+<td>Semanal (30 min)</td>
+<td>Demo de lo que pasa el gate; revisión de riesgos y alcance</td>
+<td>Acta con decisiones</td>
+</tr>
+<tr>
+<td>Quincenal</td>
+<td>Revisión de SLO y deuda declarada</td>
+<td>Tablero y acciones</td>
+</tr>
+<tr>
+<td>Mensual (steering)</td>
+<td>Hito de negocio del tramo, presupuesto de error, cambios de alcance</td>
+<td>Decisión documentada</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Definición de terminado de cualquier incremento:</strong> <code>mvn -o verify</code> verde contra PostgreSQL real, contrato OpenAPI actualizado, evento y pruebas definidos, documentación al día y deuda declarada como <code>TODO(WF-xx)</code> con el paquete que la paga (<code>06</code> §3.2).</p>
+<p><strong>Gestión de cambios:</strong> un cambio de alcance se anota con costo en sesiones y su efecto en el orden de sacrificio; no se acepta un «ya que estamos».</p>
+<hr />
+<h2 id="d90-8-riesgos-y-mitigaciones">8. Riesgos y mitigaciones</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Riesgo</th>
+<th>Señal temprana</th>
+<th>Mitigación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Doble fuente de verdad entre marketplace y ERP</td>
+<td>Dos números distintos para cupo, factura o stock</td>
+<td>Mapa de sistemas de registro; libro local reconciliado; <code>ReconciliationMismatch</code> con dueño</td>
+</tr>
+<tr>
+<td>Legado Progress/OpenEdge sin API</td>
+<td>Solo hay acceso a base de datos</td>
+<td>Patrón D de <code>09</code> §8: réplica de lectura o CDC, nunca escritura directa</td>
+</tr>
+<tr>
+<td>Baja adopción de resellers</td>
+<td>Consultas sin conversión a cotización</td>
+<td>Piloto con 3–5 resellers; medir tiempo de cotización y fricción de autorizaciones</td>
+</tr>
+<tr>
+<td>Facturación fiscal mal modelada</td>
+<td>Facturas que no cuadran o notas crédito rechazadas</td>
+<td>El ERP sigue siendo el emisor; <code>external_ref</code>; pruebas de redondeo al centavo</td>
+</tr>
+<tr>
+<td>Copiloto sin evaluación</td>
+<td>Demos que convencen pero no se pueden medir</td>
+<td>Golden set y gates en CI antes de mostrar el copiloto a un usuario</td>
+</tr>
+<tr>
+<td>Capacidad menor a la supuesta</td>
+<td>Gates que se mueven sin terminar la etapa</td>
+<td>Orden de sacrificio de §9; nunca se recorta E1–E8</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="d90-9-si-la-capacidad-es-menor-orden-de-sacrificio">9. Si la capacidad es menor: orden de sacrificio</h2>
+<p>Con menos de 15 sesiones por semana se recorta en este orden: <strong>E13 → E11 → E12</strong>, y nunca E1–E8. El camino que produce ingresos y las garantías de consistencia se protegen primero. Si el recorte alcanza a una etapa, se declara como diseñada con su paquete y su prueba, no se borra del mapa.</p>
+<hr />
+<h2 id="d90-10-guion-de-presentacion-de-10-minutos">10. Guion de presentación de 10 minutos</h2>
+<ol>
+<li><strong>Diagnóstico (2 min):</strong> qué duele hoy — precio que no se explica, stock prometido sin fuente, órdenes duplicadas por reintentos, renovaciones que se pierden.</li>
+<li><strong>Apuesta (1 min):</strong> un marketplace que coordina sin reemplazar; el ERP sigue siendo el libro mayor.</li>
+<li><strong>Plan (3 min):</strong> cuatro tramos, gates G0–G8, 160 sesiones con 35 de holgura; E1 → E4 → E2 → E3 y después el camino transaccional.</li>
+<li><strong>Cómo se mide (2 min):</strong> los hitos del día 30, 60 y 90 y los SLO de <code>05</code> §9.1.</li>
+<li><strong>Riesgos y gobierno (1 min):</strong> doble fuente de verdad, legado sin API, IA sin evals; cadencia semanal y steering mensual.</li>
+<li><strong>Qué pido (1 min):</strong> sponsor, dueños de sistemas, acceso a un reseller piloto y decisión sobre el alcance del primer tramo.</li>
+</ol>
+<hr />
+<h2 id="d90-11-limites-de-este-plan">11. Límites de este plan</h2>
+<ul>
+<li>No promete fechas: promete un orden, gates y un presupuesto de capacidad.</li>
+<li>No reemplaza el diagnóstico de la primera semana; si el diagnóstico contradice un supuesto, se actualiza el plan.</li>
+<li>No incluye comisiones y rebates, multi-región ni «exactly-once» (<code>06</code> §3.7); si entran, se dimensionan aparte.</li>
+<li>Los SLO son objetivos propuestos a validar con el negocio y con operación.</li>
+</ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026</p>
+    <p>Fuente editable: <code>07_plan_90_dias.md</code> · <a href="index.html">index.html</a> · <a href="03_analisis_y_arquitectura.html">Arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="05_robustez.html">Diseño robusto</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

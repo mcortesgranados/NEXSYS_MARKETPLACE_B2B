@@ -1,0 +1,2348 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Diseño de integraciones del Marketplace B2B: contrato de eventos, outbox, inbox, DLQ, ERP, CRM, fabricantes y los patrones de integración con Progress/OpenEdge como hipótesis.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · Integraciones ERP, CRM, fabricantes y Progress</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Documento aparte · ERP · CRM · Fabricantes · Progress</span>
+          <span class="brand-title">Nexsys · Integraciones ERP, CRM, fabricantes y Progress</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="08_ai_copilot_y_mcp.html">Anterior</a>
+        <a class="btn" href="10_story_bank.html">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · ERP · CRM · Fabricantes · Progress</span>
+      <h1 id="cover-title">Integraciones ERP, CRM, fabricantes y <span class="cover-accent">Progress</span></h1>
+      <p class="cover-lead">
+        Cómo conectar el marketplace con lo que ya existe sin acoplarse ni duplicar la verdad: eventos versionados, outbox transaccional, DLQ con replay, reconciliación programada y una capa anti-corrupción para el legado.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/09_integraciones_y_progress.md</code> · Progress/OpenEdge es hipótesis a confirmar (`03` §2.5).
+      </p>
+      <div class="cover-meta">
+        <span class="pill">Outbox + inbox + DLQ</span><span class="pill">At-least-once con efecto único</span><span class="pill">WF-40…43 · E12</span><span class="pill">Progress: hipótesis a confirmar</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">Integraciones y Progress</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#intg-como-conectar-el-marketplace-con-lo-que-ya-existe-sin-acoplarse-ni-duplicar-la-verdad">Cómo conectar el marketplace con lo que ya existe sin acoplarse ni duplicar la verdad</a></li><li><a href="#intg-1-principio-integrar-no-reemplazar">1. Principio: integrar, no reemplazar</a></li><li><a href="#intg-2-mapa-de-integraciones">2. Mapa de integraciones</a></li><li><a href="#intg-3-contrato-de-eventos">3. Contrato de eventos</a></li><li><a href="#intg-4-integracion-con-el-erp">4. Integración con el ERP</a><ul class="toc-sub"><li><a href="#intg-41-que-viaja-y-que-no">4.1 Qué viaja y qué no</a></li><li><a href="#intg-42-reintentos-circuit-breaker-y-conciliacion">4.2 Reintentos, circuit breaker y conciliación</a></li></ul></li><li><a href="#intg-5-integracion-con-crm">5. Integración con CRM</a></li><li><a href="#intg-6-integracion-con-fabricantes">6. Integración con fabricantes</a></li><li><a href="#intg-7-progressopenedge-hipotesis-y-patrones-de-integracion">7. Progress/OpenEdge: hipótesis y patrones de integración</a><ul class="toc-sub"><li><a href="#intg-71-lo-que-hay-que-confirmar-antes-de-decidir">7.1 Lo que hay que confirmar antes de decidir</a></li><li><a href="#intg-72-patrones-de-preferido-a-ultimo-recurso">7.2 Patrones, de preferido a último recurso</a></li><li><a href="#intg-73-capa-anti-corrupcion">7.3 Capa anti-corrupción</a></li><li><a href="#intg-74-si-el-legado-solo-permite-archivos-o-base-de-datos">7.4 Si el legado solo permite archivos o base de datos</a></li></ul></li><li><a href="#intg-8-seguridad-de-las-integraciones">8. Seguridad de las integraciones</a></li><li><a href="#intg-9-observabilidad-y-operacion">9. Observabilidad y operación</a></li><li><a href="#intg-10-plan-de-entrega">10. Plan de entrega</a></li><li><a href="#intg-11-riesgos-y-decisiones-abiertas">11. Riesgos y decisiones abiertas</a></li><li><a href="#intg-12-como-defenderlo-en-dos-minutos">12. Cómo defenderlo en dos minutos</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">Integraciones y Progress</a>
+              <ul class="toc-list"><li><a href="#intg-como-conectar-el-marketplace-con-lo-que-ya-existe-sin-acoplarse-ni-duplicar-la-verdad">Cómo conectar el marketplace con lo que ya existe sin acoplarse ni duplicar la verdad</a></li><li><a href="#intg-1-principio-integrar-no-reemplazar">1. Principio: integrar, no reemplazar</a></li><li><a href="#intg-2-mapa-de-integraciones">2. Mapa de integraciones</a></li><li><a href="#intg-3-contrato-de-eventos">3. Contrato de eventos</a></li><li><a href="#intg-4-integracion-con-el-erp">4. Integración con el ERP</a><ul class="toc-sub"><li><a href="#intg-41-que-viaja-y-que-no">4.1 Qué viaja y qué no</a></li><li><a href="#intg-42-reintentos-circuit-breaker-y-conciliacion">4.2 Reintentos, circuit breaker y conciliación</a></li></ul></li><li><a href="#intg-5-integracion-con-crm">5. Integración con CRM</a></li><li><a href="#intg-6-integracion-con-fabricantes">6. Integración con fabricantes</a></li><li><a href="#intg-7-progressopenedge-hipotesis-y-patrones-de-integracion">7. Progress/OpenEdge: hipótesis y patrones de integración</a><ul class="toc-sub"><li><a href="#intg-71-lo-que-hay-que-confirmar-antes-de-decidir">7.1 Lo que hay que confirmar antes de decidir</a></li><li><a href="#intg-72-patrones-de-preferido-a-ultimo-recurso">7.2 Patrones, de preferido a último recurso</a></li><li><a href="#intg-73-capa-anti-corrupcion">7.3 Capa anti-corrupción</a></li><li><a href="#intg-74-si-el-legado-solo-permite-archivos-o-base-de-datos">7.4 Si el legado solo permite archivos o base de datos</a></li></ul></li><li><a href="#intg-8-seguridad-de-las-integraciones">8. Seguridad de las integraciones</a></li><li><a href="#intg-9-observabilidad-y-operacion">9. Observabilidad y operación</a></li><li><a href="#intg-10-plan-de-entrega">10. Plan de entrega</a></li><li><a href="#intg-11-riesgos-y-decisiones-abiertas">11. Riesgos y decisiones abiertas</a></li><li><a href="#intg-12-como-defenderlo-en-dos-minutos">12. Cómo defenderlo en dos minutos</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="integraciones" aria-label="Integraciones y Progress">
+          <h1 id="intg-modulo-3-integraciones-erp-crm-fabricantes-y-progress">Módulo 3 — Integraciones ERP, CRM, fabricantes y Progress</h1>
+<h2 id="intg-como-conectar-el-marketplace-con-lo-que-ya-existe-sin-acoplarse-ni-duplicar-la-verdad">Cómo conectar el marketplace con lo que ya existe sin acoplarse ni duplicar la verdad</h2>
+<blockquote>
+<p><strong>Alcance.</strong> Este documento desarrolla la parte de integración que ya está diseñada en <code>03_analisis_y_arquitectura.md</code> §5 y en los paquetes WF-40…WF-43 de <code>06_plan_implementacion_detallado.md</code> §7.4. El código de integración de negocio (<code>erp-integration/</code>) todavía no existe; lo que sí existe en <code>marketplace-core</code> es el outbox transaccional, el relay, el sweeper, el replay y el inbox (WF-03, WF-30 en código; la prueba de integración PostgreSQL de WF-30 está pendiente).</p>
+<p><strong>Sobre Progress.</strong> No hay confirmación pública de que Nexsys use OpenEdge u otro producto Progress. <code>03</code> §2.5 lo trata como <strong>hipótesis a validar</strong>. Este documento explica cómo se integraría en cada escenario posible, sin asumir cuál es el real.</p>
+</blockquote>
+<hr />
+<h2 id="intg-1-principio-integrar-no-reemplazar">1. Principio: integrar, no reemplazar</h2>
+<p>El marketplace no es el libro mayor. Cada sistema conserva su verdad (<code>01</code> §8):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Verdad que posee</th>
+<th>Relación con el marketplace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ERP / facturación</td>
+<td>Contabilidad, órdenes de venta, inventario contable, facturas, cartera</td>
+<td>Dueño de la factura fiscal; el marketplace lleva <code>external_ref</code> y concilia</td>
+</tr>
+<tr>
+<td>CRM</td>
+<td>Cuentas, contactos, oportunidades, pipeline</td>
+<td>Recibe eventos de red y renovación; no bloquea la operación</td>
+</tr>
+<tr>
+<td>Fabricantes</td>
+<td>Catálogo, precios de compra, stock, entitlement, aprovisionamiento</td>
+<td>Se integra por API o portal; el marketplace guarda la última observación con su fecha</td>
+</tr>
+<tr>
+<td>Logística</td>
+<td>Tracking, seriales, prueba de entrega</td>
+<td>Alimenta el estado de la orden y el fulfillment</td>
+</tr>
+<tr>
+<td>Marketplace</td>
+<td>Partner, contrato comercial, precio de venta, cotización, orden, suscripción</td>
+<td>Coordina; no sustituye la contabilidad</td>
+</tr>
+</tbody>
+</table></div>
+<p>La consecuencia es <strong>consistencia eventual explícita</strong>: una orden confirmada sigue siendo válida aunque el ERP esté caído; el outbox y la reconciliación garantizan que se propague cuando vuelva (P-01, P-09).</p>
+<hr />
+<h2 id="intg-2-mapa-de-integraciones">2. Mapa de integraciones</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Destino</th>
+<th>Dirección</th>
+<th>Mecanismo</th>
+<th>Eventos o llamadas</th>
+<th>Paquete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ERP</td>
+<td>Salida</td>
+<td>Outbox → conector (<code>ErpOrderPublisher</code>, <code>ErpInvoicePublisher</code>)</td>
+<td><code>OrderConfirmed</code>, <code>InvoiceIssued</code></td>
+<td>WF-41</td>
+</tr>
+<tr>
+<td>ERP</td>
+<td>Entrada</td>
+<td>Webhook o encuesta → <code>ErpPaymentConsumer</code>, <code>ErpStockConsumer</code></td>
+<td><code>PaymentReceived</code>, <code>StockSnapshotReceived</code></td>
+<td>WF-41</td>
+</tr>
+<tr>
+<td>ERP</td>
+<td>Conciliación</td>
+<td>Jobs programados</td>
+<td><code>reconcile-orders-erp</code> (horario), <code>reconcile-invoices-erp</code> y <code>reconcile-credit</code> (diarios)</td>
+<td>WF-41, WF-27</td>
+</tr>
+<tr>
+<td>CRM</td>
+<td>Salida</td>
+<td>Conectores (<code>CrmAccountPublisher</code>, <code>CrmRenewalPublisher</code>)</td>
+<td><code>PartnerRegistered</code>, <code>ContractActivated</code>, <code>RenewalDue</code>, <code>RenewalQuoted</code></td>
+<td>WF-42</td>
+</tr>
+<tr>
+<td>CRM</td>
+<td>Entrada</td>
+<td>Consumidor (<code>CrmActivityConsumer</code>)</td>
+<td><code>QuoteSent</code> → actividad</td>
+<td>WF-42</td>
+</tr>
+<tr>
+<td>Fabricantes</td>
+<td>Salida</td>
+<td>Adaptadores (<code>ManufacturerAdapter</code>)</td>
+<td>catálogo, precios, stock, <code>provision</code>, <code>entitlement</code></td>
+<td>WF-43</td>
+</tr>
+<tr>
+<td>Fabricantes</td>
+<td>Entrada</td>
+<td>Ingesta por lotes idempotente y conciliación</td>
+<td><code>StockSnapshotReceived</code>, <code>ReconciliationMismatch</code></td>
+<td>WF-43</td>
+</tr>
+<tr>
+<td>Logística</td>
+<td>Ambos</td>
+<td>Adaptador de tracking y webhooks</td>
+<td><code>ShipmentDispatched</code>, <code>ShipmentDelivered</code></td>
+<td>WF-38, WF-39</td>
+</tr>
+<tr>
+<td>Mensajería</td>
+<td>Interno</td>
+<td>Kafka para integración hacia fuera y entre adaptadores</td>
+<td>catálogo de <code>02</code> §8</td>
+<td>WF-30, WF-40</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="intg-3-contrato-de-eventos">3. Contrato de eventos</h2>
+<p>El sobre es el de <code>03</code> §5.3 y <code>05</code> §3.3: <code>eventId</code> (UUID), <code>type</code>, <code>version</code>, <code>occurredAt</code> (ISO-8601 con zona), <code>tenantId</code>, <code>correlationId</code>, <code>causationId</code>, <code>payload</code>. Los cambios compatibles solo agregan campos opcionales; un cambio de significado exige una versión nueva del tipo.</p>
+<p>Reglas que no se negocian:</p>
+<ol>
+<li><strong>Outbox en la misma transacción.</strong> Si la transacción hace rollback, no queda evento; si confirma, el evento existe aunque el broker esté caído.</li>
+<li><strong>Entrega al menos una vez, efecto una sola vez.</strong> El consumidor deduplica por <code>eventId</code> en <code>inbox_message</code>; el remitente mantiene la misma clave de idempotencia en los reintentos.</li>
+<li><strong>Orden por agregado.</strong> La partición es <code>tenantId:aggregateId</code>; el relay no publica un evento si hay otro anterior del mismo agregado pendiente; el consumidor descarta eventos obsoletos comparando <code>aggregateVersion</code>.</li>
+<li><strong>DLQ con evidencia.</strong> Tras agotar los reintentos, el mensaje va a DLQ con payload, error y traza; el replay manual usa el mismo <code>messageId</code> y es idempotente.</li>
+<li><strong>Contratos versionados.</strong> Los esquemas viven en <code>docs/events/*.v1.json</code>; <code>OutboxWriter</code> valida el esquema al escribir y un <code>EventUpcaster</code> traduce versiones antiguas. Un evento v2 contra un handler v1 va a DLQ, no se ignora.</li>
+</ol>
+<p>Nunca se promete «exactly-once»: se garantiza <em>at-least-once</em> con consumidor idempotente (<code>03</code> §5.4, <code>05</code> §12).</p>
+<hr />
+<h2 id="intg-4-integracion-con-el-erp">4. Integración con el ERP</h2>
+<h3 id="intg-41-que-viaja-y-que-no">4.1 Qué viaja y qué no</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flujo</th>
+<th>Dirección</th>
+<th>Qué lleva</th>
+<th>Regla de oro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Orden confirmada</td>
+<td>Marketplace → ERP</td>
+<td><code>orderId</code>, partner, líneas, totales en moneda de la orden, <code>external_ref</code> si existe</td>
+<td>La orden local queda <code>CONFIRMED</code> aunque el ERP no responda; se reintenta con la misma clave</td>
+</tr>
+<tr>
+<td>Factura emitida</td>
+<td>Marketplace → ERP</td>
+<td><code>invoiceId</code>, <code>invoiceNumber</code>, líneas, impuestos, total, <code>external_ref</code></td>
+<td>La factura fiscal la emite el ERP; el marketplace no se convierte en libro mayor</td>
+</tr>
+<tr>
+<td>Pago recibido</td>
+<td>ERP → Marketplace</td>
+<td><code>paymentReference</code>, monto, moneda, factura</td>
+<td>Se aplica por <code>UNIQUE (tenant_id, payment_reference)</code>; <code>PaymentReceived</code> lo produce Integration</td>
+</tr>
+<tr>
+<td>Stock observado</td>
+<td>ERP → Marketplace</td>
+<td>SKU, nodo, cantidad, <code>observedAt</code></td>
+<td>Toda disponibilidad lleva <code>source</code> y <code>observedAt</code>; una diferencia sobre el umbral emite <code>ReconciliationMismatch</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="intg-42-reintentos-circuit-breaker-y-conciliacion">4.2 Reintentos, circuit breaker y conciliación</h3>
+<ul>
+<li>Timeouts: conexión 2 s, lectura 5 s; dos reintentos idempotentes con la misma clave; circuit breaker (Resilience4j); solo se reintentan verbos idempotentes (WF-40).</li>
+<li><code>ErpStubServer</code> (WireMock) simula 200, 500, timeout y 409 duplicado para las pruebas y la demo.</li>
+<li>Jobs de reconciliación:</li>
+<li><code>reconcile-orders-erp</code> (horario, 500 por lote): órdenes <code>CONFIRMED</code> sin <code>external_ref</code> después de 30 min → alerta y reintento.</li>
+<li><code>reconcile-invoices-erp</code> (diario): facturas contra ERP (total, estado, <code>issued_at</code>); la discrepancia abre un caso de Finanzas y <strong>nunca</strong> edita la factura.</li>
+<li><code>reconcile-credit</code> (diario): cartera del ERP contra <code>credit_account</code>; la discrepancia recalcula el cupo y bloquea si corresponde.</li>
+</ul>
+<hr />
+<h2 id="intg-5-integracion-con-crm">5. Integración con CRM</h2>
+<ul>
+<li><strong>Salida:</strong> <code>PartnerRegistered</code> y <code>ContractActivated</code> crean o actualizan la cuenta; <code>RenewalDue</code> y <code>RenewalQuoted</code> crean actividades para el ejecutivo comercial.</li>
+<li><strong>Entrada:</strong> <code>QuoteSent</code> deja una actividad en la cuenta.</li>
+<li><strong>PII:</strong> el payload solo lleva identificadores y campos permitidos; sin email, teléfono ni nombre de contacto. Hay una prueba explícita de PII en WF-42.</li>
+<li><strong>Aislamiento:</strong> el mapeo tenant → cuenta CRM es explícito; un tenant no puede escribir en la cuenta de otro.</li>
+<li><strong>Caída del CRM:</strong> no bloquea la renovación ni la operación; el evento va a DLQ y se replaya cuando vuelve. <code>reconcile-crm</code> semanal detecta cuentas faltantes.</li>
+</ul>
+<hr />
+<h2 id="intg-6-integracion-con-fabricantes">6. Integración con fabricantes</h2>
+<ul>
+<li><strong>Puerto común:</strong> <code>ManufacturerAdapter</code> con <code>catalog</code>, <code>prices</code>, <code>stock</code>, <code>provision</code> y <code>entitlement</code>; <code>ManufacturerAdapterRegistry</code> resuelve el adaptador por fabricante. Un adaptador desconocido va a DLQ, no lanza una excepción no capturada.</li>
+<li><strong>Ingesta idempotente:</strong> catálogo y precios por lotes con <code>source_batch_id</code>; el mismo lote dos veces no duplica SKU ni precios.</li>
+<li><strong>Disponibilidad:</strong> <code>availability_promise</code> guarda <code>source</code> y <code>observed_at</code>; si el fabricante falla, se sirve el último snapshot con su antigüedad visible. Nunca un ATP sin fecha.</li>
+<li><strong>Aprovisionamiento:</strong> <code>ProvisioningSaga</code> (WF-37) envía <code>ProvisioningRequested</code>, reintenta con backoff (1 s, 5 s, 30 s, 2 min, 10 min) y tras 5 intentos deja <code>PROVISIONING_FAILED</code> + <code>ProvisioningFailed</code>, sin facturar.</li>
+<li><strong>Entitlement:</strong> <code>getEntitlement</code> alimenta la reconciliación diaria <code>reconcile-entitlements</code>; una diferencia emite <code>ReconciliationMismatch</code> con <code>subscriptionId</code>, <code>expectedSeats</code>, <code>observedSeats</code>, <code>source</code> y <code>observedAt</code>.</li>
+<li><strong>Pruebas:</strong> <code>FakeManufacturerServer</code> para escenarios de éxito, error, revocación y latencia.</li>
+</ul>
+<hr />
+<h2 id="intg-7-progressopenedge-hipotesis-y-patrones-de-integracion">7. Progress/OpenEdge: hipótesis y patrones de integración</h2>
+<h3 id="intg-71-lo-que-hay-que-confirmar-antes-de-decidir">7.1 Lo que hay que confirmar antes de decidir</h3>
+<ol>
+<li>¿Qué producto Progress se usa (OpenEdge/ABL, DataDirect, Sonic, MOVEit, otra cosa) y qué versión?</li>
+<li>¿Quién es el dueño funcional y técnico? ¿Hay equipo con acceso o es un proveedor externo?</li>
+<li>¿Existe API REST/SOAP, servicio de integración, cola o solo acceso a base de datos?</li>
+<li>¿Se permite lectura de réplica o CDC? ¿Hay restricciones de licenciamiento o de seguridad?</li>
+<li>¿Qué datos son maestros allí: partner, producto, precio, stock, orden, factura, cartera?</li>
+<li>¿Cuál es la latencia aceptable y la ventana de mantenimiento?</li>
+</ol>
+<p>Estas preguntas son las de <code>00</code> §12 y <code>03</code> §11; la respuesta cambia el patrón, no el principio.</p>
+<h3 id="intg-72-patrones-de-preferido-a-ultimo-recurso">7.2 Patrones, de preferido a último recurso</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Patrón</th>
+<th>Cuándo</th>
+<th>Cómo</th>
+<th>Riesgo y control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. API (REST/SOAP) del sistema</strong></td>
+<td>Existe interfaz soportada</td>
+<td>Conector con OAuth2/mTLS, timeouts, reintentos idempotentes, circuit breaker</td>
+<td>Latencia y cuotas del proveedor; se controla con caché de lectura y reconciliación</td>
+</tr>
+<tr>
+<td><strong>B. CDC / réplica de lectura</strong></td>
+<td>Solo hay base de datos y se permite réplica</td>
+<td>Publicación de cambios desde el motor o lectura de réplica hacia un topic; el marketplace solo lee</td>
+<td>Nunca escribir en tablas del legado; el esquema se trata como contrato externo versionado</td>
+</tr>
+<tr>
+<td><strong>C. Archivos por lotes (CSV/XML, SFTP)</strong></td>
+<td>Sistemas antiguos sin API ni CDC</td>
+<td>Entrega programada con checksum, <code>source_batch_id</code>, carga idempotente y acuse</td>
+<td>Ventana de procesamiento y duplicados; se controla con hash y conciliación</td>
+</tr>
+<tr>
+<td><strong>D. Acceso directo a base de datos</strong></td>
+<td>Último recurso, solo lectura</td>
+<td>Vista o réplica dedicada, usuario de solo lectura, sin escritura</td>
+<td>Alto acoplamiento; se encapsula en un adaptador y se documenta como deuda con fecha de salida</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lo que no se hace:</strong> escribir en las tablas del legado, compartir transacciones distribuidas (2PC) entre sistemas, ni asumir que el esquema del legado es el modelo del marketplace.</p>
+<h3 id="intg-73-capa-anti-corrupcion">7.3 Capa anti-corrupción</h3>
+<ul>
+<li><strong>Modelo canónico propio:</strong> el marketplace no usa las tablas ni los nombres del legado; traduce en el adaptador.</li>
+<li><strong>Mapeo versionado:</strong> <code>mapping_rule</code> (<code>endpoint_id</code>, <code>source_type</code>, <code>target_type</code>, <code>mapping_json</code>, <code>version</code>) permite cambiar el mapeo sin desplegar el dominio. Un cambio de mapeo se prueba contra el contrato y se documenta.</li>
+<li><strong>Idempotencia de entrada:</strong> <code>source_batch_id</code> o clave natural por entidad; reprocesar un lote no duplica.</li>
+<li><strong>Reconciliación:</strong> cada integración tiene su job y su evidencia (<code>ReconciliationMismatch</code>); una diferencia no se corrige a mano en la base.</li>
+<li><strong>Contrato de pruebas:</strong> <code>ErpStubServer</code>, <code>FakeManufacturerServer</code> y fixtures de archivos permiten probar el conector sin el sistema real.</li>
+</ul>
+<h3 id="intg-74-si-el-legado-solo-permite-archivos-o-base-de-datos">7.4 Si el legado solo permite archivos o base de datos</h3>
+<p>El plan de contingencia es el mismo en los dos casos: un <strong>adaptador de entrada</strong> que convierte el lote o la réplica en eventos del modelo canónico, con <code>source_batch_id</code>, validación de esquema, cuarentena para filas inválidas y conciliación diaria. El marketplace no se acopla al esquema del legado: si el legado cambia, cambia el adaptador.</p>
+<hr />
+<h2 id="intg-8-seguridad-de-las-integraciones">8. Seguridad de las integraciones</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Implementación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Autenticación</td>
+<td>OAuth2 client credentials o mTLS; secretos en variables de entorno o vault, nunca en el repositorio</td>
+</tr>
+<tr>
+<td>Autorización</td>
+<td>Scopes mínimos por conector; el conector del ERP no puede leer datos de otro tenant</td>
+</tr>
+<tr>
+<td>Datos</td>
+<td>Solo los campos necesarios; PII minimizada; cifrado en tránsito</td>
+</tr>
+<tr>
+<td>Auditoría</td>
+<td>Cada mensaje con <code>correlationId</code>, <code>tenantId</code>, endpoint y resultado; <code>IntegrationSyncFailed</code> en fallos</td>
+</tr>
+<tr>
+<td>Límites</td>
+<td>Rate limit por endpoint; timeouts y circuit breaker; tamaño máximo de payload y de lote</td>
+</tr>
+<tr>
+<td>Operación</td>
+<td>Alertas por lag, <code>FAILED</code>, DLQ y discrepancias; runbooks de outbox atascado, DLQ creciente y restauración</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="intg-9-observabilidad-y-operacion">9. Observabilidad y operación</h2>
+<ul>
+<li><strong>Métricas:</strong> <code>outbox_lag_seconds</code>, <code>outbox_failed_total</code>, <code>dlq_size</code>, <code>reconciliation_open_total</code>, <code>integration_request_duration_seconds</code>, <code>provisioning_failed_total</code>.</li>
+<li><strong>Umbrales</strong> (<code>05</code> §9.1): lag del outbox p95 &lt; 5 s y máximo 60 s; DLQ 0 en régimen; discrepancias abiertas &gt; 24 h es incidente; <code>PROVISIONING_FAILED</code> &gt; 0 alerta.</li>
+<li><strong>Runbooks:</strong> outbox atascado, DLQ creciendo, reserva huérfana, entitlement discrepante, restauración PITR, fuga entre tenants (WF-51).</li>
+<li><strong>Replay:</strong> desde <code>POST /api/v1/integrations/outbox/{id}/replay</code> y <code>POST /integrations/dlq/{id}/replay</code>, auditado; el replay usa el mismo <code>eventId</code> y no duplica efecto (inbox).</li>
+</ul>
+<hr />
+<h2 id="intg-10-plan-de-entrega">10. Plan de entrega</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Paquete</th>
+<th>Entrega</th>
+<th>Sesiones</th>
+<th>Etapa · gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WF-40</td>
+<td>Marco de integración, contratos de eventos, DLQ, <code>OutboundClient</code> con circuit breaker, <code>DlqController</code></td>
+<td>3</td>
+<td>E12 · G6</td>
+</tr>
+<tr>
+<td>WF-41</td>
+<td>Integración ERP: publicadores, consumidor de pagos y stock, stub, reconciliación de órdenes, facturas y cupo</td>
+<td>4</td>
+<td>E12 · G6</td>
+</tr>
+<tr>
+<td>WF-42</td>
+<td>Integración CRM: publicadores, consumidor de actividad, stub, minimización de PII, reconciliación semanal</td>
+<td>3</td>
+<td>E12 · G6</td>
+</tr>
+<tr>
+<td>WF-43</td>
+<td>Adaptadores de fabricante, ingesta idempotente, entitlement, reconciliación, <code>FakeManufacturerServer</code></td>
+<td>4</td>
+<td>E12 · G6</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>DoD de E12:</strong> con el ERP simulado caído, la orden sigue válida y se propaga al volver; la DLQ es visible y el replay funciona; la reconciliación detecta una orden sin <code>external_ref</code> y un entitlement discrepante.</p>
+<p><strong>Demo:</strong> apagar <code>ErpStubServer</code>, confirmar una orden (queda <code>CONFIRMED</code>, el outbox reintenta), levantar el ERP y mostrar una sola entrega; forzar cinco fallos del fabricante y mostrar <code>PROVISIONING_FAILED</code>, DLQ y replay.</p>
+<hr />
+<h2 id="intg-11-riesgos-y-decisiones-abiertas">11. Riesgos y decisiones abiertas</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Riesgo</th>
+<th>Señal</th>
+<th>Mitigación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Progress sin API y sin réplica permitida</td>
+<td>Solo acceso directo a base de datos</td>
+<td>Patrón C/D encapsulado en adaptador; escalar a arquitectura y al dueño del legado</td>
+</tr>
+<tr>
+<td>Doble fuente de verdad de crédito o facturación</td>
+<td>Números distintos entre ERP y marketplace</td>
+<td>ERP como fuente; libro local reconciliado; <code>ReconciliationMismatch</code> con dueño</td>
+</tr>
+<tr>
+<td>Reintentos no idempotentes en el ERP</td>
+<td>Órdenes o pagos duplicados</td>
+<td>Claves de idempotencia, <code>external_ref</code>, inbox, pruebas con doble entrega</td>
+</tr>
+<tr>
+<td>PII enviada al CRM o al proveedor del modelo</td>
+<td>Auditoría de payload</td>
+<td>Lista blanca de campos y prueba de PII</td>
+</tr>
+<tr>
+<td>Reconciliación que nadie mira</td>
+<td>Discrepancias abiertas &gt; 24 h</td>
+<td>Alerta a incidente; dueño semanal; runbook</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Decisiones que hay que tomar antes de E12:</strong> dueño del crédito (ERP o marketplace), volumen y frecuencia de órdenes, y si el ERP acepta lotes o solo tiempo real.</p>
+<hr />
+<h2 id="intg-12-como-defenderlo-en-dos-minutos">12. Cómo defenderlo en dos minutos</h2>
+<ol>
+<li><strong>El principio:</strong> «Integro, no reemplazo. El ERP sigue siendo el libro mayor y el CRM el dueño del pipeline; el marketplace coordina y deja rastro.»</li>
+<li><strong>El mecanismo:</strong> «Outbox en la misma transacción, relay con <code>SKIP LOCKED</code>, entrega al menos una vez y consumidor idempotente por <code>eventId</code>; si el ERP está caído, la orden sigue válida y se propaga al volver.»</li>
+<li><strong>La prueba:</strong> «DLQ con evidencia y replay con el mismo <code>messageId</code>; reconciliación programada de órdenes, facturas, cupo y entitlements; cada discrepancia emite <code>ReconciliationMismatch</code> con evidencia.»</li>
+<li><strong>Progress:</strong> «No sé aún si Nexsys usa OpenEdge y con qué interfaz. Por eso no aposté a un mecanismo: si hay API, adaptador; si solo hay base de datos, réplica o CDC de solo lectura; si solo hay archivos, lote idempotente. En los tres casos el legado no se toca y el contrato vive en el adaptador.»</li>
+</ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026</p>
+    <p>Fuente editable: <code>09_integraciones_y_progress.md</code> · <a href="index.html">index.html</a> · <a href="03_analisis_y_arquitectura.html">Arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="05_robustez.html">Diseño robusto</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

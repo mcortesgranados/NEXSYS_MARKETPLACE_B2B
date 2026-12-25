@@ -429,9 +429,9 @@ ShipmentLine 0..1 ── 1 Serial
 | `product` | `id`, `tenant_id`, `catalog_id`, `manufacturer_id`, `category_id`, `type`, `status`, `published_at` | Índice por fabricante/categoría | V1 ya trae `category_id` y `description`; `catalog_id` y `published_at` se añaden en V7 (WF-09/WF-10) |
 | `sku` | `id`, `tenant_id`, `product_id`, `sku_code`, `uom`, `status`, `term_months` | `unique(tenant_id, sku_code)`; `unique(tenant_id, id)` | `tenant_id` desnormalizado y backfilleado en V3 para poder aplicar RLS (WF-04) |
 | `sku_attribute_value` | `sku_id`, `attribute_id`, `normalized_value` | `unique(sku_id, attribute_id)` | Búsqueda |
-| `price_list` | `id`, `tenant_id`, `manufacturer_id`, `currency`, `valid_from`, `valid_to`, `status` | Índice por fabricante/fecha | |
+| `price_list` | `id`, `tenant_id`, `manufacturer_id`, `contract_id`, `name`, `currency`, `partner_tier`, `is_public`, `valid_from`, `valid_to`, `status`, `version` | Índice por fabricante/fecha | Precedencia contrato → tier → pública (`05` §4.2) |
 | `price_list_item` | `id`, `tenant_id`, `price_list_id`, `sku_id`, `list_price`, `minimum_quantity`, `term_months` | `unique(price_list_id, sku_id, minimum_quantity, term_months)` | `numeric(19,4)`; `tenant_id` desnormalizado en V3 para RLS (WF-04) |
-| `price_rule` | `id`, `price_list_id`, `rule_type`, `priority`, `stackable` | Índice por lista/prioridad | |
+| `price_rule` | `id`, `price_list_id`, `rule_type`, `scope`, `scope_ref`, `priority`, `conditions_json`, `adjustment_type`, `value`, `stackable` | Índice por lista/prioridad | Especificidad SKU > PRODUCT > CATEGORY > MANUFACTURER (WF-16) |
 | `price_calculation` | `id`, `tenant_id`, `partner_id`, `sku_id`, `quantity`, `term_months`, `currency`, `final_price`, `breakdown_json`, `valid_until` | Índice por partner/sku/fecha | Inmutable |
 | `promotion` | `id`, `tenant_id`, `manufacturer_id`, `code`, `valid_from`, `valid_to` | `unique(tenant_id, code)` | |
 | `discount_policy` | `id`, `tenant_id`, `manufacturer_id`, `partner_tier`, `max_percent`, `requires_approval_above` | Índice por tenant/fabricante | |
@@ -476,7 +476,7 @@ ShipmentLine 0..1 ── 1 Serial
 
 | Agregado | Estados principales | Transiciones prohibidas |
 |---|---|---|
-| `QuoteVersion` | DRAFT, PENDING_APPROVAL, APPROVED, SENT, ACCEPTED, REJECTED, EXPIRED, SUPERSEDED, CONVERTED | Editar una versión `SENT`; convertir una `EXPIRED`; convertir dos veces |
+| `QuoteVersion` | DRAFT, PENDING_APPROVAL, APPROVED, SENT, ACCEPTED, REJECTED, EXPIRED, SUPERSEDED, CONVERTED, CANCELLED | Editar una versión `SENT`; convertir una `EXPIRED`; convertir dos veces |
 | `SalesOrder` | DRAFT, PENDING_VALIDATION, CONFIRMED, ALLOCATED, PARTIALLY_FULFILLED, FULFILLED, INVOICED, CLOSED, ON_HOLD, BACKORDER, CANCELLED, RETURNED | Confirmar sin crédito/ATP; cancelar una orden facturada sin nota crédito |
 | `Subscription` | DRAFT, PROVISIONING, ACTIVE, PAST_DUE, SUSPENDED, CANCELLED, EXPIRED, PROVISIONING_FAILED | Activar sin entitlement o con asientos distintos; cancelar fuera de ventana |
 | `Renewal` | SCHEDULED, QUOTED, PENDING_PAYMENT, RENEWED, FAILED, LAPSED | Renovar sin pago/crédito; renovar dos veces el mismo periodo |
@@ -565,7 +565,7 @@ ShipmentLine 0..1 ── 1 Serial
 | `EntitlementReceived` | Integration | Subscriptions |
 | `StockSnapshotReceived` | Integration (ERP) | Inventory |
 | `RmaCompleted` | Logistics | Ordering, Billing, Audit |
-| `AiRecommendationGenerated` | AI | Audit, Analytics (no cambia transacciones) |
+| `AiRecommendationGenerated` | AI Copilot | Audit, Analytics (no cambia transacciones) |
 
 > **Nombres canónicos.** Este catálogo es la fuente de verdad: `ShipmentDispatched` (no `ShipmentShipped`) y `RmaRequested` / `RmaCompleted` (no `RmaCreated`). Cada evento publicado se declara además como esquema versionado en `docs/events/<evento>.v1.json` (WF-40). Si un paquete necesita un evento nuevo, lo agrega aquí en el mismo cambio.
 

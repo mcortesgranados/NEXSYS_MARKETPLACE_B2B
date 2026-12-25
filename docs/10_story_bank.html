@@ -1,0 +1,2204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Story bank para la entrevista de Senior Forward Deployed Engineer: brief de posicionamiento de 2 minutos, seis historias STAR verificables, preguntas de descubrimiento y guía de ensayo.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · Story bank y posicionamiento</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Documento aparte · M0 y M7 · Historias STAR · Descubrimiento</span>
+          <span class="brand-title">Nexsys · Story bank y posicionamiento</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="09_integraciones_y_progress.html">Anterior</a>
+        <a class="btn" href="index.html">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · M0 y M7 · Historias STAR · Descubrimiento</span>
+      <h1 id="cover-title">Story bank y <span class="cover-accent">posicionamiento</span></h1>
+      <p class="cover-lead">
+        Seis historias verificables, un guion de dos minutos y ocho preguntas de descubrimiento. Cada afirmación se puede mostrar en el repositorio; lo que no está documentado se deja como plantilla y no se inventa.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/10_story_bank.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.
+      </p>
+      <div class="cover-meta">
+        <span class="pill">6 historias STAR</span><span class="pill">Brief de 2 minutos</span><span class="pill">8 preguntas de descubrimiento</span><span class="pill">Regla de honestidad</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">Story bank y posicionamiento</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#sb-seis-historias-verificables-un-guion-de-dos-minutos-y-las-preguntas-que-abren-la-conversacion">Seis historias verificables, un guion de dos minutos y las preguntas que abren la conversación</a></li><li><a href="#sb-1-brief-de-posicionamiento-2-minutos">1. Brief de posicionamiento (2 minutos)</a></li><li><a href="#sb-2-las-seis-historias-star">2. Las seis historias STAR</a><ul class="toc-sub"><li><a href="#sb-historia-1-de-4-macro-fases-a-51-paquetes-ejecutables">Historia 1 — De 4 macro-fases a 51 paquetes ejecutables</a></li><li><a href="#sb-historia-2-la-auditoria-que-encontro-12-inconsistencias-antes-de-programar">Historia 2 — La auditoría que encontró 12 inconsistencias antes de programar</a></li><li><a href="#sb-historia-3-una-orden-un-evento-idempotencia-y-outbox">Historia 3 — Una orden, un evento: idempotencia y outbox</a></li><li><a href="#sb-historia-4-aislamiento-multi-tenant-probado-en-negativo">Historia 4 — Aislamiento multi-tenant probado en negativo</a></li><li><a href="#sb-historia-5-ia-que-recomienda-pero-no-inventa">Historia 5 — IA que recomienda pero no inventa</a></li><li><a href="#sb-historia-6-renombrar-un-evento-cuando-el-codigo-y-el-documento-no-coinciden">Historia 6 — Renombrar un evento: cuando el código y el documento no coinciden</a></li></ul></li><li><a href="#sb-3-historias-de-experiencia-previa-plantilla-para-completar">3. Historias de experiencia previa: plantilla para completar</a></li><li><a href="#sb-4-preguntas-de-descubrimiento-para-la-entrevista">4. Preguntas de descubrimiento para la entrevista</a></li><li><a href="#sb-5-preguntas-frecuentes-y-que-historia-usar">5. Preguntas frecuentes y qué historia usar</a></li><li><a href="#sb-6-como-ensayar">6. Cómo ensayar</a></li><li><a href="#sb-7-lista-de-verificacion-antes-de-la-entrevista">7. Lista de verificación antes de la entrevista</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">Story bank y posicionamiento</a>
+              <ul class="toc-list"><li><a href="#sb-seis-historias-verificables-un-guion-de-dos-minutos-y-las-preguntas-que-abren-la-conversacion">Seis historias verificables, un guion de dos minutos y las preguntas que abren la conversación</a></li><li><a href="#sb-1-brief-de-posicionamiento-2-minutos">1. Brief de posicionamiento (2 minutos)</a></li><li><a href="#sb-2-las-seis-historias-star">2. Las seis historias STAR</a><ul class="toc-sub"><li><a href="#sb-historia-1-de-4-macro-fases-a-51-paquetes-ejecutables">Historia 1 — De 4 macro-fases a 51 paquetes ejecutables</a></li><li><a href="#sb-historia-2-la-auditoria-que-encontro-12-inconsistencias-antes-de-programar">Historia 2 — La auditoría que encontró 12 inconsistencias antes de programar</a></li><li><a href="#sb-historia-3-una-orden-un-evento-idempotencia-y-outbox">Historia 3 — Una orden, un evento: idempotencia y outbox</a></li><li><a href="#sb-historia-4-aislamiento-multi-tenant-probado-en-negativo">Historia 4 — Aislamiento multi-tenant probado en negativo</a></li><li><a href="#sb-historia-5-ia-que-recomienda-pero-no-inventa">Historia 5 — IA que recomienda pero no inventa</a></li><li><a href="#sb-historia-6-renombrar-un-evento-cuando-el-codigo-y-el-documento-no-coinciden">Historia 6 — Renombrar un evento: cuando el código y el documento no coinciden</a></li></ul></li><li><a href="#sb-3-historias-de-experiencia-previa-plantilla-para-completar">3. Historias de experiencia previa: plantilla para completar</a></li><li><a href="#sb-4-preguntas-de-descubrimiento-para-la-entrevista">4. Preguntas de descubrimiento para la entrevista</a></li><li><a href="#sb-5-preguntas-frecuentes-y-que-historia-usar">5. Preguntas frecuentes y qué historia usar</a></li><li><a href="#sb-6-como-ensayar">6. Cómo ensayar</a></li><li><a href="#sb-7-lista-de-verificacion-antes-de-la-entrevista">7. Lista de verificación antes de la entrevista</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="story-bank" aria-label="Story bank y posicionamiento">
+          <h1 id="sb-modulo-0-y-m7-story-bank-posicionamiento-y-preguntas-de-descubrimiento">Módulo 0 y M7 — Story bank, posicionamiento y preguntas de descubrimiento</h1>
+<h2 id="sb-seis-historias-verificables-un-guion-de-dos-minutos-y-las-preguntas-que-abren-la-conversacion">Seis historias verificables, un guion de dos minutos y las preguntas que abren la conversación</h2>
+<blockquote>
+<p><strong>Para qué sirve.</strong> Es la respuesta preparada a «cuéntame de ti», «dame un ejemplo» y «¿qué preguntas tendrías?». Cada historia tiene una estructura STAR (Situación, Tarea, Acción, Resultado), una evidencia que se puede mostrar en el repositorio y una frase de cierre. Las historias de experiencia previa que no están documentadas en este workspace se dejan como plantilla para completar con hechos reales: <strong>no se inventan</strong>.</p>
+<p><strong>Regla de honestidad.</strong> Todo lo que se afirma aquí como hecho es verificable en <code>docs/</code>, <code>outputs/</code> o <code>marketplace-core/</code>. Lo que es propuesta se dice como propuesta. Si preguntan «¿lo hiciste tú?», la respuesta honesta es: «he construido este repositorio y esta documentación con asistencia de IA; lo que defiendo es el criterio de las decisiones y sé mostrar cada artefacto».</p>
+</blockquote>
+<hr />
+<h2 id="sb-1-brief-de-posicionamiento-2-minutos">1. Brief de posicionamiento (2 minutos)</h2>
+<p><strong>Versión base.</strong> Se completa el primer párrafo con la experiencia real; el resto se puede decir tal cual.</p>
+<blockquote>
+<p>«Soy [rol actual o más reciente] con [años] de experiencia en [dominio verificable]. En los últimos días construí un repositorio de un marketplace B2B para un mayorista de tecnología: el modelo de negocio y el dominio de 24 módulos, la arquitectura con sus decisiones, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de implementación en 14 etapas, 51 paquetes y 9 gates. Hay código Java 17 con Spring Boot 3 y PostgreSQL: un <code>SalesOrder</code> con máquina de estados, idempotencia HTTP, outbox transaccional y aislamiento multi-tenant con RLS, con 106 pruebas verdes contra PostgreSQL real.</p>
+<p>Me interesa este rol porque Nexsys no necesita que alguien reescriba su ERP: necesita a alguien que entienda el negocio, traduzca el problema a decisiones de arquitectura y acompañe la implementación con evidencia. Ya operan un marketplace de canal y tienen una red de resellers; mi propuesta es coordinar ese camino —precio, disponibilidad, cotización, orden— sin reemplazar los sistemas que ya son dueños de la contabilidad.</p>
+<p>No vengo a decir que sé todo de OpenEdge o de su operación: vengo a mostrar cómo trabajo: primero el dominio, después el framework; decisiones con trade-offs, pruebas que las demuestran y límites explícitos.»</p>
+</blockquote>
+<p><strong>Cierre de 15 segundos si hay poco tiempo:</strong> «Diseñé y llevé hasta prueba un núcleo transaccional B2B, con idempotencia, outbox y aislamiento por tenant; y tengo un plan de 90 días para llevarlo a Nexsys sin reemplazar el ERP.»</p>
+<hr />
+<h2 id="sb-2-las-seis-historias-star">2. Las seis historias STAR</h2>
+<h3 id="sb-historia-1-de-4-macro-fases-a-51-paquetes-ejecutables">Historia 1 — De 4 macro-fases a 51 paquetes ejecutables</h3>
+<ul>
+<li><strong>Competencia:</strong> descomposición de ambigüedad; planeación ejecutable; criterio de «terminado» verificable.</li>
+<li><strong>Situación:</strong> el plan maestro tenía 4 macro-fases y 24 módulos, pero una fase no dice qué se escribe, en qué orden ni con qué prueba.</li>
+<li><strong>Tarea:</strong> convertir un alcance de 24 módulos en trabajo que alguien pudiera ejecutar sin ambigüedad y defender ante un panel.</li>
+<li><strong>Acción:</strong> descompuse el alcance en 14 etapas, 51 paquetes (WF-01…WF-51) y 9 gates; cada paquete declara migración, tablas, agregado, endpoints, eventos, pruebas y la propiedad de robustez que protege; definí DoR, DoD, reglas de migración expand/contract y la secuencia de migraciones V1–V18; estimé 160 sesiones de 2 h con 35 de holgura (18 %) sobre 195 de capacidad.</li>
+<li><strong>Resultado:</strong> un plan con aritmética explícita y trazabilidad 24 módulos → etapa → paquete: 4+4+3+3+4+3+4+5+3+4+2+4+4+4 paquetes por etapa y 160 sesiones en total; los 24 módulos tienen etapa y al menos un paquete; las 17 propiedades tienen un paquete dueño.</li>
+<li><strong>Evidencia:</strong> <code>docs/06_plan_implementacion_detallado.md</code> §1, §4, §11; <code>docs/00_plan_maestro.md</code> §6.</li>
+<li><strong>Si preguntan «¿no es microgestión?»:</strong> «No se gestiona con 51 tareas sueltas: se gestiona con 14 gates. Los paquetes sirven para estimar y para saber qué prueba demuestra cada incremento.»</li>
+<li><strong>Cierre:</strong> «Si una etapa no cierra con un comando, no es una etapa; es una opinión.»</li>
+</ul>
+<h3 id="sb-historia-2-la-auditoria-que-encontro-12-inconsistencias-antes-de-programar">Historia 2 — La auditoría que encontró 12 inconsistencias antes de programar</h3>
+<ul>
+<li><strong>Competencia:</strong> rigor analítico; revisión independiente; priorizar por riesgo; tomar decisiones y corregirlas con evidencia.</li>
+<li><strong>Situación:</strong> después de tres pasadas de diseño, los documentos 00–06 parecían listos. Antes de empezar la implementación me propuse auditarlos contra sí mismos y contra el código.</li>
+<li><strong>Tarea:</strong> verificar coherencia y estado real, no confirmar que todo estaba bien.</li>
+<li><strong>Acción:</strong> revisé los seis documentos completos, cruzando conteos y referencias con scripts (paquetes, eventos, códigos de error, sesiones), ejecuté la suite con PostgreSQL real y el build de la documentación; encontré 12 hallazgos que condicionaban la implementación y 15 menores: por ejemplo, el código emitía <code>OrderPlaced</code> al crear el <code>DRAFT</code> mientras el documento lo situaba al confirmar; <code>PaymentReceived</code> tenía dos productores; el job de reservas vencidas dejaba un estado <code>RELEASED</code> donde el modelo decía <code>EXPIRED</code>; y al catálogo de errores le faltaba un código que el código sí usaba.</li>
+<li><strong>Resultado:</strong> corrigí los 12 y los 15 en un solo bloque: renombré eventos y ajusté la prueba, asigné dueños únicos a los eventos, alineé el esquema de cupo y auditoría, añadí el código faltante, reordené E4 antes de E2 y dejé el plan de una sesión de 2 h; todo con 106 pruebas verdes y los HTML regenerados.</li>
+<li><strong>Evidencia:</strong> <code>outputs/auditoria_diseno_2026-12-24.md</code>; <code>AI_CONTEXT.md</code> §7; commits <code>d89ed04</code> y <code>ceb6ba5</code>.</li>
+<li><strong>Si preguntan «¿por qué no lo viste antes?»:</strong> «Porque estaba demasiado cerca del diseño. La revisión funcionó cuando dejé de preguntar «¿está bien?» y empecé a preguntar «¿qué número no cuadra y qué dueño tiene este campo?».»</li>
+<li><strong>Cierre:</strong> «Una revisión que no encuentra nada es una revisión que no buscó.»</li>
+</ul>
+<h3 id="sb-historia-3-una-orden-un-evento-idempotencia-y-outbox">Historia 3 — Una orden, un evento: idempotencia y outbox</h3>
+<ul>
+<li><strong>Competencia:</strong> diseño transaccional; concurrencia; integración fiable; pruebas de fallo.</li>
+<li><strong>Situación:</strong> en un marketplace B2B, un reintento del navegador o del cliente HTTP puede duplicar una orden; y si el evento se publica después de confirmar la transacción, una caída deja la orden sin propagar.</li>
+<li><strong>Tarea:</strong> garantizar que la misma orden no se cree dos veces y que una orden confirmada nunca quede sin evento.</li>
+<li><strong>Acción:</strong> implementé el <code>SalesOrder</code> como agregado con máquina de estados de 12 estados, <code>@Version</code> y reintento optimista; un filtro HTTP de idempotencia con clave, huella de la petición y récord con TTL; el evento se escribe en la misma transacción que el cambio de estado (<code>outbox_event</code>), con índice único por <code>(tenant_id, key)</code> y por <code>quote_version_id</code>; un relay con <code>FOR UPDATE SKIP LOCKED</code> publica, reintenta y deja evidencia; el consumidor deduplica por <code>eventId</code> en <code>inbox_message</code>.</li>
+<li><strong>Resultado:</strong> dos <code>POST /orders</code> concurrentes con la misma clave producen una sola orden y respuestas iguales; dos confirmaciones concurrentes dan <code>200</code> y <code>409</code> con una sola orden confirmada; el rollback no deja evento; el relay caído no duplica efecto al volver. 106 pruebas verdes, incluidas las de PostgreSQL real y el relay.</li>
+<li><strong>Evidencia:</strong> <code>marketplace-core</code> (<code>ordering</code>, <code>shared/idempotency</code>, <code>shared/outbox</code>); <code>docs/03</code> §5.1; <code>docs/05</code> §2, §3; <code>docs/06</code> WF-26, WF-29, WF-30.</li>
+<li><strong>Si preguntan «¿exactly-once?»:</strong> «No. Garantizo entrega al menos una vez y efecto una sola vez con consumidor idempotente. Prometer exactly-once sería mentir.»</li>
+<li><strong>Cierre:</strong> «La garantía no está en el broker: está en la transacción local y en la clave.»</li>
+</ul>
+<h3 id="sb-historia-4-aislamiento-multi-tenant-probado-en-negativo">Historia 4 — Aislamiento multi-tenant probado en negativo</h3>
+<ul>
+<li><strong>Competencia:</strong> seguridad; diseño de tenancy; pruebas negativas; cumplimiento.</li>
+<li><strong>Situación:</strong> un marketplace con varios resellers comparte tablas; el fallo más grave es que un tenant lea o escriba datos de otro.</li>
+<li><strong>Tarea:</strong> que el aislamiento no dependa de que cada consulta «se acuerde» de filtrar.</li>
+<li><strong>Acción:</strong> puse <code>tenant_id</code> en todas las tablas de negocio; activé RLS con <code>ENABLE</code> y <code>FORCE</code> y una política por tenant basada en <code>current_setting('app.tenant_id')</code>; el tenant sale del token, nunca del cuerpo; la aplicación corre con un rol sin <code>BYPASSRLS</code>; escribí <code>TenantIsolationTest</code> para cada endpoint: sin contexto no hay filas, el tenant B no ve la orden de A y recibe <code>404</code>, la escritura cruzada se rechaza; añadí un filtro de prueba <code>X-Test-Tenant</code> solo para tests.</li>
+<li><strong>Resultado:</strong> el aislamiento está probado en negativo, no solo en el camino feliz; un endpoint nuevo sin su prueba de aislamiento no pasa el DoD; las pruebas de RLS corren contra PostgreSQL real, no contra H2.</li>
+<li><strong>Evidencia:</strong> <code>docs/03</code> §6; <code>docs/05</code> §7.1; <code>V2</code>, <code>V3</code>; <code>TenantIsolationTest</code>; <code>docs/06</code> WF-03, WF-04, WF-13.</li>
+<li><strong>Si preguntan «¿por qué no solo un filtro en el repositorio?»:</strong> «Porque un filtro se olvida en una consulta nativa o en un reporte. RLS lo impone la base; el filtro del repositorio es defensa en profundidad.»</li>
+<li><strong>Cierre:</strong> «El aislamiento no se afirma: se intenta romper en cada build.»</li>
+</ul>
+<h3 id="sb-historia-5-ia-que-recomienda-pero-no-inventa">Historia 5 — IA que recomienda pero no inventa</h3>
+<ul>
+<li><strong>Competencia:</strong> IA aplicada con gobierno; diseño de tools; evaluación; gestión de riesgo.</li>
+<li><strong>Situación:</strong> un copiloto de ventas que «calcula» precios o inventa stock es un pasivo, no un diferenciador.</li>
+<li><strong>Tarea:</strong> diseñar un copiloto útil para el reseller sin darle poder de decisión sobre el dominio.</li>
+<li><strong>Acción:</strong> definí 11 tools con contrato: 9 de lectura del marketplace, <code>search_knowledge</code> sobre pgvector y <code>draft_quote</code>, que devuelve un borrador en memoria y no persiste; el tenant sale del token; el cliente HTTP solo permite <code>GET</code> sobre una allowlist; máximo 6 tools por turno, timeout de 2 s, salida validada con JSON Schema; el borrador se crea en el core con <code>X-Confirm-Draft</code> y confirmación humana; el RAG cita <code>documentId</code>, <code>page</code> y <code>version</code> y no responde precios; el golden set tiene 60 casos con gates bloqueantes (98 % de exactitud de tool, 100 % de precio y stock exactos, 95 % de citas válidas, 0 precios inventados) y 30 casos de red teaming.</li>
+<li><strong>Resultado:</strong> un diseño donde la IA propone y explica y el dominio decide; el copiloto no puede crear, enviar ni aprobar nada; cualquier cifra sin tool rompe la evaluación.</li>
+<li><strong>Evidencia:</strong> <code>docs/03</code> §7; <code>docs/05</code> §7.5; <code>docs/08_ai_copilot_y_mcp.md</code>; <code>docs/06</code> WF-44…WF-47.</li>
+<li><strong>Si preguntan «¿está implementado?»:</strong> «No; está diseñado con paquetes, pruebas y gates definidos. Lo que sí está implementado es el contrato del core que el copiloto va a consumir.»</li>
+<li><strong>Cierre:</strong> «La gobernanza no es un filtro de palabras: es no darle credenciales de escritura y medirle las alucinaciones.»</li>
+</ul>
+<h3 id="sb-historia-6-renombrar-un-evento-cuando-el-codigo-y-el-documento-no-coinciden">Historia 6 — Renombrar un evento: cuando el código y el documento no coinciden</h3>
+<ul>
+<li><strong>Competencia:</strong> toma de decisiones con evidencia; consistencia de contrato; comunicación de cambios; propiedad del resultado.</li>
+<li><strong>Situación:</strong> durante la auditoría encontré que <code>OrderService.create</code> emitía <code>OrderPlaced</code> al crear una orden en <code>DRAFT</code>, mientras <code>03</code> §5.1 decía que se escribía al confirmar; varios consumidores (ERP, Inventory, Billing) habrían reaccionado a una orden no confirmada.</li>
+<li><strong>Tarea:</strong> resolver la contradicción sin romper la máquina de estados ni la demo.</li>
+<li><strong>Acción:</strong> elegí el momento semánticamente correcto: al crear el <code>DRAFT</code> se emite <code>OrderDraftCreated</code>; al pasar a <code>PENDING_VALIDATION</code> en <code>submit</code> se emite <code>OrderPlaced</code>; al confirmar, <code>OrderConfirmed</code>. Cambié el servicio, la descripción OpenAPI, la prueba de API y la de PostgreSQL, y alineé <code>02</code>, <code>03</code>, <code>04</code> y <code>06</code>. Lo dejé como decisión D-01 del informe de auditoría.</li>
+<li><strong>Resultado:</strong> un contrato coherente entre código y documentos, con 106 pruebas verdes después del cambio; los consumidores ya no ven órdenes en borrador como si estuvieran emitidas.</li>
+<li><strong>Evidencia:</strong> <code>OrderService.java</code>; <code>OrderController.java</code>; <code>OrderApiTest</code>; <code>OrderPostgresTest</code>; <code>docs/06</code> WF-26; <code>outputs/auditoria_diseno_2026-12-24.md</code> D-01.</li>
+<li><strong>Si preguntan «¿no era más fácil cambiar el documento?»:</strong> «Sí, y habría dejado a Inventory y Billing reaccionando a borradores. La pregunta no era qué documento era más barato de cambiar, sino qué significa «placed» para el negocio.»</li>
+<li><strong>Cierre:</strong> «Cuando el código y el documento discrepan, uno de los dos está mal; casi siempre el contrato es el que manda.»</li>
+</ul>
+<hr />
+<h2 id="sb-3-historias-de-experiencia-previa-plantilla-para-completar">3. Historias de experiencia previa: plantilla para completar</h2>
+<p>En este workspace no hay registro de la experiencia previa de Manuela; por eso no se escriben hechos que puedan ser falsos. Se dejan tres plantillas con las preguntas que hay que responder con datos reales antes de usarlas:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Plantilla</th>
+<th>Situación que debe llenar</th>
+<th>Métrica que debe tener</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Impacto en un equipo o producto</strong></td>
+<td>Un proyecto donde su trabajo cambió un resultado de negocio o de usuario</td>
+<td>Antes/después con un número real (tiempo, costo, error, adopción)</td>
+</tr>
+<tr>
+<td><strong>Conflicto o stakeholder difícil</strong></td>
+<td>Una decisión técnica que otro equipo o un líder no compartía</td>
+<td>Qué se acordó y qué pasó después</td>
+</tr>
+<tr>
+<td><strong>Incidente o deuda técnica</strong></td>
+<td>Una caída, un defecto en producción o un refactor que había que priorizar</td>
+<td>Tiempo de detección, impacto, acción y prevención</td>
+</tr>
+<tr>
+<td><strong>Aprendizaje de un error</strong></td>
+<td>Un error propio, no ajeno</td>
+<td>Qué cambió en su forma de trabajar</td>
+</tr>
+</tbody>
+</table></div>
+<p>Para cada una, escribir en la misma estructura STAR de arriba y comprobar: ¿puedo nombrar el sistema y el resultado sin inventar? ¿tengo un número? ¿qué haría distinto?</p>
+<hr />
+<h2 id="sb-4-preguntas-de-descubrimiento-para-la-entrevista">4. Preguntas de descubrimiento para la entrevista</h2>
+<p>No son para demostrar que sabe; son para descubrir el terreno antes de proponer. Salen de <code>00</code> §12 y <code>03</code> §11.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Qué escuchar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>¿Cuál es hoy el alcance real del Marketplace: CSP Store, marketplace Adobe, catálogo de hardware o una plataforma nueva?</td>
+<td>Si es evolucionar o reemplazar; cuál es el sistema vigente</td>
+</tr>
+<tr>
+<td>2</td>
+<td>¿Quién es el usuario primario: comprador del reseller, ejecutivo comercial, gerente de cuenta o cliente final?</td>
+<td>Quién decide y quién sufre el flujo</td>
+</tr>
+<tr>
+<td>3</td>
+<td>¿Cuáles son los sistemas de registro para partner, producto, precio, inventario, orden, factura y suscripción?</td>
+<td>Dueños, interfaces, doble fuente de verdad</td>
+</tr>
+<tr>
+<td>4</td>
+<td>¿Qué parte del proceso es portal de fabricante, correo, Excel o teléfono?</td>
+<td>Dónde está el trabajo manual que se puede automatizar</td>
+</tr>
+<tr>
+<td>5</td>
+<td>¿Dónde están los errores o reprocesos: precio, stock, crédito, facturación, aprovisionamiento o renovaciones?</td>
+<td>El problema real que justifica el rol</td>
+</tr>
+<tr>
+<td>6</td>
+<td>¿Qué significa éxito a 90 días y a 12 meses: adopción, tiempo de cotización, margen, GMV, renovaciones, trabajo manual?</td>
+<td>Cómo se mide el cargo</td>
+</tr>
+<tr>
+<td>7</td>
+<td>¿Qué restricciones de seguridad, datos, país, facturación electrónica y aprobación comercial aplican?</td>
+<td>Límites duros del diseño</td>
+</tr>
+<tr>
+<td>8</td>
+<td>¿Qué producto Progress se usa, quién es el dueño y existe interfaz o solo acceso a base de datos?</td>
+<td>Si el legado se integra por API, réplica, archivo o base de datos</td>
+</tr>
+</tbody>
+</table></div>
+<p>Preguntas de profundización si la conversación se abre: volumetría (resellers, SKUs, órdenes/día, asientos); nivel de autonomía esperado del copiloto; equipo y capacidad; qué está fuera de alcance este año.</p>
+<hr />
+<h2 id="sb-5-preguntas-frecuentes-y-que-historia-usar">5. Preguntas frecuentes y qué historia usar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pregunta probable</th>
+<th>Historia o recurso</th>
+<th>Frase de anclaje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Háblame de ti»</td>
+<td>§1 Brief de posicionamiento</td>
+<td>«Construí el repositorio y defiendo el criterio.»</td>
+</tr>
+<tr>
+<td>«Cuéntame un proyecto difícil»</td>
+<td>Historia 1 o 2</td>
+<td>«Convertí ambigüedad en 51 paquetes verificables.»</td>
+</tr>
+<tr>
+<td>«¿Cómo aseguras que no se duplican órdenes?»</td>
+<td>Historia 3</td>
+<td>«No prometo exactly-once; garantizo idempotencia y outbox.»</td>
+</tr>
+<tr>
+<td>«¿Cómo manejas multi-tenant?»</td>
+<td>Historia 4</td>
+<td>«RLS y prueba negativa en cada endpoint.»</td>
+</tr>
+<tr>
+<td>«¿Qué opinas de usar IA en el marketplace?»</td>
+<td>Historia 5</td>
+<td>«La IA propone y explica; el dominio decide.»</td>
+</tr>
+<tr>
+<td>«¿Cómo corriges un error de diseño?»</td>
+<td>Historia 6</td>
+<td>«Cuando el código y el documento discrepan, manda el contrato.»</td>
+</tr>
+<tr>
+<td>«¿Qué harías en los primeros 90 días?»</td>
+<td><code>07_plan_90_dias.md</code></td>
+<td>«Cuatro tramos, hitos al día 30, 60 y 90, y un orden de sacrificio.»</td>
+</tr>
+<tr>
+<td>«¿Qué preguntas tendrías?»</td>
+<td>§4</td>
+<td>«Ocho preguntas; empiezo por el alcance real y los sistemas de registro.»</td>
+</tr>
+<tr>
+<td>«¿Has usado Kafka/Progress?»</td>
+<td><code>09_integraciones_y_progress.md</code></td>
+<td>«Conozco el patrón —outbox, DLQ, idempotencia— y sé preguntar qué interfaz hay antes de elegir cómo integrarme.»</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="sb-6-como-ensayar">6. Cómo ensayar</h2>
+<ol>
+<li><strong>90 segundos por historia.</strong> Si no cabe, falta un dato o sobra contexto. Grabar y escuchar.</li>
+<li><strong>Sin diapositivas.</strong> La evidencia se nombra de memoria: archivo, prueba, número.</li>
+<li><strong>Una sola cifra por historia.</strong> 51 paquetes; 106 pruebas; 12 hallazgos; 12 estados; 60 casos del golden set.</li>
+<li><strong>Preparar tres «no sé»:</strong> Progress/OpenEdge, sistemas internos de Nexsys, datos de experiencia previa que no estén verificados. La respuesta correcta es «no lo sé; lo pregunto en el descubrimiento».</li>
+<li><strong>Evitar:</strong> «lideré un marketplace» si no es cierto; «usamos microservicios» sin trade-off; «exactly-once»; cualquier precio o cifra inventada en la explicación del copiloto.</li>
+</ol>
+<hr />
+<h2 id="sb-7-lista-de-verificacion-antes-de-la-entrevista">7. Lista de verificación antes de la entrevista</h2>
+<ul>
+<li>[ ] Brief de 2 minutos ensayado en voz alta y cronometrado.</li>
+<li>[ ] Las seis historias en una tarjeta cada una (situación, acción, resultado, evidencia).</li>
+<li>[ ] Las tres plantillas de experiencia previa completadas con hechos y métricas reales.</li>
+<li>[ ] Ocho preguntas de descubrimiento memorizadas en orden de prioridad.</li>
+<li>[ ] Tres «no sé» preparados.</li>
+<li>[ ] Repositorio limpio y demo probada: <code>mvn -o verify</code> y <code>POST /api/v1/orders</code> con <code>Idempotency-Key</code>.</li>
+</ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026</p>
+    <p>Fuente editable: <code>10_story_bank.md</code> · <a href="index.html">index.html</a> · <a href="03_analisis_y_arquitectura.html">Arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="05_robustez.html">Diseño robusto</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

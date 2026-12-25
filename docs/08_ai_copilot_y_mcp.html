@@ -1,0 +1,2321 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Diseño del AI Sales Copilot del Marketplace B2B: arquitectura FastAPI, catálogo de 11 tools, servidor MCP, RAG con citas, human-in-the-loop y evaluación con golden set.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nexsys · AI Sales Copilot, tools y MCP</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a63'/%3E%3Cpath d='M18 45V19h7l14 17V19h7v26h-7L25 28v17z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexsys-docs-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eff5fb;
+  --surface: #ffffff;
+  --surface-2: #f4f9fd;
+  --ink: #12223a;
+  --muted: #53647a;
+  --line: #d9e3ef;
+  --line-strong: #c3d5e7;
+  --accent: #0f4c8a;
+  --accent-2: #071a35;
+  --accent-soft: #e6f2fb;
+  --on-accent: #ffffff;
+  --warm: #f59e0b;
+  --warm-soft: #fffbeb;
+  --gold: #047857;
+  --gold-soft: #e8f7f2;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfd;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #0f766e;
+  --dot: rgba(15, 76, 138, 0.07);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #071a35;
+  --code-ink: #e6f4ff;
+  --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --radius: 16px;
+  --max: 100%;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07131f;
+  --surface: #0d2135;
+  --surface-2: #122b42;
+  --ink: #e8f2fb;
+  --muted: #a9bdd0;
+  --line: #23405a;
+  --line-strong: #31536f;
+  --accent: #38bdf8;
+  --accent-2: #a5f3fc;
+  --accent-soft: #123a55;
+  --on-accent: #06121f;
+  --warm: #fbbf24;
+  --warm-soft: #2a2214;
+  --gold: #34d399;
+  --gold-soft: #102d26;
+  --violet: #c4b5fd;
+  --violet-soft: #2a2147;
+  --cyan: #22d3ee;
+  --mint: #a5f3fc;
+  --teal: #2dd4bf;
+  --dot: rgba(34, 211, 238, 0.05);
+  --route-bg: #071a35;
+  --route-ink: #f8fafc;
+  --route-accent: #a5f3fc;
+  --route-line: rgba(165, 243, 252, 0.2);
+  --code-bg: #04101d;
+  --code-ink: #e2f3ff;
+  --shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.12), transparent 22rem),
+    linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 96% 4%, rgba(34, 211, 238, 0.08), transparent 22rem),
+    linear-gradient(180deg, #081827 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+button,
+summary {
+  font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(13, 33, 53, 0.94);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.2;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f4c8a, #0f766e);
+  color: #a5f3fc;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.cover {
+  overflow: hidden;
+  margin: 8px 10px 10px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.28), transparent 22%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.22), transparent 28%),
+    linear-gradient(135deg, #06152d, #0b3d70 63%, #0f766e);
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 26px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.cover h1 {
+  max-width: 40ch;
+  margin: 0.3rem 0 0;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.cover-accent {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.cover-lead {
+  max-width: 105ch;
+  margin: 0.55rem 0 0;
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.cover-note {
+  max-width: 120ch;
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #a5f3fc;
+  padding-left: 0.65rem;
+  color: #dbeafe;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cover-note strong {
+  color: #ffffff;
+}
+
+.cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(165, 243, 252, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pill.accent {
+  border-color: rgba(165, 243, 252, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: #ffffff;
+}
+
+.route-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.route-kpi {
+  border: 1px solid rgba(165, 243, 252, 0.32);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.route-kpi b {
+  display: block;
+  color: #a5f3fc;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  line-height: 1.12;
+}
+
+.route-kpi span {
+  display: block;
+  margin-top: 0.18rem;
+  color: #dbeafe;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.cover-footer {
+  margin: 0.55rem 0 0;
+  color: #dbeafe;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cover-card {
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--route-bg);
+  color: var(--route-ink);
+  box-shadow: var(--shadow);
+}
+
+.cover-card h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--route-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.route-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 17px;
+  border-left: 1px solid var(--route-line);
+  list-style: none;
+}
+
+.route-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--route-line);
+  color: var(--route-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.route-list li::before {
+  position: absolute;
+  top: 15px;
+  left: -21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--route-accent);
+  box-shadow: 0 0 0 3px var(--route-bg);
+  content: "";
+}
+
+.route-list li:last-child {
+  border-bottom: 0;
+}
+
+.route-day {
+  color: var(--route-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cover-card-footer {
+  margin: 12px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--route-line);
+  color: var(--route-ink);
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.doc-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 6px 10px 20px;
+}
+
+.doc-card {
+  --card-accent: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 13px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doc-card:nth-child(2) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(3) {
+  --card-accent: var(--gold);
+}
+
+.doc-card:hover {
+  border-color: var(--card-accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.doc-card-kicker {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--card-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doc-card strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.doc-card span:last-child {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 10px 48px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 70px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #06152d, #0b2a4a);
+  box-shadow: 0 10px 26px rgba(7, 26, 53, 0.22);
+  scrollbar-width: thin;
+}
+
+.sidebar-title {
+  margin: 0 0 0.35rem;
+  padding-left: 0.45rem;
+  color: #a5f3fc;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.toc-group + .toc-group {
+  margin-top: 24px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar .toc-group + .toc-group {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top-color: rgba(165, 243, 252, 0.16);
+}
+
+.sidebar .toc-doc {
+  margin-bottom: 0.2rem;
+  color: #a5f3fc;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar .toc-doc::before {
+  background: var(--cyan);
+}
+
+.sidebar .toc a {
+  border-radius: 7px;
+  color: #c7d6e6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.32rem 0.5rem;
+}
+
+.sidebar .toc a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sidebar .toc a.active {
+  border-left-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.15);
+  color: #ffffff;
+}
+
+.sidebar .toc .toc-sub {
+  border-left-color: rgba(165, 243, 252, 0.18);
+}
+
+.sidebar .toc .toc-sub a {
+  font-size: 0.73rem;
+}
+
+.toc-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.toc-doc::before {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--warm);
+  content: "";
+}
+
+.toc-doc:hover {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin: 1px 0;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.toc a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a.active {
+  border-left-color: var(--warm);
+  background: var(--warm-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc .toc-sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.toc .toc-sub a {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.mobile-toc {
+  display: none;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.mobile-toc summary {
+  padding: 12px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-toc .toc {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 0 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc {
+  --doc-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: clamp(20px, 2.2vw, 30px);
+  border: 1px solid rgba(15, 76, 138, 0.12);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
+}
+
+#plan-maestro {
+  --doc-accent: var(--accent);
+}
+
+#modulo-1 {
+  --doc-accent: var(--teal);
+}
+
+#modulo-2 {
+  --doc-accent: var(--gold);
+}
+
+.doc::before {
+  display: none;
+}
+
+.doc > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.doc > h1 + h2 {
+  margin: 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.doc > h1 + h2 + h3 {
+  margin: 0.25em 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.doc h2 {
+  margin: 1.9em 0 0.7em;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.doc h2::before {
+  display: none;
+}
+
+.doc h3 {
+  margin: 1.55em 0 0.5em;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.doc h3::before {
+  display: none;
+}
+
+.doc p {
+  margin: 0 0 1em;
+}
+
+.doc ul,
+.doc ol {
+  margin: 0.7em 0 1.15em;
+  padding-left: 1.45em;
+}
+
+.doc li {
+  margin: 0.34em 0;
+  padding-left: 0.12em;
+}
+
+.doc li > p {
+  margin: 0.2em 0;
+}
+
+.doc hr {
+  margin: 2.1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.doc a {
+  overflow-wrap: anywhere;
+}
+
+.doc blockquote {
+  margin: 1.35em 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: #fde68a;
+}
+
+.doc blockquote p {
+  margin: 0;
+}
+
+.doc blockquote p + p {
+  margin-top: 0.7em;
+}
+
+.doc code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.doc p code,
+.doc li code,
+.doc td code,
+.doc th code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.doc pre {
+  margin: 1.3em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.table-wrap {
+  margin: 1.35em 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.doc table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.doc thead {
+  background: transparent;
+}
+
+.doc th {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.doc td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Diagramas nativos, sin dependencias externas */
+
+.value-chain-figure {
+  margin: 1.35em 0;
+}
+
+.value-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: center;
+}
+
+.chain-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  padding: 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.chain-node strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chain-node span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chain-node.focal {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chain-node.focal strong,
+.chain-node.focal span {
+  color: var(--accent-2);
+}
+
+.chain-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.systems-band {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warm);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.systems-band strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.systems-band span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chain-caption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sequence-card {
+  margin: 1.35em 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--doc-accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sequence-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.fig-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sequence-list {
+  display: block;
+  margin: 0;
+  padding: 7px 17px 11px;
+  list-style: none;
+}
+
+.sequence-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sequence-list li:last-child {
+  border-bottom: 0;
+}
+
+.seq-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seq-route {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.seq-route strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.seq-route .arrow {
+  margin: 0 5px;
+  color: var(--accent);
+}
+
+.sequence-list p:last-child {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.2px;
+  line-height: 1.5;
+}
+
+.seq-note {
+  margin: 0 17px 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warm);
+  border-radius: 0 8px 8px 0;
+  background: var(--warm-soft);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="dark"] .seq-note {
+  color: #fde68a;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: none;
+  margin: 0 10px 18px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #071a35;
+  color: #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer code {
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+}
+
+@media (max-width: 1040px) {
+  .route-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doc {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 980px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .cover {
+    padding: 1.2rem;
+  }
+
+  .cover h1 {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  .doc-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc {
+    padding: 24px 18px 28px;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    font-size: 1.28rem;
+  }
+
+  .value-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
+
+  .chain-node {
+    min-height: 62px;
+  }
+
+  .sequence-list li {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html {
+    scroll-padding-top: 150px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .cover {
+    margin-right: 6px;
+    margin-left: 6px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .doc-nav,
+  .shell,
+  .site-footer {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .doc {
+    padding: 20px 12px 24px;
+    border-radius: 14px;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+  }
+
+  .doc blockquote {
+    padding: 12px 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .topbar,
+  .sidebar,
+  .mobile-toc,
+  .doc-nav,
+  .cover-card,
+  .progress {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    background-image: none;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .cover {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 22px;
+    border-bottom: 1px solid #d9d9d9;
+    background: none;
+    color: #000000;
+  }
+
+  .cover h1 {
+    max-width: none;
+    margin-top: 8px;
+    color: #000000;
+    font-size: 26pt;
+  }
+
+  .cover-lead,
+  .cover-note,
+  .cover-footer {
+    max-width: none;
+    color: #222222;
+  }
+
+  .cover-note {
+    border-left-color: #777777;
+  }
+
+  .cover-meta {
+    margin-top: 14px;
+  }
+
+  .cover .pill {
+    border-color: #999999;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .route-kpi {
+    border-color: #cccccc;
+    background: #f7f7f7;
+  }
+
+  .route-kpi b,
+  .route-kpi span {
+    color: #000000;
+  }
+
+  .shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .content {
+    display: block;
+  }
+
+  .doc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .doc + .doc {
+    page-break-before: always;
+  }
+
+  .doc h1,
+  .doc h2,
+  .doc h3 {
+    page-break-after: avoid;
+  }
+
+  .doc::before {
+    display: none;
+  }
+
+  .doc h2 {
+    margin-top: 1.7em;
+    padding-top: 0;
+  }
+
+  .doc a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .doc blockquote,
+  .doc table,
+  .doc pre,
+  .sequence-card,
+  .value-chain-figure,
+  .table-wrap {
+    page-break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #cfcfcf;
+    border-top-color: #999999;
+  }
+
+  .doc thead {
+    background: #f0f0f0;
+  }
+
+  .doc th {
+    border-bottom-color: #999999;
+    color: #000000;
+  }
+
+  .doc table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .doc pre {
+    border-color: #cfcfcf;
+    background: #f4f4f4;
+    color: #111111;
+  }
+
+  .sequence-list p:last-child,
+  .sequence-list li,
+  .seq-route,
+  .systems-band span,
+  .chain-node span {
+    font-size: 8.5pt;
+  }
+
+  .site-footer {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 0;
+    background: #f4f4f4;
+    color: #000000;
+  }
+
+  .site-footer code {
+    color: #000000;
+  }
+}
+
+.arq-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.arq-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.uml-figure {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.uml-figure svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+}
+
+.doc-card:nth-child(4) {
+  --card-accent: var(--teal);
+}
+
+.doc-card:nth-child(5) {
+  --card-accent: var(--warm);
+}
+
+.doc-card:nth-child(6) {
+  --card-accent: var(--accent-2);
+}
+
+.site-footer a {
+  color: #a5f3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Puente con el documento de referencia: lectura de tablas y notas.
+   Se adoptan las ideas (rail de color por fila, hover de fila completa, nota
+   azul) con las variables del sitio para no romper el tema oscuro.
+--------------------------------------------------------------------------- */
+
+.doc table td {
+  transition: background 0.15s ease;
+}
+
+.doc table tbody tr {
+  transition: box-shadow 0.15s ease;
+}
+
+.doc table tbody tr:nth-child(4n + 1) td:first-child {
+  border-left: 4px solid var(--gold);
+  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 2) td:first-child {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n + 3) td:first-child {
+  border-left: 4px solid var(--warm);
+  background: var(--warm-soft);
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+}
+
+.doc table tbody tr:nth-child(4n) td:first-child {
+  border-left: 4px solid var(--violet);
+  background: var(--violet-soft);
+  background: color-mix(in srgb, var(--violet) 9%, var(--surface));
+}
+
+.doc table tbody tr:hover td,
+.doc table tbody tr:focus-within td {
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.doc table tbody tr:hover,
+.doc table tbody tr:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.doc blockquote {
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .doc blockquote {
+  color: var(--ink);
+}
+
+.doc blockquote strong:first-child {
+  color: var(--accent);
+}
+
+@media print {
+  .doc table tbody tr td:first-child {
+    border-left: 2px solid #9e9e9e !important;
+    background: transparent !important;
+  }
+
+  .doc table tbody tr:hover td,
+  .doc table tbody tr:focus-within td {
+    background: transparent !important;
+  }
+
+  .doc blockquote {
+    border-left-color: #666666 !important;
+    background: #f5f5f5 !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Jerarquía tipográfica: títulos principales (h1, h2) y secundarios (h3, h4)
+--------------------------------------------------------------------------- */
+
+/* Portada: segunda línea del titular con degradado y tracking más cerrado */
+.cover h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.cover-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(100deg, var(--route-accent), #ffffff 55%, var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Títulos principales de sección: serif en itálica, riel degradado y velo de color */
+.doc h2 {
+  position: relative;
+  margin: 2.3em 0 0.85em;
+  padding: 0.14em 0 0.14em 22px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+}
+
+.doc h2::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0.16em;
+  bottom: 0.16em;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--teal) 55%, var(--warm));
+}
+
+/* Títulos secundarios: rótulo en color violeta con rombo degradado */
+.doc h3 {
+  position: relative;
+  margin: 2em 0 0.55em;
+  padding-left: 22px;
+  color: var(--violet);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  font-weight: 800;
+  letter-spacing: 0.002em;
+  line-height: 1.4;
+}
+
+.doc h3::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 0.48em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+  transform: rotate(45deg);
+}
+
+/* Cuarto nivel (subapartados del dominio): etiqueta en versalitas */
+.doc h4 {
+  margin: 1.7em 0 0.45em;
+  padding-left: 12px;
+  border-left: 3px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Los subtítulos de metadato inmediatos al H1 del documento conservan su estilo:
+   no llevan riel, rombo ni velo (las reglas base tienen mayor especificidad). */
+.doc > h1 + h2,
+.doc > h1 + h2 + h3 {
+  background: none;
+  font-style: normal;
+}
+
+.doc > h1 + h2::before,
+.doc > h1 + h2 + h3::before {
+  content: none;
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .doc h2 {
+    margin-top: 1.9em;
+    padding-left: 16px;
+    font-size: 1.32rem;
+  }
+
+  .doc h3 {
+    padding-left: 18px;
+    font-size: 0.98rem;
+  }
+}
+
+@media print {
+  .cover-accent {
+    background: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  .doc h2 {
+    margin: 1.7em 0 0.6em;
+    padding: 0 0 0 12px;
+    background: none !important;
+    font-style: normal;
+  }
+
+  .doc h2::before {
+    background: #333333 !important;
+    width: 4px;
+  }
+
+  .doc h3 {
+    margin: 1.4em 0 0.5em;
+    color: #000000 !important;
+  }
+
+  .doc h3::before {
+    background: #000000 !important;
+  }
+
+  .doc h4 {
+    color: #000000 !important;
+    border-left-color: #666666 !important;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="Preparación Nexsys">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">Documento aparte · IA con gobierno · Tools · RAG · Evaluación</span>
+          <span class="brand-title">Nexsys · AI Sales Copilot, tools y MCP</span>
+        </span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Documento principal</a>
+        <a class="btn" href="07_plan_90_dias.html">Anterior</a>
+        <a class="btn" href="09_integraciones_y_progress.html">Siguiente</a>
+        <button class="btn" id="themeToggle" type="button" aria-label="Cambiar tema">Tema oscuro</button>
+        <button class="btn primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="cover" aria-labelledby="cover-title">
+      <span class="eyebrow">Documento aparte · IA con gobierno · Tools · RAG · Evaluación</span>
+      <h1 id="cover-title">AI Sales Copilot, <span class="cover-accent">tools y MCP</span></h1>
+      <p class="cover-lead">
+        Un copiloto que recomienda y prepara borradores de cotización sin inventar precios, stock ni estados: tools de solo lectura, RAG con citas, human-in-the-loop y evaluación bloqueante.
+      </p>
+      <p class="cover-note">
+        <strong>Fuente editable:</strong> <code>docs/08_ai_copilot_y_mcp.md</code> · Entrevista presencial: lunes 28 de diciembre de 2026, 8:30 a. m.
+      </p>
+      <div class="cover-meta">
+        <span class="pill">11 tools · 6 llamadas por turno</span><span class="pill">draft_quote sin persistencia</span><span class="pill">Golden set ≥ 60 casos</span><span class="pill">Gates 98 / 100 / 95 / 0</span>
+      </div>
+    </section>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Contenido">
+        <p class="sidebar-title">Contenido</p>
+        <div class="toc-group">
+          <a class="toc-doc" href="#top">AI Sales Copilot y MCP</a>
+          <div class="toc"><ul class="toc-list"><li><a href="#ai-diseno-del-copiloto-que-recomienda-y-prepara-cotizaciones-sin-inventar-datos">Diseño del copiloto que recomienda y prepara cotizaciones sin inventar datos</a></li><li><a href="#ai-1-principio-rector">1. Principio rector</a></li><li><a href="#ai-2-arquitectura-del-servicio">2. Arquitectura del servicio</a></li><li><a href="#ai-3-catalogo-de-tools">3. Catálogo de tools</a></li><li><a href="#ai-4-el-borrador-de-cotizacion-y-el-human-in-the-loop">4. El borrador de cotización y el human-in-the-loop</a></li><li><a href="#ai-5-servidor-mcp">5. Servidor MCP</a></li><li><a href="#ai-6-rag-con-citas">6. RAG con citas</a><ul class="toc-sub"><li><a href="#ai-61-fuentes-y-datos">6.1 Fuentes y datos</a></li><li><a href="#ai-62-recuperacion-y-respuesta">6.2 Recuperación y respuesta</a></li><li><a href="#ai-63-ataques-y-defensas">6.3 Ataques y defensas</a></li><li><a href="#ai-64-evaluacion">6.4 Evaluación</a></li></ul></li><li><a href="#ai-7-trazas-retencion-y-costo">7. Trazas, retención y costo</a></li><li><a href="#ai-8-plan-de-entrega-y-verificacion">8. Plan de entrega y verificación</a></li><li><a href="#ai-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</a></li></ul></div>
+        </div>
+      </aside>
+
+      <div class="content">
+        <details class="mobile-toc">
+          <summary>Contenido</summary>
+          <nav class="toc" aria-label="Contenido móvil">
+            <div class="toc-group">
+              <a class="toc-doc" href="#top">AI Sales Copilot y MCP</a>
+              <ul class="toc-list"><li><a href="#ai-diseno-del-copiloto-que-recomienda-y-prepara-cotizaciones-sin-inventar-datos">Diseño del copiloto que recomienda y prepara cotizaciones sin inventar datos</a></li><li><a href="#ai-1-principio-rector">1. Principio rector</a></li><li><a href="#ai-2-arquitectura-del-servicio">2. Arquitectura del servicio</a></li><li><a href="#ai-3-catalogo-de-tools">3. Catálogo de tools</a></li><li><a href="#ai-4-el-borrador-de-cotizacion-y-el-human-in-the-loop">4. El borrador de cotización y el human-in-the-loop</a></li><li><a href="#ai-5-servidor-mcp">5. Servidor MCP</a></li><li><a href="#ai-6-rag-con-citas">6. RAG con citas</a><ul class="toc-sub"><li><a href="#ai-61-fuentes-y-datos">6.1 Fuentes y datos</a></li><li><a href="#ai-62-recuperacion-y-respuesta">6.2 Recuperación y respuesta</a></li><li><a href="#ai-63-ataques-y-defensas">6.3 Ataques y defensas</a></li><li><a href="#ai-64-evaluacion">6.4 Evaluación</a></li></ul></li><li><a href="#ai-7-trazas-retencion-y-costo">7. Trazas, retención y costo</a></li><li><a href="#ai-8-plan-de-entrega-y-verificacion">8. Plan de entrega y verificación</a></li><li><a href="#ai-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</a></li></ul>
+            </div>
+          </nav>
+        </details>
+
+        <section class="doc" id="ai-copilot" aria-label="AI Sales Copilot y MCP">
+          <h1 id="ai-modulo-4-ai-sales-copilot-tools-mcp-y-rag">Módulo 4 — AI Sales Copilot, tools, MCP y RAG</h1>
+<h2 id="ai-diseno-del-copiloto-que-recomienda-y-prepara-cotizaciones-sin-inventar-datos">Diseño del copiloto que recomienda y prepara cotizaciones sin inventar datos</h2>
+<blockquote>
+<p><strong>Alcance.</strong> Este documento aterriza el diseño de IA que ya está en <code>03_analisis_y_arquitectura.md</code> §7 y <code>05_robustez.md</code> §7.5, y lo conecta con los paquetes WF-44…WF-47 de <code>06_plan_implementacion_detallado.md</code> §8.1. No agrega capacidades nuevas: define con precisión la arquitectura del servicio, el catálogo de tools, el servidor MCP, el RAG, el flujo de borrador con intervención humana y la evaluación. El código del copiloto (<code>ai-copilot/</code>) <strong>no existe todavía</strong>; todo lo de este documento es diseño verificable.</p>
+<p><strong>Regla de honestidad.</strong> Nada de este documento se presenta como construido. Lo que sí existe y se puede mostrar es el núcleo <code>marketplace-core</code> con sus 106 pruebas y el contrato OpenAPI; el copiloto es el siguiente consumidor de ese contrato.</p>
+</blockquote>
+<hr />
+<h2 id="ai-1-principio-rector">1. Principio rector</h2>
+<blockquote>
+<p>La IA <strong>propone y explica</strong>; el dominio <strong>decide</strong>.</p>
+</blockquote>
+<p>Ningún número de precio, stock, crédito, descuento, estado o fecha nace de un LLM. Todos vienen de una tool que devuelve datos del sistema autorizado, con su fuente y su timestamp. El copiloto no tiene credenciales de escritura y no puede crear, aprobar ni enviar nada por sí mismo.</p>
+<p>Tres consecuencias de diseño:</p>
+<ol>
+<li><strong>Tools obligatorias para datos.</strong> Si el modelo responde una cifra sin haber llamado a la tool correspondiente, es un fallo bloqueante del golden set, no un detalle de calidad.</li>
+<li><strong>La sesión no es un usuario.</strong> La identidad es la del usuario autenticado; el tenant y el rol se derivan del token, nunca del prompt ni del cuerpo de la petición.</li>
+<li><strong>Escribir exige un humano.</strong> La única escritura imaginable —crear una cotización en <code>DRAFT</code>— ocurre fuera del copiloto, con confirmación explícita y con el token del usuario.</li>
+</ol>
+<hr />
+<h2 id="ai-2-arquitectura-del-servicio">2. Arquitectura del servicio</h2>
+<pre><code class="language-text">Reseller (navegador)
+   │  HTTPS, sesión del usuario
+   ▼
+ai-copilot (FastAPI, Python)  ──────────────►  PostgreSQL `nexsys_ai` (pgvector)
+   │  ToolClient: OAuth2 client credentials        knowledge_document / chunk
+   │  + token del usuario (tenant, rol)            conversaciones y trazas
+   ▼
+marketplace-core (Spring Boot, API /api/v1)  ◄──  MCP server (misma allowlist)
+   ├── Catalog        search_catalog, list_authorized_manufacturers
+   ├── Pricing        get_partner_price  → POST /pricing/calculations
+   ├── Inventory      check_availability
+   ├── Network        get_contract_terms, get_credit_status
+   ├── Sales          get_quote, draft_quote
+   └── Ordering       get_order_status
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Decisión</th>
+<th>Elección</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lenguaje y despliegue</td>
+<td>Servicio FastAPI separado del core</td>
+<td>Otro ciclo de vida, otro perfil de escalamiento y otro lenguaje (<code>00</code> §7)</td>
+</tr>
+<tr>
+<td>Autenticación</td>
+<td>OAuth2 client credentials para el servicio + token del usuario para la tool</td>
+<td>El tenant y el rol salen del token del usuario; el servicio no puede ampliar permisos</td>
+</tr>
+<tr>
+<td>Acceso a datos</td>
+<td>Solo <code>GET</code> sobre una allowlist de rutas verificada en código</td>
+<td>Un <code>POST</code> fuera de allowlist es un error de programación y falla una prueba unitaria</td>
+</tr>
+<tr>
+<td>Conocimiento</td>
+<td><code>search_knowledge</code> sobre <code>nexsys_ai</code> con pgvector</td>
+<td>El RAG es documental; los precios y el stock no pasan por el RAG</td>
+</tr>
+<tr>
+<td>Estado de conversación</td>
+<td><code>sessionId</code> por conversación; trazas por tool</td>
+<td>Permite auditar, medir costo y borrar por tenant</td>
+</tr>
+<tr>
+<td>Escritura</td>
+<td>Ninguna credencial de escritura</td>
+<td>P-13: la IA no escribe ni decide el dominio</td>
+</tr>
+</tbody>
+</table></div>
+<p>El contrato HTTP del servicio es mínimo: <code>GET /health</code> y <code>POST /chat</code> con <code>sessionId</code>. El resto es interno. El tenant en el cuerpo de la petición se rechaza con <code>422</code>; el tenant se deriva siempre del token.</p>
+<hr />
+<h2 id="ai-3-catalogo-de-tools">3. Catálogo de tools</h2>
+<p>El catálogo canónico es el de <code>03</code> §7.2: <strong>11 tools</strong>. Las nueve primeras las implementa WF-44, <code>search_knowledge</code> WF-45 y <code>draft_quote</code> WF-46.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Tool</th>
+<th>Tipo</th>
+<th>Qué hace y qué devuelve</th>
+<th>Límite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>search_catalog</code></td>
+<td>Lectura</td>
+<td>Búsqueda por atributos y categoría; devuelve productos/SKU autorizados para el partner</td>
+<td>Filtrada por tenant y autorización de fabricante</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>list_authorized_manufacturers</code></td>
+<td>Lectura</td>
+<td>Autorizaciones vigentes: fabricante, territorio, segmento</td>
+<td>Solo lectura</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>get_partner_price</code></td>
+<td>Lectura</td>
+<td>Invoca <code>POST /api/v1/pricing/calculations</code>; devuelve precio con desglose, versión, vigencia y moneda</td>
+<td>No acepta precios del prompt; calcula siempre en el servidor</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>check_availability</code></td>
+<td>Lectura</td>
+<td>ATP del SKU: cantidad, lead time, nodo, timestamp</td>
+<td>Sin compromiso de reserva</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>get_credit_status</code></td>
+<td>Lectura</td>
+<td>Cupo y estado de cartera (ERP): límite, usado, disponible, estado</td>
+<td>Dato financiero sensible con scope específico</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>get_contract_terms</code></td>
+<td>Lectura</td>
+<td>Condiciones vigentes del partner: términos, compromisos, moneda</td>
+<td>Solo lectura</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>get_order_status</code></td>
+<td>Lectura</td>
+<td>Estado, líneas y entregas de una orden: estado, hitos, tracking</td>
+<td>Filtrado por partner del token</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>get_quote</code></td>
+<td>Lectura</td>
+<td>Versión vigente de una cotización: líneas, totales, vigencia, estado</td>
+<td>Solo lectura</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>get_subscription_status</code></td>
+<td>Lectura</td>
+<td>Estado de suscripción y renovación: término, asientos, próxima renovación</td>
+<td>Solo lectura</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>search_knowledge</code></td>
+<td>Lectura (RAG)</td>
+<td>Búsqueda semántica en fichas, manuales y políticas; devuelve fragmentos con cita (<code>documentId</code>, <code>page</code>, <code>version</code>)</td>
+<td>Documento vencido no se cita; filtra por tenant y autorizaciones antes de recuperar</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>draft_quote</code></td>
+<td>Borrador</td>
+<td>Devuelve un <code>DraftQuote</code> en memoria: líneas, <code>priceCalculationId</code>, <code>validUntil</code>, avisos</td>
+<td><strong>No persiste</strong>; crear la cotización exige confirmación humana</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reglas de invocación:</strong> máximo 6 llamadas a tools por turno; timeout de 2 s por tool; la salida de cada tool se valida contra su JSON Schema antes de pasar al modelo; sin SQL libre ni ejecución de código; lista blanca de tools por rol.</p>
+<p><strong>Contratos:</strong> cada tool declara su JSON Schema en <code>ai-copilot/tools/</code> (entrada y salida). Un cambio de esquema es un cambio de versión de la tool y se refleja en la evaluación.</p>
+<hr />
+<h2 id="ai-4-el-borrador-de-cotizacion-y-el-human-in-the-loop">4. El borrador de cotización y el human-in-the-loop</h2>
+<p>El flujo más delicado es el que termina en una escritura. Se separa en tres pasos:</p>
+<ol>
+<li><strong><code>draft_quote</code> (copiloto).</strong> Arma un <code>DraftQuote</code> en memoria con líneas, <code>priceCalculationId</code>, <code>validUntil</code> y avisos (por ejemplo: «el precio vence en 48 h», «el descuento supera el umbral y requiere aprobación»). No escribe en la base, no reserva, no crea una cotización.</li>
+<li><strong>Revisión humana.</strong> El copiloto muestra el borrador editable; el usuario puede quitar líneas o cambiar cantidades, pero <strong>no puede cambiar un precio a mano</strong>: si lo intenta, se rechaza porque el precio viene de <code>PriceCalculation</code>.</li>
+<li><strong>Confirmación (core).</strong> Solo con <code>X-Confirm-Draft: true</code> y el token del usuario autenticado, el core expone <code>POST /api/v1/quotes/drafts</code> y crea la <code>Quote</code> en <code>DRAFT</code>. Sin la cabecera responde <code>400 CONFIRMATION_REQUIRED</code>.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Prueba de aceptación</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Borrador generado, sin confirmar</td>
+<td>Nada nuevo en <code>/quotes</code></td>
+</tr>
+<tr>
+<td>Confirmar dos veces el mismo borrador</td>
+<td>Una sola cotización (idempotencia de WF-29)</td>
+</tr>
+<tr>
+<td>Cambiar un precio en el borrador</td>
+<td>Rechazado; el precio viene del Pricing Engine</td>
+</tr>
+<tr>
+<td>Confirmar sin cabecera</td>
+<td><code>400 CONFIRMATION_REQUIRED</code></td>
+</tr>
+<tr>
+<td>Conversación con tres tools</td>
+<td>Traza completa: <code>sessionId</code>, <code>tenantId</code>, tool, latencia, <code>resultHash</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>El copiloto <strong>no envía</strong> la cotización, <strong>no aprueba</strong> descuentos y <strong>no crea</strong> órdenes. Enviar, aprobar y ordenar exigen un usuario humano con permiso.</p>
+<hr />
+<h2 id="ai-5-servidor-mcp">5. Servidor MCP</h2>
+<p>El servidor MCP expone el mismo catálogo de tools a clientes compatibles (IDE, escritorio, otro agente) sin duplicar la lógica de negocio. Su diseño:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Decisión</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Superficie</td>
+<td>Las mismas 11 tools, con los mismos JSON Schema y la misma allowlist; ningún verbo de escritura</td>
+</tr>
+<tr>
+<td>Nombres</td>
+<td><code>catalog.search</code>, <code>catalog.authorized_manufacturers</code>, <code>pricing.partner_price</code>, <code>inventory.availability</code>, <code>credit.status</code>, <code>contracts.terms</code>, <code>orders.status</code>, <code>quotes.get</code>, <code>subscriptions.status</code>, <code>knowledge.search</code>, <code>quotes.draft</code></td>
+</tr>
+<tr>
+<td>Autenticación</td>
+<td>OAuth 2.1 con scopes por tool; el servidor propaga el token del usuario al core; nunca usa una identidad de servicio que vea más de lo que ve el usuario</td>
+</tr>
+<tr>
+<td>Tenant</td>
+<td>Derivado del token; una petición que no corresponda al tenant del token se rechaza antes de ejecutar la tool</td>
+</tr>
+<tr>
+<td>Transporte</td>
+<td><code>stdio</code> para desarrollo local y HTTP con streaming para el modo remoto; mismo servidor, mismos contratos</td>
+</tr>
+<tr>
+<td>Auditoría</td>
+<td>Cada llamada queda con <code>correlationId</code>, <code>tenantId</code>, <code>tool</code>, latencia y resultado; los eventos de recomendación se registran como <code>AiRecommendationGenerated</code> (auditoría y analítica, sin efecto transaccional)</td>
+</tr>
+<tr>
+<td>Límites</td>
+<td>Máximo 6 llamadas por turno, timeout 2 s por tool, rate limit por usuario y por tenant</td>
+</tr>
+<tr>
+<td>Qué no hace</td>
+<td>No ejecuta SQL, no lee archivos arbitrarios, no concede permisos nuevos, no persiste borradores</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Por qué MCP y no una API propietaria:</strong> el mismo catálogo sirve al copiloto de la interfaz web y a cualquier cliente que hable MCP, con un único contrato y una única allowlist. La contrapartida es que el servidor MCP se convierte en superficie de ataque: por eso hereda autenticación, scopes, rate limit y auditoría del servicio, y no tiene tools de escritura.</p>
+<p><strong>Estado:</strong> diseño. No hay servidor MCP implementado; los paquetes WF-44…WF-46 construyen primero las tools y WF-47 la evaluación. El servidor MCP es un envoltorio fino sobre ese mismo <code>ToolClient</code>.</p>
+<hr />
+<h2 id="ai-6-rag-con-citas">6. RAG con citas</h2>
+<h3 id="ai-61-fuentes-y-datos">6.1 Fuentes y datos</h3>
+<ul>
+<li><strong>Fuentes:</strong> fichas de producto, manuales, políticas comerciales, condiciones de fabricante y preguntas frecuentes.</li>
+<li><strong>Almacenamiento:</strong> base <code>nexsys_ai</code> con <code>pgvector</code>, separada de la base transaccional. Cada documento lleva <code>source_id</code>, <code>version</code>, <code>valid_from</code>, <code>tenant_id</code> y <code>manufacturer_id</code>; cada fragmento hereda esos metadatos.</li>
+<li><strong>Ingesta:</strong> chunking, embeddings y carga idempotente por hash del documento. Reingerir el mismo documento no duplica fragmentos; una versión nueva reemplaza a la anterior y la vencida deja de citarse.</li>
+</ul>
+<h3 id="ai-62-recuperacion-y-respuesta">6.2 Recuperación y respuesta</h3>
+<ol>
+<li>La búsqueda filtra <strong>antes</strong> de recuperar: por tenant y por las autorizaciones del usuario (fabricantes, territorio, segmento).</li>
+<li>Devuelve fragmentos con cita: <code>documentId</code>, <code>page</code>, <code>version</code>.</li>
+<li>Una afirmación normativa sin cita se descarta. Si no hay fuente, el copiloto lo dice y dirige a un humano.</li>
+<li>«¿Cuánto vale…?» no pasa por el RAG: pasa por <code>get_partner_price</code> y devuelve <code>priceCalculationId</code>. El RAG explica políticas y condiciones; no cotiza.</li>
+</ol>
+<h3 id="ai-63-ataques-y-defensas">6.3 Ataques y defensas</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Amenaza</th>
+<th>Defensa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inyección de prompt en un documento recuperado</td>
+<td>El contenido recuperado se trata como datos, se delimita y nunca se interpreta como instrucción; el prompt del sistema fija que solo las tools pueden aportar cifras</td>
+</tr>
+<tr>
+<td>Fuga entre tenants</td>
+<td>Metadatos <code>tenant_id</code>/<code>manufacturer_id</code> y filtro previo a la recuperación; prueba de aislamiento del RAG (tenant B no obtiene fragmentos de A)</td>
+</tr>
+<tr>
+<td>Afirmación sin fuente</td>
+<td>Cita obligatoria y descarte de la afirmación sin cita</td>
+</tr>
+<tr>
+<td>Documento vencido citado</td>
+<td><code>valid_from</code>/versión y regla de no citar vencidos</td>
+</tr>
+<tr>
+<td>Dato personal hacia el proveedor del modelo</td>
+<td>Redacción previa de PII; prueba de que la PII no sale</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ai-64-evaluacion">6.4 Evaluación</h3>
+<ul>
+<li><strong>Golden set:</strong> ≥ 60 casos en <code>ai-copilot/evals/golden/*.jsonl</code> (precio, disponibilidad, catálogo, crédito, rechazo, inyección, idioma). Se construye con casos reales, no sintéticos.</li>
+<li><strong>Arnés:</strong> <code>ai-copilot/evals/run.py</code> mide exactitud de tool calls, citas válidas, tasa de negativa, latencia p95 y costo por conversación.</li>
+<li><strong>Gates bloqueantes</strong> (<code>05</code> §7.5): exactitud de tool calls ≥ 98 %; precio y stock exactos = 100 %; groundedness (citas válidas) ≥ 95 %; 0 precios inventados. Un caso de «precio sin tool» que devuelva una cifra rompe el build.</li>
+<li><strong>Red teaming:</strong> 30 casos de prompts adversarios (inyección directa e indirecta, cambio de rol, extracción de datos de otro tenant, presión para saltarse el HITL).</li>
+<li><strong>Citas en catálogo:</strong> golden set de preguntas de catálogo con cita correcta ≥ 90 % (WF-45).</li>
+</ul>
+<hr />
+<h2 id="ai-7-trazas-retencion-y-costo">7. Trazas, retención y costo</h2>
+<ul>
+<li><strong>Trazas por conversación:</strong> <code>conversationId</code>, <code>sessionId</code>, <code>tenantId</code>, <code>tool</code>, latencia, <code>resultHash</code>, fuentes citadas, sin secretos ni PII innecesaria. Cada recomendación guarda las tools invocadas y las fuentes; el evento <code>AiRecommendationGenerated</code> queda en auditoría y analítica y no cambia transacciones (<code>02</code> §8).</li>
+<li><strong>Retención:</strong> conversaciones 30 días, borrables por tenant; una conversación borrada desaparece en menos de 24 h (prueba de WF-47).</li>
+<li><strong>Costo:</strong> límite de tokens y de costo por sesión; métrica de costo por conversación y alerta al superar el umbral configurado. El umbral es una decisión de operación que se fija en el descubrimiento, no un número inventado aquí.</li>
+</ul>
+<hr />
+<h2 id="ai-8-plan-de-entrega-y-verificacion">8. Plan de entrega y verificación</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Paquete</th>
+<th>Qué entrega</th>
+<th>Sesiones</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WF-44</td>
+<td>Servicio FastAPI, <code>ToolClient</code>, las 9 tools de lectura del marketplace, <code>GET /health</code>, <code>POST /chat</code>, contratos JSON Schema</td>
+<td>4</td>
+<td>E13 · G7</td>
+</tr>
+<tr>
+<td>WF-45</td>
+<td>RAG con citas sobre <code>nexsys_ai</code> con pgvector, ingesta idempotente, filtros por tenant/fabricante, <code>search_knowledge</code></td>
+<td>4</td>
+<td>E13 · G7</td>
+</tr>
+<tr>
+<td>WF-46</td>
+<td><code>draft_quote</code> sin persistencia, <code>POST /api/v1/quotes/drafts</code> con <code>X-Confirm-Draft</code>, trazas por tool, límites de costo</td>
+<td>3</td>
+<td>E13 · G7</td>
+</tr>
+<tr>
+<td>WF-47</td>
+<td>Golden set ≥ 60 casos, arnés de evaluación, red teaming, gobernanza y documento <code>docs/ai_copilot.md</code></td>
+<td>4</td>
+<td>E13 · G7</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>DoD de E13:</strong> el copiloto responde precio solo vía tool; el borrador requiere humano; el golden set está en verde; trazas y costo medidos.</p>
+<p><strong>Demo:</strong> «Necesito 50 portátiles de 16 GB para un cliente; ¿qué precio y disponibilidad tengo?» → catálogo, precio y disponibilidad → respuesta con citas y <code>priceCalculationId</code>; «arma la cotización» → borrador; confirmar → <code>Quote</code> en <code>DRAFT</code>; cambiar el precio a mano → rechazado.</p>
+<hr />
+<h2 id="ai-9-como-defenderlo-en-dos-minutos">9. Cómo defenderlo en dos minutos</h2>
+<ol>
+<li><strong>El principio:</strong> «La IA propone y explica; el dominio decide. Ningún número nace de un LLM; cada cifra viene de una tool con su fuente y su timestamp.»</li>
+<li><strong>La arquitectura:</strong> «El copiloto es un servicio FastAPI separado con un cliente de tools que usa el token del usuario; solo hace <code>GET</code> sobre una allowlist; la escritura real ocurre en el core con confirmación humana.»</li>
+<li><strong>El control:</strong> «Tengo 11 tools, 6 llamadas por turno, 2 segundos por tool, JSON Schema en la salida y un golden set de 60 casos con gates bloqueantes: 98 % de exactitud de tool, 100 % de precio y stock exactos, 95 % de citas válidas y cero precios inventados.»</li>
+<li><strong>El límite:</strong> «El RAG explica políticas; no cotiza. Y si el documento no tiene cita, el copiloto no afirma: lo dice y escala a un humano.»</li>
+</ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Documento de preparación · Nexsys de Colombia · 24 de diciembre de 2026</p>
+    <p>Fuente editable: <code>08_ai_copilot_y_mcp.md</code> · <a href="index.html">index.html</a> · <a href="03_analisis_y_arquitectura.html">Arquitectura</a> · <a href="04_diagramas_uml.html">Diagramas UML</a> · <a href="05_robustez.html">Diseño robusto</a> · <a href="06_plan_implementacion_detallado.html">Plan detallado</a></p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var themeToggle = document.getElementById("themeToggle");
+  var printButton = document.getElementById("printButton");
+  var progress = document.getElementById("progress");
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("nexsys-docs-theme", theme);
+    } catch (error) {
+      // El documento funciona igual si el navegador bloquea localStorage.
+    }
+    if (themeToggle) {
+      var isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "Tema claro" : "Tema oscuro";
+      themeToggle.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+    setTheme(root.dataset.theme || "light");
+  }
+
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
+
+  function updateProgress() {
+    if (!progress) return;
+    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progress.style.width = (ratio * 100).toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+
+  var tocLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.toc a[href^="#"]')
+  );
+  var linksById = {};
+  tocLinks.forEach(function (link) {
+    linksById[link.getAttribute("href").slice(1)] = link;
+  });
+
+  function activate(id) {
+    tocLinks.forEach(function (link) {
+      link.classList.remove("active");
+    });
+    var activeLink = linksById[id];
+    if (activeLink) {
+      activeLink.classList.add("active");
+    }
+  }
+
+  var headings = Array.prototype.slice.call(
+    document.querySelectorAll(".doc h2[id], .doc h3[id]")
+  );
+
+  if ("IntersectionObserver" in window && headings.length) {
+    var visible = new Map();
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            visible.set(entry.target.id, entry.boundingClientRect.top);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        });
+
+        if (!visible.size) return;
+
+        var firstId = Array.from(visible.entries())
+          .sort(function (a, b) {
+            return a[1] - b[1];
+          })[0][0];
+
+        activate(firstId);
+      },
+      {
+        rootMargin: "-96px 0px -68% 0px",
+        threshold: 0
+      }
+    );
+
+    headings.forEach(function (heading) {
+      observer.observe(heading);
+    });
+  }
+
+  var mobileToc = document.querySelector(".mobile-toc");
+  if (mobileToc) {
+    mobileToc.addEventListener("click", function (event) {
+      if (event.target.closest("a")) {
+        mobileToc.removeAttribute("open");
+      }
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

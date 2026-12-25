@@ -3064,6 +3064,7 @@ html[data-theme="dark"] .doc blockquote {
 </table></div>
 <h3 id="arq-103-fase-1-fundaciones-comerciales-e1e4">10.3 Fase 1 — Fundaciones comerciales (E1–E4)</h3>
 <p><strong>Objetivo:</strong> que exista la <em>base de confianza</em> del canal: quién es quién, qué puede comprar, a qué precio base y con qué contrato, con evidencia auditable.</p>
+<p><strong>Orden de ejecución:</strong> E1 → E4 → E2 → E3 (<code>06</code> §4). E4 (identidad, autorización y auditoría) va antes de E2 para que la red comercial nazca con JWT, <code>@Audited</code> y <code>403 NOT_AUTHORIZED</code>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -3274,7 +3275,7 @@ html[data-theme="dark"] .doc blockquote {
 <li><strong>Forma de la solución (45 s):</strong> "Propongo un monolito modular Spring Boot con PostgreSQL: los módulos reflejan los bounded contexts del dominio. El outbox transaccional publica a Kafka solo hacia fuera; el copiloto va separado en FastAPI y solo consulta tools."</li>
 <li><strong>Decisiones y trade-offs (60 s):</strong> "Elegí monolito modular sobre microservicios porque las fronteras aún no son estables y las invariantes entre precio, cotización, orden y stock son fuertes; extraeré Pricing u Order Management cuando haya una señal medida. El ERP sigue siendo dueño de la contabilidad: acepto consistencia eventual a cambio de cero pérdida de órdenes."</li>
 <li><strong>Riesgos y gobierno (30 s):</strong> "Los riesgos son doble fuente de verdad, fuga entre tenants y un LLM inventando datos. Los mitigo con propiedad de datos explícita, aislamiento probado en CI y tool calling obligatorio con evaluación y human-in-the-loop."</li>
-<li><strong>Estado y siguiente paso (15 s):</strong> "Tengo el dominio documentado, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de 14 etapas con 51 paquetes y 9 gates; en código hay 106 pruebas verdes sobre aislamiento, contrato de error, idempotencia, orden y outbox, y la prueba de integración del relay de WF-30 está pendiente. El siguiente bloque es cerrar esa prueba y el primer commit, y después seguir E2–E4."</li>
+<li><strong>Estado y siguiente paso (15 s):</strong> "Tengo el dominio documentado, 28 diagramas UML, 17 propiedades de robustez con su prueba y un plan de 14 etapas con 51 paquetes y 9 gates; en código hay 106 pruebas verdes sobre aislamiento, contrato de error, idempotencia, orden y outbox, y la prueba de integración del relay de WF-30 está pendiente. El repositorio ya tiene línea base y fix pack de coherencia; el siguiente bloque es cerrar esa prueba y después seguir E4 → E2 → E3."</li>
 </ol>
 <blockquote>
 <p><strong>Regla de honestidad:</strong> todo lo anterior es <strong>propuesta</strong>, salvo lo que se pueda mostrar en el repositorio: <code>marketplace-core</code>, <code>docs/</code> y las pruebas. Si preguntan "¿lo has hecho?", la respuesta es "he construido este núcleo y esta documentación; mi propuesta para Nexsys es…".</p>

@@ -271,7 +271,7 @@ Una tabla de estados no impide un estado inválido; una máquina de estados sí.
 - **Camino principal:** SCHEDULED → QUOTED → PENDING_PAYMENT → RENEWED.
 - **Alternos:** FAILED (rechazo de pago o crédito, con reintento) y LAPSED (vence el plazo sin renovar).
 - **Transiciones prohibidas:** renovar sin pago o crédito aprobado; renovar dos veces el mismo periodo.
-- **Eventos:** `RenewalDue`, `RenewalQuoted`, `RenewalCompleted`.
+- **Eventos:** `RenewalDue`, `RenewalQuoted`, `RenewalCompleted`, `RenewalLapsed`.
 
 ### 6.5 SM-05 · Invoice
 
@@ -289,7 +289,7 @@ Una tabla de estados no impide un estado inválido; una máquina de estados sí.
 - **Camino principal:** CREATED → PICKING → SHIPPED → IN_TRANSIT → DELIVERED.
 - **Alternos:** CANCELLED (antes de despachar), FAILED (novedad en tránsito, con reintento) y RETURNED (RMA).
 - **Transiciones prohibidas:** entregar más de lo despachado; reenviar un serial ya activo.
-- **Eventos:** `ShipmentDispatched`, `ShipmentDelivered`, `RmaRequested`.
+- **Eventos:** `ShipmentDispatched`, `ShipmentDelivered`, `RmaRequested`, `RmaCompleted`.
 
 ### 6.7 SM-07 · StockReservation
 
