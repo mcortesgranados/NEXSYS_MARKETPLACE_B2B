@@ -27,6 +27,7 @@ public enum ErrorCode {
     IDEMPOTENCY_IN_PROGRESS(409, "Operacion en curso", Duration.ofSeconds(1)),
     QUOTE_EXPIRED(409, "Cotizacion vencida", null),
     TENANT_SUSPENDED(409, "Tenant suspendido", null),
+    SUPPLIER_INACTIVE(409, "El proveedor esta inactivo", null),
     PRECONDITION_FAILED(412, "Precondicion incumplida", null),
     UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),
     IDEMPOTENCY_KEY_REUSED(422, "Clave de idempotencia reutilizada", null),
