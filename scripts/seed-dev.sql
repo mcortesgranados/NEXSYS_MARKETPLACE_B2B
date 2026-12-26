@@ -4,8 +4,9 @@
 --   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
 --   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
 --   WF-08 (hecho): contract, contract_rule y contract_commitment.
---   TODO(E3/E5): partner_address de ejemplo y catalogo.
---   TODO(WF-10): product, sku y price_list.
+--   WF-09 (hecho): catalog, category (arbol Portatiles > Laptops, Servidores) y product_attribute.
+--   TODO(E3/E5): partner_address de ejemplo y price_list.
+--   TODO(WF-10): product, sku y sku_attribute_value (usan catalog_id y category_id del catalogo demo).
 -- Uso (base local de pruebas, como rol administrador, que se salta la RLS):
 --   psql -h 127.0.0.1 -p 55432 -U nexsys -d nexsys_it -v ON_ERROR_STOP=1 -f scripts/seed-dev.sql
 -- Es idempotente: todos los INSERT llevan ON CONFLICT DO NOTHING. Los UUID son fijos para que las
@@ -94,6 +95,31 @@ VALUES ('0f000000-0000-4000-8000-00000000000c', 'a1b2c3d4-0000-4000-8000-0000000
         '0d000000-0000-4000-8000-00000000000a', DATE '2026-01-01', DATE '2026-03-31', 10, 1000, 'COP', 0, 0, 'OPEN',
         now(), 0)
 ON CONFLICT (tenant_id, contract_id, period_start) DO NOTHING;
+
+-- 5) WF-09: catalogo demo con arbol de categorias y atributos filtrables (ram_gb, storage_gb, form_factor).
+INSERT INTO catalog (id, tenant_id, name, status, default_currency, default_locale, created_at, version)
+VALUES ('1a000000-0000-4000-8000-00000000000d', 'a1b2c3d4-0000-4000-8000-000000000001', 'Catálogo demo', 'ACTIVE',
+        'COP', 'es-CO', now(), 0)
+ON CONFLICT (tenant_id, name) DO NOTHING;
+
+INSERT INTO category (id, tenant_id, catalog_id, parent_id, name, path, status, created_at, version)
+VALUES ('1b000000-0000-4000-8000-00000000000e', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', NULL, 'Portátiles', 'portatiles', 'ACTIVE', now(), 0),
+       ('1c000000-0000-4000-8000-00000000000f', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', '1b000000-0000-4000-8000-00000000000e', 'Laptops',
+        'portatiles/laptops', 'ACTIVE', now(), 0),
+       ('1d000000-0000-4000-8000-000000000010', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', NULL, 'Servidores', 'servidores', 'ACTIVE', now(), 0)
+ON CONFLICT (tenant_id, catalog_id, path) DO NOTHING;
+
+INSERT INTO product_attribute (id, tenant_id, catalog_id, code, name, type, unit, filterable, created_at, version)
+VALUES ('1e000000-0000-4000-8000-000000000011', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', 'ram_gb', 'Memoria RAM', 'NUMBER', 'GB', true, now(), 0),
+       ('1f000000-0000-4000-8000-000000000012', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', 'storage_gb', 'Almacenamiento', 'NUMBER', 'GB', true, now(), 0),
+       ('20000000-0000-4000-8000-000000000013', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', 'form_factor', 'Formato', 'ENUM', NULL, true, now(), 0)
+ON CONFLICT (tenant_id, catalog_id, code) DO NOTHING;
 
 COMMIT;
 -- Comprobacion rapida tras ejecutarlo:

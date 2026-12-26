@@ -2,6 +2,7 @@ package com.nexsys.marketplace.catalog.infra;
 
 import com.nexsys.marketplace.catalog.domain.Product;
 import com.nexsys.marketplace.catalog.domain.ProductRepository;
+import com.nexsys.marketplace.catalog.domain.ProductStatus;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,5 +31,10 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     @Override
     public List<Product> findByTenantIdOrderByName(UUID tenantId) {
         return jpa.findByTenantIdOrderByNameAsc(tenantId);
+    }
+
+    @Override
+    public long countPublishedByCategory(UUID tenantId, UUID categoryId) {
+        return jpa.countByTenantIdAndCategoryIdAndStatus(tenantId, categoryId, ProductStatus.PUBLISHED);
     }
 }

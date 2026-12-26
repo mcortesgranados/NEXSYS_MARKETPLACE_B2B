@@ -12,4 +12,7 @@ public interface ProductRepository {
     Product save(Product product);
 
     List<Product> findByTenantIdOrderByName(UUID tenantId);
+
+    /** Productos en estado {@code PUBLISHED} de una categoria del tenant (WF-09: bloquea desactivarla). */
+    long countPublishedByCategory(UUID tenantId, UUID categoryId);
 }

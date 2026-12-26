@@ -15,6 +15,7 @@ class ProductTest {
         Product product = Product.create(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                UUID.randomUUID(),
                 null,
                 ProductType.HARDWARE,
                 "Laptop empresarial 14",
@@ -27,6 +28,7 @@ class ProductTest {
     @Test
     void sePublicaConSkuActivo() {
         Product product = Product.create(
+                UUID.randomUUID(),
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 null,
@@ -47,6 +49,7 @@ class ProductTest {
     @Test
     void rechazaSkuDuplicadoEnElMismoProducto() {
         Product product = Product.create(
+                UUID.randomUUID(),
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 null,

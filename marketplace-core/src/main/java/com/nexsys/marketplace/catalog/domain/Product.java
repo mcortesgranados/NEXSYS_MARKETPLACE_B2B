@@ -30,6 +30,9 @@ public class Product {
     @Column(nullable = false, updatable = false)
     private UUID tenantId;
 
+    @Column(name = "catalog_id", nullable = false, updatable = false)
+    private UUID catalogId;
+
     @Column(nullable = false, updatable = false)
     private UUID manufacturerId;
 
@@ -66,6 +69,7 @@ public class Product {
     private Product(
             UUID id,
             UUID tenantId,
+            UUID catalogId,
             UUID manufacturerId,
             UUID categoryId,
             ProductType type,
@@ -74,6 +78,7 @@ public class Product {
     ) {
         this.id = Objects.requireNonNull(id, "id");
         this.tenantId = Objects.requireNonNull(tenantId, "tenantId");
+        this.catalogId = Objects.requireNonNull(catalogId, "catalogId");
         this.manufacturerId = Objects.requireNonNull(manufacturerId, "manufacturerId");
         this.categoryId = categoryId;
         this.type = Objects.requireNonNull(type, "type");
@@ -85,6 +90,7 @@ public class Product {
 
     public static Product create(
             UUID tenantId,
+            UUID catalogId,
             UUID manufacturerId,
             UUID categoryId,
             ProductType type,
@@ -94,6 +100,7 @@ public class Product {
         return new Product(
                 UUID.randomUUID(),
                 tenantId,
+                catalogId,
                 manufacturerId,
                 categoryId,
                 type,
@@ -156,6 +163,10 @@ public class Product {
 
     public UUID getTenantId() {
         return tenantId;
+    }
+
+    public UUID getCatalogId() {
+        return catalogId;
     }
 
     public UUID getManufacturerId() {
