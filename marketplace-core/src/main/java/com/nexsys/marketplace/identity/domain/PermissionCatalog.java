@@ -39,6 +39,8 @@ public enum PermissionCatalog {
     API_CREDENTIAL_REVOKE("api-credential", "revoke"),
     ACCESS_POLICY_READ("access-policy", "read"),
     ACCESS_POLICY_WRITE("access-policy", "write"),
+    MANUFACTURER_READ("manufacturer", "read"),
+    MANUFACTURER_WRITE("manufacturer", "write"),
     AUDIT_READ("audit", "read"),
     AUDIT_VERIFY("audit", "verify"),
     TENANT_CREATE("tenant", "create"),
@@ -73,17 +75,17 @@ public enum PermissionCatalog {
         matrix.put(Role.ADMIN, Set.of(
                 USER_INVITE, USER_ASSIGN_ROLE, USER_REVOKE,
                 API_CREDENTIAL_ISSUE, API_CREDENTIAL_ROTATE, API_CREDENTIAL_REVOKE,
-                ACCESS_POLICY_READ, ACCESS_POLICY_WRITE, AUDIT_READ, AUDIT_VERIFY,
+                ACCESS_POLICY_READ, ACCESS_POLICY_WRITE, AUDIT_READ, AUDIT_VERIFY, MANUFACTURER_READ, MANUFACTURER_WRITE,
                 CATALOG_READ, QUOTE_CREATE, QUOTE_READ, ORDER_CREATE, ORDER_READ, ORDER_CONFIRM, ORDER_CANCEL,
                 DISCOUNT_APPROVE, INVOICE_ISSUE, INVOICE_READ, PARTNER_READ, PARTNER_WRITE));
         matrix.put("SALES_MANAGER", Set.of(
                 CATALOG_READ, QUOTE_CREATE, QUOTE_READ, ORDER_CREATE, ORDER_READ, ORDER_CONFIRM, ORDER_CANCEL,
-                DISCOUNT_APPROVE, PARTNER_READ));
+                DISCOUNT_APPROVE, PARTNER_READ, MANUFACTURER_READ, MANUFACTURER_WRITE));
         matrix.put(Role.SALES, Set.of(
                 CATALOG_READ, QUOTE_CREATE, QUOTE_READ, ORDER_CREATE, ORDER_READ, ORDER_CONFIRM, ORDER_CANCEL,
-                PARTNER_READ));
+                PARTNER_READ, MANUFACTURER_READ));
         matrix.put("FINANCE", Set.of(INVOICE_ISSUE, INVOICE_READ, ORDER_READ, CATALOG_READ));
-        matrix.put("RESELLER", Set.of(CATALOG_READ, QUOTE_CREATE, QUOTE_READ, ORDER_CREATE, ORDER_READ, PARTNER_READ));
+        matrix.put("RESELLER", Set.of(CATALOG_READ, QUOTE_CREATE, QUOTE_READ, ORDER_CREATE, ORDER_READ, PARTNER_READ, MANUFACTURER_READ));
         matrix.put("VIEWER", Set.of(CATALOG_READ));
         return Map.copyOf(matrix);
     }

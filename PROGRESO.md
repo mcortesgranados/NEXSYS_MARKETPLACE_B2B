@@ -3,9 +3,9 @@
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
 - **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-26 (cierre de **FE-01**: base del portal del reseller en `frontend/` con Next.js 16 + TypeScript + Tailwind, OIDC PKCE con cookie `httpOnly`, BFF-lite, `/me`, navegación por rol, `ProblemDetail`, i18n es/en y CI; 34 pruebas Vitest y `lint`/`typecheck`/`build` verdes; smoke E2E local contra el backend real).
-- **Línea base de código:** commit `19df7da`; backend: `mvn -B -o verify` con PostgreSQL real **213 pruebas, 0 fallos, 0 errores, 0 omitidas**; portal: `npm run test` **34 pruebas**, `lint`, `typecheck` y `build` verdes.
-- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 y G2 cerrados (8 de 8 S) y track FE iniciado (1 de 8 FE, 4 de 32 S); el siguiente bloque es **E2** (WF-05…08, red comercial) y después **E3**; FE-02 va tras E3 y E5.
+- **Última actualización:** 2026-12-26 (cierre de **WF-05**: fabricantes, programas, autorizaciones y certificaciones con `V4`, `AuthorizationPolicy` con `Clock` inyectado, eventos en outbox, `@Audited` y `scripts/seed-dev.sql`; E2 en curso con 3 de 12 S).
+- **Línea base de código:** commit `19df7da`; backend: `mvn -B -o verify` con PostgreSQL real **225 pruebas, 0 fallos, 0 errores, 0 omitidas**; portal: `npm run test` **34 pruebas**, `lint`, `typecheck` y `build` verdes.
+- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 y G2 cerrados, track FE iniciado (FE-01) y **E2 en curso** (WF-05 cerrado; faltan WF-06 proveedores, WF-07 partners/crédito y WF-08 contratos, que cierran la etapa y G1).
 
 ---
 
@@ -31,16 +31,16 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 33 de 192 | **17,2 %** |
-| Paquetes cerrados | 11 de 59 | **18,6 %** |
+| Sesiones cerradas | 36 de 192 | **18,8 %** |
+| Paquetes cerrados | 12 de 59 | **20,3 %** |
 | Etapas cerradas | 2 de 14 (E1, E4) | **14,3 %** |
 | Gates verdes | 2 de 10 (G0, G2) | **20,0 %** |
 | Track FE (portal) | 1 de 8 paquetes · 4 de 32 S · G9 pendiente | **12,5 %** |
-| Pruebas | 213 backend (Maven) + 34 portal (Vitest), 0 fallos, 0 omitidas | — |
-| En curso | ninguno: E4 y FE-01 cerrados; siguiente E2 | — |
+| Pruebas | 225 backend (Maven) + 34 portal (Vitest), 0 fallos, 0 omitidas | — |
+| En curso | E2: WF-05 cerrado (3 de 12 S); faltan WF-06, WF-07 y WF-08 | — |
 | Rebanada R2 | 11 de 11 S (WF-26 + WF-29 + WF-30 cerrados) | **100 %** |
 
-**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (WF-12, WF-13 y WF-14: 8 S) más FE-01 (4 S) = **33 de 192 sesiones (17,2 %)** y **11 de 59 paquetes (18,6 %)**, con **E4 y G2 cerrados**. Siguiente hito: E2 → 45 S (23,4 %) y 15 paquetes (25,4 %), con G1.
+**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), FE-01 (4 S) y WF-05 (3 S) = **36 de 192 sesiones (18,8 %)** y **12 de 59 paquetes (20,3 %)**. Siguiente hito: WF-06 → 38 S (19,8 %) y 13 paquetes (22,0 %); E2 completa → 45 S (23,4 %) y 15 paquetes (25,4 %), con G1.
 
 ---
 
@@ -50,7 +50,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | E1 | Plataforma y contrato técnico | WF-01…04 | 10 | 10 | 100 % | G0 | **Cerrada** |
 | 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 8 | 100 % | G2 | **Cerrada** |
-| 3 | E2 | Red comercial | WF-05…08 | 12 | 0 | 0 % | G1 | Pendiente |
+| 3 | E2 | Red comercial | WF-05…08 | 12 | 3 | 25,0 % | G1 | En curso (WF-05 cerrado) |
 | 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 0 | 0 % | G1 | Pendiente |
 | 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 0 | 0 % | G3 | Pendiente |
 | 6 | E6 | Inventario y disponibilidad | WF-19…21 | 8 | 0 | 0 % | G3 | Pendiente |
@@ -63,9 +63,9 @@
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
 | 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
 | — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 4 | 12,5 % | G9 | En curso (FE-01 cerrado) |
-| | | **Total** | **59** | **192** | **33** | **17,2 %** | **2 de 10** | |
+| | | **Total** | **59** | **192** | **36** | **18,8 %** | **2 de 10** | |
 
-Nota: E4 muestra 8 S cerradas de 8 (WF-12 3 S + WF-13 3 S + WF-14 2 S); FE muestra 4 S cerradas de 32 (FE-01); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 8 + 4 + 3 + 8 = 33, que coincide con el tablero de §2 (33 de 192).
+Nota: E4 muestra 8 S cerradas de 8 (WF-12 3 S + WF-13 3 S + WF-14 2 S), FE 4 de 32 (FE-01) y E2 3 de 12 (WF-05); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 8 + 3 + 4 + 3 + 8 = 36, que coincide con el tablero de §2 (36 de 192).
 
 ---
 
@@ -88,8 +88,8 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 ### E2 — Red comercial · 12 S · gate G1
 
-- [ ] WF-05 · Fabricantes, programas y autorizaciones (`V4`, parte 1) — entrega `scripts/seed-dev.sql`
-- [ ] WF-06 · Proveedores, productos de proveedor y costos (`V4`, parte 2)
+- [x] WF-05 · Fabricantes, programas y autorizaciones (`V4`, parte 1) — `Manufacturer` + `ManufacturerProgram` + `ManufacturerAuthorization` + `Certification` con RLS, `AuthorizationPolicy.isAuthorized(...)` con `Clock` inyectado y `403 NOT_AUTHORIZED`, eventos `ManufacturerRegistered`/`AuthorizationGranted`/`AuthorizationRevoked` en outbox, `@Audited` en los comandos, 6 endpoints en `/api/v1/manufacturers`, `scripts/seed-dev.sql` idempotente y 12 pruebas nuevas
+- [ ] WF-06 · Proveedores, productos de proveedor y costos (`V4_1`)
 - [ ] WF-07 · Partners, clientes finales y crédito (`V5`)
 - [ ] WF-08 · Contratos, reglas y compromisos (`V6`)
 
@@ -185,6 +185,7 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
+| 2026-12-26 | WF-05 (E2): fabricantes, programas, autorizaciones y certificaciones | +3 | +1 | `V4__network_manufacturers_suppliers.sql` (parte 1: `manufacturer`, `manufacturer_program`, `manufacturer_authorization`, `certification`; RLS `ENABLE + FORCE + tenant_isolation` en las dos de negocio, único parcial de autorizaciones ACTIVE, FK compuesta al partner del mismo tenant); dominio `network`: `Manufacturer`, `ManufacturerProgram`, `ManufacturerAuthorization` (`grant`/`revoke`, `isEffectiveFor`), `Certification` (`isValidAt`), `AuthorizationPolicy` (`isAuthorized(partnerId, manufacturerId, territory, segment, onDate)` con `Clock` inyectado, `requireAuthorized` → `403 NOT_AUTHORIZED`, `isCertified`); `shared.config.ClockConfiguration`; `ManufacturerService` (registro con programas, concesión, revocación, certificación, consulta y check) con outbox `ManufacturerRegistered`/`AuthorizationGranted`/`AuthorizationRevoked` y `@Audited`; `ManufacturerController` (`/api/v1/manufacturers`, 6 operaciones) con `manufacturer:read`/`manufacturer:write` en `PermissionCatalog`; `scripts/seed-dev.sql` idempotente (tenant `PORTAL-DEMO` + `demo-portal` ADMIN, partner `P-DEMO`, `MFR-DEMO` con programa, autorización y certificación); pruebas `AuthorizationPolicyTest` 6, `ManufacturerApiTest` 4, `ManufacturerPostgresTest` 2; `mvn -B -o verify` con PostgreSQL real (55432): **225 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 24 operaciones | 18,8 % | 20,3 % |
 | 2026-12-26 | FE-01 (portal): base del portal del reseller | +4 | +1 | `frontend/`: Next.js 16.5.3 (App Router) + React 19 + TS 5.9 + Tailwind 4; `/login` y `/` con `GET /api/v1/me`; placeholders `/catalog`, `/quotes`, `/orders`, `/invoices`, `/admin`; OIDC PKCE S256 con `state` + `code_verifier` en cookie httpOnly de 10 min y acceso local de demo (`NEXSYS_AUTH_MODE=local` → `POST /api/v1/auth/local-token`); cookie `nexsys_session` httpOnly/SameSite=Lax/Secure(prod); BFF-lite `api/bff/[...path]` que reenvía Bearer + `Idempotency-Key`/`If-Match`/`X-Correlation-Id`; tipos generados de `docs/api/openapi.json` (`npm run api:check`); `ProblemError`/`ProblemAlert` por `code` con `correlationId`; i18n es/en; nav por rol (ADMIN 5, SALES/SALES_MANAGER/RESELLER 4, FINANCE 3, VIEWER 3); `localStorage` prohibido por ESLint; CSP en `next.config.ts`; Vitest 34 pruebas (PKCE RFC 7636, sesión, OIDC, ProblemDetail, i18n, nav, `fetchApi` con MSW, `ProblemAlert` con Testing Library); `lint`, `typecheck` y `build` verdes; CI `.github/workflows/portal.yml`; smoke E2E local con backend real: login local → `/api/bff/me` 200 (`roles:["ADMIN"]` de la base) → `/` 200 con las 5 secciones; commit `c35db4e` | 17,2 % | 18,6 % |
 | 2026-12-25 | WF-14 (E4): auditoría íntegra con cadena de hash — **cierra E4 y G2** | +2 | +1 | `V8_2__audit_chain.sql` (trigger `audit_chain_head_monotonic` que rechaza rebobinar, cambiar de tenant o borrar la cabeza; índice `(tenant_id, resource_type, resource_id, sequence DESC)`; función `tenants_with_audit_events()` `SECURITY DEFINER` para el job); `AuditHash` (`v1\|prev\|tenant\|occurred_at\|actor\|action\|resource_type\|resource_id\|before_hash\|after_hash\|correlation_id`, `occurred_at` truncado a microsegundos), `AuditChainHead`, `AuditChainService` (append en `REQUIRES_NEW` con `SELECT … FOR UPDATE` sobre la cabeza y reintento único si dos transacciones crean la cabeza a la vez), `AuditChainVerifier`, `AuditQueryService`; `@Audited` + `AuditAspect` (`@Order(300)`, `@AfterReturning`) en `IdentityService` (invite/assignRole/revokeAccess), `ApiCredentialService` (issue/rotate/revoke) y `OrderService` (confirm/cancel), con `AuditPayload` en `UserResponse`/`OrderResponse`; `POST /api/v1/audit/verify` y `GET /api/v1/audit-events` (ADMIN + `audit:verify`/`audit:read`, page ≤ 200); job diario `audit-chain-verify` (03:45); pruebas: `AuditHashTest` 4, `AuditApiTest` 5 (H2), `AuditChainPostgresTest` 4 (20 append concurrentes sin huecos, triggers, UPDATE con trigger desactivado → `HASH_MISMATCH`, función de tenants); `mvn -B -o verify` con PostgreSQL real (55432): **213 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 18 operaciones; commit `685e5c1` | 15,1 % | 16,9 % |
 | 2026-12-25 | WF-13 (E4): autorización por política y por atributo | +3 | +1 | `V8_1__access_policy.sql` (`access_policy` + RLS `ENABLE + FORCE`; `audit_event.correlation_id` a `varchar(64)`); `PermissionCatalog` (22 permisos, matriz de 7 roles), `PolicyCondition`/`PolicyContext`/`PolicyEvaluator` (DENY gana; por defecto denegar), `AuthorizationService` (roles efectivos de `user_role`, no del claim; auditoría `AuthorizationDenied`/`CrossTenantAccess` en `REQUIRES_NEW`), `AccessPolicyService` (`POST/GET /api/v1/access-policies`), `@RequiresPolicy` + `AuthorizationAspect` (`@Order(200)` tras `@PreAuthorize`), `RateLimitFilter` (`@Order(-50)`) con `429 TOO_MANY_REQUESTS` y `Retry-After`; `AuthorizationApiTest` 7, `RateLimitApiTest` 1, `AuthorizationPostgresTest` 2, `TenantEndpointIsolationTest` 8 (parametrizada por endpoint), unitarias 40; `mvn -B -o verify` con PostgreSQL real (55432): **200 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 16 operaciones; commit `5c3fc4f` | 14,1 % | 15,3 % |
@@ -201,11 +202,11 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | E2 (red comercial) | WF-05…08 | 12 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
-| 2 | E3 (catálogo y publicación) | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
-| 3 | E5 + FE-02 (pricing y catálogo del portal) | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
-| 4 | E6 (inventario y disponibilidad) | WF-19…21 | 8 | 81 S (42,2 %), 26 paquetes (44,1 %) |
-| 5 | E7 + FE-03/FE-04 (carrito, cotización y portal) | WF-22…24, WF-29, FE-03, FE-04 | 19 | 100 S (52,1 %), 31 paquetes (52,5 %), gate G4 |
+| 1 | WF-06 (E2): proveedores, productos de proveedor y costos | WF-06 | 2 | 38 S (19,8 %), 13 paquetes (22,0 %) |
+| 2 | WF-07 (E2): partners, clientes finales y crédito | WF-07 | 3 | 41 S (21,4 %), 14 paquetes (23,7 %) |
+| 3 | WF-08 (E2): contratos, reglas y compromisos | WF-08 | 4 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
+| 4 | E3 (catálogo y publicación) | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
+| 5 | E5 + FE-02 (pricing y catálogo del portal) | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
 
 ---
 
