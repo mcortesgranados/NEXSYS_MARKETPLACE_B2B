@@ -52,6 +52,9 @@
     "name" : "Tenants",
     "description" : "Alta y consulta de tenants"
   }, {
+    "name" : "Precios",
+    "description" : "Calculo determinista de precio con desglose de 7 pasos (PriceCalculation inmutable)"
+  }, {
     "name" : "Busqueda de catalogo",
     "description" : "Busqueda de SKU publicados y elegibles para un partner, con facetas"
   } ],
@@ -1695,6 +1698,86 @@
           },
           "409" : {
             "description" : "ILLEGAL_STATE_TRANSITION: ya archivado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/calculations" : {
+      "post" : {
+        "tags" : [ "Precios" ],
+        "summary" : "Calcula el precio de un SKU para un partner",
+        "description" : "Resuelve la lista vigente (contrato vigente del partner y fabricante -> lista por tier -> lista publica) y el item que aplica por SKU, cantidad minima, termino y base (PER_UNIT, PER_SEAT, PER_TERM), aplica el motor de precio y persiste un PriceCalculation inmutable con desglose de 7 pasos, priceListVersion, validUntil (min(fin de vigencia de la lista, 24 h)) e inputsHash. Escribe PriceCalculated en el outbox. Replay con los mismos insumos y la misma fecha: mismo inputsHash y mismo finalPrice (se crea otro calculo).",
+        "operationId" : "calculatePrice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PriceCalculationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Calculo creado e inmutable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceCalculationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: cuerpo invalido, cantidad o termino no positivos",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: partner o SKU inexistente en el tenant, o SKU no publicado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "PRICE_NOT_FOUND | SUBSCRIPTION_TERM_REQUIRED",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4713,6 +4796,124 @@
         }
       }
     },
+    "/api/v1/pricing/calculations/{id}" : {
+      "get" : {
+        "tags" : [ "Precios" ],
+        "summary" : "Consulta un calculo de precio emitido",
+        "description" : "Devuelve el PriceCalculation persistido con su desglose de 7 pasos, inputsHash y vigencia.",
+        "operationId" : "getPriceCalculation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Calculo de precio",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceCalculationResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: calculo inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/calculations/{id}/explain" : {
+      "get" : {
+        "tags" : [ "Precios" ],
+        "summary" : "Explica un precio ya emitido paso a paso",
+        "description" : "Devuelve el desglose persistido, priceListVersion, inputsHash y vigencia sin recalcular; la IA y el portal solo explican un PriceCalculation existente.",
+        "operationId" : "explainPriceCalculation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Explicacion del precio",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceExplanationResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: calculo inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{id}" : {
       "get" : {
         "tags" : [ "Orders" ],
@@ -6159,6 +6360,90 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "PriceCalculationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "partnerId", "skuId" ]
+      },
+      "PriceCalculationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "basePrice" : {
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "type" : "string"
+          },
+          "finalPrice" : {
+            "type" : "string"
+          },
+          "priceListId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceListVersion" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inputsHash" : {
+            "type" : "string"
+          },
+          "calculatedAt" : {
+            "type" : "string"
+          },
+          "asOf" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "type" : "string"
+          },
+          "breakdown" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        }
       },
       "RegisterPartnerRequest" : {
         "type" : "object",
@@ -7766,6 +8051,44 @@
           "version" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "PriceExplanationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "calculationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "finalPrice" : {
+            "type" : "string"
+          },
+          "priceListId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceListVersion" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inputsHash" : {
+            "type" : "string"
+          },
+          "calculatedAt" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "type" : "string"
+          },
+          "breakdown" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },

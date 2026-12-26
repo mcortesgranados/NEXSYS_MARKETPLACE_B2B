@@ -4,6 +4,8 @@ import com.nexsys.marketplace.shared.domain.DomainException;
 import com.nexsys.marketplace.shared.domain.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -43,6 +45,15 @@ public class PriceListItem {
     @Column
     private Integer termMonths;
 
+    /** Base de calculo (WF-15): por unidad, por asiento y mes, o por termino completo. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "price_basis", nullable = false, length = 16)
+    private PriceBasis priceBasis = PriceBasis.PER_UNIT;
+
+    /** Desempate del item dentro de la lista (WF-15): mayor prioridad gana. */
+    @Column(nullable = false)
+    private int priority;
+
     protected PriceListItem() {
         // Requerido por JPA.
     }
@@ -67,13 +78,30 @@ public class PriceListItem {
             int minimumQuantity,
             Integer termMonths
     ) {
-        return new PriceListItem(
+        return create(skuId, listPrice, minimumQuantity, termMonths, PriceBasis.PER_UNIT, 0);
+    }
+
+    public static PriceListItem create(
+            UUID skuId,
+            BigDecimal listPrice,
+            int minimumQuantity,
+            Integer termMonths,
+            PriceBasis priceBasis,
+            int priority
+    ) {
+        PriceListItem item = new PriceListItem(
                 UUID.randomUUID(),
                 skuId,
                 listPrice,
                 minimumQuantity,
                 termMonths
         );
+        item.priceBasis = priceBasis == null ? PriceBasis.PER_UNIT : priceBasis;
+        if (priority < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La prioridad del item no puede ser negativa");
+        }
+        item.priority = priority;
+        return item;
     }
 
     void attachTo(PriceList priceList) {
@@ -127,5 +155,13 @@ public class PriceListItem {
 
     public Integer getTermMonths() {
         return termMonths;
+    }
+
+    public PriceBasis getPriceBasis() {
+        return priceBasis;
+    }
+
+    public int getPriority() {
+        return priority;
     }
 }

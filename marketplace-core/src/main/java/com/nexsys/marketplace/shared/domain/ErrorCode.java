@@ -37,6 +37,7 @@ public enum ErrorCode {
     CATEGORY_CYCLE(422, "Categoria con ciclo de padre", null),
     BUNDLE_CYCLE(422, "Bundle con ciclo de componentes", null),
     SUBSCRIPTION_TERM_REQUIRED(422, "SKU de suscripcion sin plazo en meses", null),
+    PRICE_NOT_FOUND(422, "Sin precio vigente para el SKU", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 
