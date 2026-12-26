@@ -4,10 +4,8 @@
 -- conversion de cotizacion (WF-25); reservation_id es nullable y no tiene FK foranea todavia.
 -- PostgreSQL 15+.
 
--- partner necesita la clave compuesta (tenant_id, id) para que la orden no pueda apuntar a un partner
--- de otro tenant ni siquiera si la aplicacion lo intenta.
-ALTER TABLE partner
-    ADD CONSTRAINT uk_partner_tenant_id UNIQUE (tenant_id, id);
+-- La clave compuesta uk_partner_tenant_id (tenant_id, id) de partner se crea en V1_1 porque V4, V5 y V6
+-- ya la referencian; aqui solo se usa en fk_sales_order_partner_same_tenant.
 
 CREATE TABLE sales_order (
     id                uuid PRIMARY KEY,

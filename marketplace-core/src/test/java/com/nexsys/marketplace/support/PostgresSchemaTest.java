@@ -25,7 +25,8 @@ class PostgresSchemaTest extends AbstractPostgresTest {
             "sales_order", "sales_order_line", "order_status_history", "order_fulfillment",
             "user_account", "role", "permission", "role_permission", "user_role", "api_credential",
             "access_policy", "manufacturer", "manufacturer_program", "manufacturer_authorization", "certification",
-            "supplier", "supplier_product", "supplier_purchase_order", "partner_contact", "partner_address", "end_customer");
+            "supplier", "supplier_product", "supplier_purchase_order", "partner_contact", "partner_address", "end_customer",
+            "contract", "contract_rule", "contract_commitment");
 
     @Autowired
     private DataSource dataSource;

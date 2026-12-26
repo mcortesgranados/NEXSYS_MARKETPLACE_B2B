@@ -16,6 +16,9 @@
     "name" : "Red comercial",
     "description" : "Partners, contactos, direcciones, credito y clientes finales"
   }, {
+    "name" : "Red comercial",
+    "description" : "Contratos, reglas, compromisos y reglas aplicables"
+  }, {
     "name" : "Integrations",
     "description" : "Outbox transaccional: replay manual de eventos fallidos"
   }, {
@@ -1882,6 +1885,655 @@
         }
       }
     },
+    "/api/v1/contracts" : {
+      "get" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Lista los contratos del tenant o de un partner",
+        "description" : "Contratos con sus reglas y compromisos, mas recientes primero; filtro opcional partnerId.",
+        "operationId" : "listContracts",
+        "parameters" : [ {
+          "name" : "partnerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Contratos",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Firma un contrato en DRAFT",
+        "description" : "Alta del contrato (partner y fabricante del tenant, codigo unico por tenant, tipo, moneda, vigencia y credito). Escribe ContractSigned en el outbox.",
+        "operationId" : "signContract",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignContractRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Contrato firmado en DRAFT",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: partner o fabricante inexistente",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CONFLICT: codigo de contrato duplicado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/terminate" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Termina el contrato",
+        "description" : "Pasa a TERMINATED; 409 ILLEGAL_STATE_TRANSITION si ya lo estaba.",
+        "operationId" : "terminateContract",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Contrato terminado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/suspend" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Suspende el contrato",
+        "description" : "ACTIVE -> SUSPENDED; 409 ILLEGAL_STATE_TRANSITION si no esta ACTIVE.",
+        "operationId" : "suspendContract",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Contrato suspendido",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/rules" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Añade una regla al contrato",
+        "description" : "Regla (tipo, ambito y scopeRef, value JSON, prioridad y si se apila). 409 CONFLICT si ya hay una regla del mismo tipo con igual prioridad.",
+        "operationId" : "addContractRule",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddContractRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Regla creada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractRuleResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CONFLICT | ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/commitments" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Abre un compromiso por periodo",
+        "description" : "Compromiso con minimo de cantidad y/o monto y su moneda; 409 CONFLICT si ya hay uno en ese periodo.",
+        "operationId" : "openContractCommitment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenCommitmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Compromiso abierto",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractCommitmentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CONFLICT | ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/commitments/{commitmentId}/consume" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Acumula consumo en un compromiso",
+        "description" : "Solo suma (cantidad y monto no negativos); marca MET al alcanzar el minimo. Deja audit_event ContractCommitmentConsumed.",
+        "operationId" : "consumeContractCommitment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "commitmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsumeCommitmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Compromiso actualizado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractCommitmentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION: compromiso CLOSED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{id}/activate" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Activa el contrato",
+        "description" : "DRAFT o SUSPENDED -> ACTIVE; exige al menos una regla; escribe ContractActivated. 409 ILLEGAL_STATE_TRANSITION desde EXPIRED, TERMINATED o ACTIVE o si no tiene reglas.",
+        "operationId" : "activateContract",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Contrato activo",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContractResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/expire-due" : {
+      "post" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Vence los contratos activos con validTo anterior a hoy",
+        "description" : "Marca EXPIRED los contratos ACTIVE vencidos del tenant y escribe ContractExpired por cada uno; devuelve cuantos vencieron.",
+        "operationId" : "expireDueContracts",
+        "responses" : {
+          "200" : {
+            "description" : "Contratos vencidos",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpireDueResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/verify" : {
       "post" : {
         "tags" : [ "Auditoria" ],
@@ -2521,6 +3173,89 @@
           },
           "404" : {
             "description" : "NOT_FOUND: fabricante inexistente",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/applicable-rules" : {
+      "get" : {
+        "tags" : [ "Red comercial" ],
+        "summary" : "Reglas aplicables por partner, fabricante y SKU",
+        "description" : "ContractEvaluator.applicableRules(partnerId, manufacturerId, skuId, onDate): contratos ACTIVE y vigentes en onDate (hoy si se omite), ordenadas por prioridad y especificidad SKU > PRODUCT > CATEGORY > MANUFACTURER. Un contrato vencido no devuelve reglas.",
+        "operationId" : "listApplicableContractRules",
+        "parameters" : [ {
+          "name" : "partnerId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "manufacturerId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "skuId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "onDate",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Reglas aplicables en orden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicableRuleResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: partner inexistente en el tenant",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4106,6 +4841,281 @@
           }
         }
       },
+      "SignContractRequest" : {
+        "type" : "object",
+        "properties" : {
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FRAMEWORK", "PROMOTION", "ENTERPRISE", "GOVERNMENT" ]
+          },
+          "currency" : {
+            "type" : "string",
+            "maxLength" : 3,
+            "minLength" : 3
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "paymentTerms" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "creditLimit" : {
+            "type" : "number"
+          },
+          "autoRenew" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "creditLimit", "currency", "manufacturerId", "partnerId", "type", "validFrom", "validTo" ]
+      },
+      "ContractCommitmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contractId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "minimumQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minimumAmount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "consumedQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "consumedAmount" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "reachedMinimum" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ContractResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "paymentTerms" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "creditLimit" : {
+            "type" : "number"
+          },
+          "autoRenew" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContractRuleResponse"
+            }
+          },
+          "commitments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContractCommitmentResponse"
+            }
+          }
+        }
+      },
+      "ContractRuleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contractId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleType" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "scopeRef" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stackable" : {
+            "type" : "boolean"
+          },
+          "specificity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "JsonNode" : { },
+      "AddContractRuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ruleType" : {
+            "type" : "string",
+            "enum" : [ "DISCOUNT", "PRICE_LIST", "PAYMENT_TERM", "COMMITMENT", "TERRITORY" ]
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "SKU", "PRODUCT", "CATEGORY", "MANUFACTURER" ]
+          },
+          "scopeRef" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0
+          },
+          "stackable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ruleType", "value" ]
+      },
+      "OpenCommitmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "minimumQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minimumAmount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string",
+            "maxLength" : 3,
+            "minLength" : 3
+          }
+        },
+        "required" : [ "currency", "periodEnd", "periodStart" ]
+      },
+      "ConsumeCommitmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "amount" : {
+            "type" : "number",
+            "minimum" : 0.0
+          }
+        },
+        "required" : [ "amount" ]
+      },
+      "ExpireDueResponse" : {
+        "type" : "object",
+        "properties" : {
+          "expired" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "string"
+          }
+        }
+      },
       "AuditVerificationResponse" : {
         "type" : "object",
         "properties" : {
@@ -4237,7 +5247,6 @@
         },
         "required" : [ "action", "effect", "resource", "subject" ]
       },
-      "JsonNode" : { },
       "AccessPolicyResponse" : {
         "type" : "object",
         "properties" : {
@@ -4401,6 +5410,43 @@
           "onDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "ApplicableRuleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contractId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleType" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "scopeRef" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stackable" : {
+            "type" : "boolean"
+          },
+          "specificity" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

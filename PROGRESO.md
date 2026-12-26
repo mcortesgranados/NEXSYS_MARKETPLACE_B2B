@@ -3,9 +3,9 @@
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
 - **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-26 (cierre de **WF-07**: partners, contactos, direcciones, crédito y clientes finales con `V5`, `CreditProfile.canOrder`, `422 INVALID_CREDIT_LIMIT`, eventos `PartnerRegistered`/`PartnerBlocked`/`CreditLimitChanged` y `PartnerActorAttributesResolver` real; E2 en curso con 8 de 12 S).
-- **Línea base de código:** commit `19df7da`; backend: `mvn -B -o verify` con PostgreSQL real **240 pruebas, 0 fallos, 0 errores, 0 omitidas**; portal: `npm run test` **34 pruebas**, `lint`, `typecheck` y `build` verdes.
-- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 y G2 cerrados, track FE iniciado (FE-01) y **E2 en curso** (WF-05, WF-06 y WF-07 cerrados; falta WF-08 contratos, que cierra la etapa y G1).
+- **Última actualización:** 2026-12-26 (cierre de **WF-08**: contratos, reglas y compromisos con `V6`, `ContractEvaluator`, `ContractCommitment.consume`, eventos `ContractSigned`/`ContractActivated`/`ContractExpired` y `POST /contracts/expire-due`; además `V1_1` arregla el orden de migraciones en base nueva; **E2 cerrada**; el gate G1 sigue pendiente hasta E3, porque su criterio es la búsqueda de SKU autorizados).
+- **Línea base de código:** commit `19df7da`; backend: `mvn -B -o verify` con PostgreSQL real **252 pruebas, 0 fallos, 0 errores, 0 omitidas**; portal: `npm run test` **34 pruebas**, `lint`, `typecheck` y `build` verdes.
+- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E4 y G2 cerrados, **E2 cerrada** (12 de 12 S), track FE iniciado (FE-01); **siguiente etapa: E3** (catálogo y publicación, WF-09…11), que con su publicación cierra G1.
 
 ---
 
@@ -31,16 +31,16 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 41 de 192 | **21,4 %** |
-| Paquetes cerrados | 14 de 59 | **23,7 %** |
-| Etapas cerradas | 2 de 14 (E1, E4) | **14,3 %** |
-| Gates verdes | 2 de 10 (G0, G2) | **20,0 %** |
+| Sesiones cerradas | 45 de 192 | **23,4 %** |
+| Paquetes cerrados | 15 de 59 | **25,4 %** |
+| Etapas cerradas | 3 de 14 (E1, E4, E2) | **21,4 %** |
+| Gates verdes | 2 de 10 (G0, G2); G1 pendiente de E3 | **20,0 %** |
 | Track FE (portal) | 1 de 8 paquetes · 4 de 32 S · G9 pendiente | **12,5 %** |
-| Pruebas | 240 backend (Maven) + 34 portal (Vitest), 0 fallos, 0 omitidas | — |
-| En curso | E2: WF-05, WF-06 y WF-07 cerrados (8 de 12 S); falta WF-08 | — |
+| Pruebas | 252 backend (Maven) + 34 portal (Vitest), 0 fallos, 0 omitidas | — |
+| En curso | Ninguna etapa abierta; siguiente: E3 (catálogo y publicación, WF-09…11), que con la búsqueda de SKU autorizados cierra G1 | — |
 | Rebanada R2 | 11 de 11 S (WF-26 + WF-29 + WF-30 cerrados) | **100 %** |
 
-**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), FE-01 (4 S), WF-05 (3 S), WF-06 (2 S) y WF-07 (3 S) = **41 de 192 sesiones (21,4 %)** y **14 de 59 paquetes (23,7 %)**. Siguiente hito: WF-08 → 45 S (23,4 %) y 15 paquetes (25,4 %), con E2 y G1 cerrados.
+**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), FE-01 (4 S) y E2 completa (WF-05 3 S + WF-06 2 S + WF-07 3 S + WF-08 4 S = 12 S) = **45 de 192 sesiones (23,4 %)** y **15 de 59 paquetes (25,4 %)**. Siguiente hito: E3 (WF-09…11, 9 S) → 54 S (28,1 %) y 18 paquetes (30,5 %).
 
 ---
 
@@ -50,8 +50,8 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | E1 | Plataforma y contrato técnico | WF-01…04 | 10 | 10 | 100 % | G0 | **Cerrada** |
 | 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 8 | 100 % | G2 | **Cerrada** |
-| 3 | E2 | Red comercial | WF-05…08 | 12 | 8 | 66,7 % | G1 | En curso (WF-05, WF-06 y WF-07 cerrados) |
-| 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 0 | 0 % | G1 | Pendiente |
+| 3 | E2 | Red comercial | WF-05…08 | 12 | 12 | 100 % | G1 | **Cerrada** (26-dic: WF-05, WF-06, WF-07 y WF-08; su gate G1 se evidencia con E3) |
+| 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 0 | 0 % | G1 | Pendiente (siguiente: cierra G1) |
 | 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 0 | 0 % | G3 | Pendiente |
 | 6 | E6 | Inventario y disponibilidad | WF-19…21 | 8 | 0 | 0 % | G3 | Pendiente |
 | 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 3 | 27,3 % | G4 | En curso (WF-29) |
@@ -63,9 +63,9 @@
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
 | 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
 | — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 4 | 12,5 % | G9 | En curso (FE-01 cerrado) |
-| | | **Total** | **59** | **192** | **41** | **21,4 %** | **2 de 10** | |
+| | | **Total** | **59** | **192** | **45** | **23,4 %** | **2 de 10** | | |
 
-Nota: E4 muestra 8 S cerradas de 8 (WF-12 3 S + WF-13 3 S + WF-14 2 S), FE 4 de 32 (FE-01) y E2 8 de 12 (WF-05 3 S + WF-06 2 S + WF-07 3 S); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 8 + 8 + 4 + 3 + 8 = 41, que coincide con el tablero de §2 (41 de 192).
+Nota: E4 muestra 8 S cerradas de 8 (WF-12 3 S + WF-13 3 S + WF-14 2 S), FE 4 de 32 (FE-01) y E2 12 de 12 (WF-05 3 S + WF-06 2 S + WF-07 3 S + WF-08 4 S); WF-29 (3 S) es de E7 y WF-26 (4 S) + WF-30 (4 S) son de E8, cerrados antes de completar su etapa, por eso E7 muestra 3 S cerradas y E8 muestra 8 S cerradas. La suma de S cerradas de la tabla es 10 + 8 + 12 + 4 + 3 + 8 = 45, que coincide con el tablero de §2 (45 de 192). El gate G1 («red comercial y catálogo publicados: la búsqueda de SKU autorizados del partner») no se marca verde todavía: E2 está cerrada pero su criterio de búsqueda necesita el catálogo de E3.
 
 ---
 
@@ -91,7 +91,7 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 - [x] WF-05 · Fabricantes, programas y autorizaciones (`V4`, parte 1) — `Manufacturer` + `ManufacturerProgram` + `ManufacturerAuthorization` + `Certification` con RLS, `AuthorizationPolicy.isAuthorized(...)` con `Clock` inyectado y `403 NOT_AUTHORIZED`, eventos `ManufacturerRegistered`/`AuthorizationGranted`/`AuthorizationRevoked` en outbox, `@Audited` en los comandos, 6 endpoints en `/api/v1/manufacturers`, `scripts/seed-dev.sql` idempotente y 12 pruebas nuevas
 - [x] WF-06 · Proveedores, productos de proveedor y costos (`V4_1`) — `Supplier`, `SupplierProduct` y `SupplierPurchaseOrder` con RLS, `SupplierCatalogService` (`SupplierDeactivated` en outbox, `@Audited`), `409 SUPPLIER_INACTIVE`, `SupplierPublicView` sin `unitCost`/`supplierSku`/`leadTimeDays` (contrato JSON probado), 6 endpoints en `/api/v1/suppliers` y 5 pruebas nuevas
 - [x] WF-07 · Partners, clientes finales y crédito (`V5`) — `partner` ampliado (`parent_id`, `territory`, `segment`, `payment_terms`, `risk_status`), `partner_contact`, `partner_address` (inmutable) y `end_customer` con RLS; `CreditProfile.canOrder(amount, currency)`; `422 INVALID_CREDIT_LIMIT`; eventos `PartnerRegistered`/`PartnerBlocked`/`CreditLimitChanged`; `PartnerActorAttributesResolver` real; 8 endpoints; 10 pruebas nuevas
-- [ ] WF-08 · Contratos, reglas y compromisos (`V6`)
+- [x] WF-08 · Contratos, reglas y compromisos (`V6`) — `contract`, `contract_rule` y `contract_commitment` con RLS; `Contract` (`DRAFT → ACTIVE → SUSPENDED → ACTIVE`, `EXPIRED`/`TERMINATED` no vuelven, `409 ILLEGAL_STATE_TRANSITION`), `ContractRule` (especificidad SKU > PRODUCT > CATEGORY > MANUFACTURER), `ContractCommitment` (solo acumula; `MET` al mínimo; negativo `400`; `CLOSED` `409`), `ContractEvaluator.applicableRules(...)` (prioridad, especificidad, id; contrato vencido sin reglas); eventos `ContractSigned`/`ContractActivated`/`ContractExpired`; `CONTRACT_READ`/`CONTRACT_WRITE`; 10 endpoints en `/api/v1/contracts`; `V1_1` arregla el orden de migraciones en base nueva; 12 pruebas nuevas
 
 ### E3 — Catálogo y publicación · 9 S · gate G1
 
@@ -185,6 +185,7 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
+| 2026-12-26 | WF-08 (E2): contratos, reglas y compromisos — **cierra E2** (G1 pendiente de E3) | +4 | +1 | `V6__network_contracts.sql` (`contract` con `code` único por tenant, tipo, estado, moneda, vigencia `valid_to > valid_from`, `payment_terms`, `credit_limit`, `auto_renew`, FK compuesta `(tenant_id, partner_id)` → `partner (tenant_id, id)`; `contract_rule` con tipo, `scope` `SKU`/`PRODUCT`/`CATEGORY`/`MANUFACTURER`, `scope_ref` obligatorio salvo en `MANUFACTURER`, `value_json` jsonb, `priority` 0..1000, `stackable`, único `(tenant_id, contract_id, rule_type, priority)`; `contract_commitment` con periodo, mínimos de cantidad y/o monto, moneda, consumo acumulado y estado `OPEN`/`MET`/`MISSED`/`CLOSED`, único por contrato y `period_start`; RLS `ENABLE + FORCE + tenant_isolation` en las tres). `V1_1__partner_tenant_key.sql` crea `uk_partner_tenant_id (tenant_id, id)` antes de `V4`/`V5`/`V6` y `V14` deja de repetirla: una base nueva aplica las 14 migraciones en orden (antes `V4` fallaba con «no unique constraint matching given keys for referenced table partner»). Dominio `network`: `Contract` (`sign`, `activate` desde `DRAFT`/`SUSPENDED`, `suspend` solo desde `ACTIVE`, `terminate`, `expireIfDue`, `isEffectiveAt`; `EXPIRED`/`TERMINATED` → `ACTIVE` = `409 ILLEGAL_STATE_TRANSITION`), `ContractRule` (`specificity` SKU 4 > PRODUCT 3 > CATEGORY 2 > MANUFACTURER 1; `appliesTo(skuId)` con `TODO(WF-10)` para producto/categoría), `ContractCommitment` (`consume` solo suma y no decrece, `MET` al mínimo, negativo `400`, `CLOSED` `409`), `ContractEvaluator` (contratos `ACTIVE` y vigentes en `onDate`, orden prioridad asc → especificidad desc → id; vencido o suspendido sin reglas), repositorios y adaptadores JPA; bean `contractEvaluator` en `NetworkConfiguration`. `ContractService` (`sign`, `addRule`, `activate` exige ≥ 1 regla, `suspend`, `terminate`, `openCommitment`, `consume`, `applicableRules` con `Clock` y `404` si el partner no es del tenant, `list(partnerId)`, `expireDue`); outbox `ContractSigned`/`ContractActivated`/`ContractExpired`; `@Audited` en los ocho comandos; `CONTRACT_READ`/`CONTRACT_WRITE` en `PermissionCatalog` (ADMIN y SALES_MANAGER escriben; SALES y RESELLER leen). `ContractController` (`/api/v1/contracts`, 10 operaciones: alta, listado, reglas, activar, suspender, terminar, abrir y consumir compromiso, reglas aplicables y `expire-due`); seed con `CTR-DEMO`, regla `DISCOUNT 8%` y compromiso 2026-T1; pruebas `ContractTest` 7, `ContractApiTest` 3, `ContractPostgresTest` 2; `mvn -B -o verify` con PostgreSQL real (55432) sobre base limpia: **252 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 48 operaciones | 23,4 % | 25,4 % |
 | 2026-12-26 | WF-07 (E2): partners, clientes finales y crédito | +3 | +1 | `V5__network_partners.sql` (`partner` += `parent_id`, `territory`, `segment`, `payment_terms`, `risk_status`; `partner_contact`, `partner_address` inmutable, `end_customer` con FK compuesta al reseller; RLS en las tres); dominio `network`: `Partner` con `CreditProfile` (`canOrder(amount, currency)`, `changeCreditLimit`, `block` con riesgo `BLOCKED`), `PartnerContact`, `PartnerAddress`, `EndCustomer`; `PartnerService` (register, contactos, direcciones, block, crédito, clientes finales; outbox `PartnerRegistered`/`PartnerBlocked`/`CreditLimitChanged`; `@Audited`); `ErrorCode.INVALID_CREDIT_LIMIT` (422); `PARTNER_WRITE` a `SALES_MANAGER`; `PartnerController` (`/api/v1/partners…`, `/api/v1/end-customers`, 8 operaciones); `identity.infra.PartnerActorAttributesResolver` (sustituye al resolver vacío; `actor.partnerId` por el contacto con el correo de la cuenta) y seed ampliado con el contacto `demo@portal.local` → `P-DEMO`; pruebas `CreditProfileTest` 4, `PartnerApiTest` 4, `PartnerPostgresTest` 2; `mvn -B -o verify` con PostgreSQL real (55432): **240 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 38 operaciones; commit `7bc2c03` | 21,4 % | 23,7 % |
 | 2026-12-26 | WF-06 (E2): proveedores, productos de proveedor y costos | +2 | +1 | `V4_1__suppliers.sql` (`supplier`, `supplier_product`, `supplier_purchase_order`; RLS `ENABLE + FORCE + tenant_isolation` en las tres; FK compuesta `(tenant_id, supplier_id)`; `CHECK` de costo, lead time, cantidad mínima y moneda); dominio `network`: `Supplier` (`register`, `deactivate`), `SupplierProduct`, `SupplierPurchaseOrder` (`create`, `place`), repositorios y adaptadores JPA; `SupplierCatalogService` (alta, productos con costo, baja con outbox `SupplierDeactivated`, `listPublic`, `listProducts`, `createPurchaseOrder` → `409 SUPPLIER_INACTIVE`), `@Audited` en los comandos; `ErrorCode.SUPPLIER_INACTIVE`; `SUPPLIER_READ`/`SUPPLIER_WRITE` en `PermissionCatalog`; `SupplierController` (`/api/v1/suppliers`, 6 operaciones) con `SupplierPublicView` sin `unitCost`/`supplierSku`/`leadTimeDays`; `SupplierApiTest` 4 (H2, incluido el contrato JSON de la vista del reseller) y `SupplierPostgresTest` 1 (RLS); `mvn -B -o verify` con PostgreSQL real (55432): **230 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 30 operaciones; commit `154fbb4` | 19,8 % | 22,0 % |
 | 2026-12-26 | WF-05 (E2): fabricantes, programas, autorizaciones y certificaciones | +3 | +1 | `V4__network_manufacturers_suppliers.sql` (parte 1: `manufacturer`, `manufacturer_program`, `manufacturer_authorization`, `certification`; RLS `ENABLE + FORCE + tenant_isolation` en las dos de negocio, único parcial de autorizaciones ACTIVE, FK compuesta al partner del mismo tenant); dominio `network`: `Manufacturer`, `ManufacturerProgram`, `ManufacturerAuthorization` (`grant`/`revoke`, `isEffectiveFor`), `Certification` (`isValidAt`), `AuthorizationPolicy` (`isAuthorized(partnerId, manufacturerId, territory, segment, onDate)` con `Clock` inyectado, `requireAuthorized` → `403 NOT_AUTHORIZED`, `isCertified`); `shared.config.ClockConfiguration`; `ManufacturerService` (registro con programas, concesión, revocación, certificación, consulta y check) con outbox `ManufacturerRegistered`/`AuthorizationGranted`/`AuthorizationRevoked` y `@Audited`; `ManufacturerController` (`/api/v1/manufacturers`, 6 operaciones) con `manufacturer:read`/`manufacturer:write` en `PermissionCatalog`; `scripts/seed-dev.sql` idempotente (tenant `PORTAL-DEMO` + `demo-portal` ADMIN, partner `P-DEMO`, `MFR-DEMO` con programa, autorización y certificación); pruebas `AuthorizationPolicyTest` 6, `ManufacturerApiTest` 4, `ManufacturerPostgresTest` 2; `mvn -B -o verify` con PostgreSQL real (55432): **225 pruebas, 0 fallos, 0 errores, 0 omitidas**; `docs/api/openapi.json`: 24 operaciones; commit `9288a61` | 18,8 % | 20,3 % |
@@ -204,11 +205,11 @@ Leyenda: `[x]` cerrado · `[~]` en curso · `[ ]` pendiente.
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | WF-08 (E2): contratos, reglas y compromisos | WF-08 | 4 | 45 S (23,4 %), 15 paquetes (25,4 %), etapa E2 y gate G1 cerrados |
-| 2 | E3 (catálogo y publicación) | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 cerrada |
-| 3 | E5 + FE-02 (pricing y catálogo del portal) | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
-| 4 | E6 (inventario y disponibilidad) | WF-19…21 | 8 | 81 S (42,2 %), 26 paquetes (44,1 %) |
-| 5 | E7 + FE-03/FE-04 (carrito, cotización y portal) | WF-22…24, WF-29, FE-03, FE-04 | 19 | 100 S (52,1 %), 31 paquetes (52,5 %), gate G4 |
+| 1 | E3 (catálogo y publicación) | WF-09…11 | 9 | 54 S (28,1 %), 18 paquetes (30,5 %), etapa E3 y gate G1 cerrados (pasa a 3 de 10 gates = 30,0 %) |
+| 2 | E5 + FE-02 (pricing y catálogo del portal) | WF-15…18, FE-02 | 19 | 73 S (38,0 %), 23 paquetes (39,0 %), gate G3 |
+| 3 | E6 (inventario y disponibilidad) | WF-19…21 | 8 | 81 S (42,2 %), 26 paquetes (44,1 %) |
+| 4 | E7 + FE-03/FE-04 (carrito, cotización y portal) | WF-22…24, WF-29, FE-03, FE-04 | 19 | 100 S (52,1 %), 31 paquetes (52,5 %), gate G4 |
+| 5 | E8 restante (orden, crédito y consistencia) | WF-25, WF-27, WF-28 | 9 | 109 S (56,8 %), 34 paquetes (57,6 %), gate G4 |
 
 ---
 

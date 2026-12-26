@@ -2,8 +2,9 @@
 -- Crece por etapa: lo que aun no existe queda como TODO con su paquete.
 --   TODO(WF-06): supplier, supplier_product y costos.
 --   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
+--   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
+--   WF-08 (hecho): contract, contract_rule y contract_commitment.
 --   TODO(E3/E5): partner_address de ejemplo y catalogo.
---   TODO(WF-08): contract, contract_rule y contract_commitment.
 --   TODO(WF-10): product, sku y price_list.
 -- Uso (base local de pruebas, como rol administrador, que se salta la RLS):
 --   psql -h 127.0.0.1 -p 55432 -U nexsys -d nexsys_it -v ON_ERROR_STOP=1 -f scripts/seed-dev.sql
@@ -70,6 +71,29 @@ INSERT INTO partner_contact (id, tenant_id, partner_id, name, email, phone, role
 VALUES ('0c000000-0000-4000-8000-000000000009', 'a1b2c3d4-0000-4000-8000-000000000001',
         'd4e5f600-0000-4000-8000-000000000004', 'Manuela Demo', 'demo@portal.local', NULL, 'OWNER', now())
 ON CONFLICT (tenant_id, partner_id, email) DO NOTHING;
+
+-- 4) WF-08: contrato marco ACTIVE entre P-DEMO y MFR-DEMO, con una regla de descuento de fabricante y un
+-- compromiso trimestral (minimo 10 unidades / 1000 COP) para el primer trimestre de 2026.
+INSERT INTO contract (id, tenant_id, partner_id, manufacturer_id, code, type, status, currency, valid_from, valid_to,
+                      payment_terms, credit_limit, auto_renew, created_at, version)
+VALUES ('0d000000-0000-4000-8000-00000000000a', 'a1b2c3d4-0000-4000-8000-000000000001',
+        'd4e5f600-0000-4000-8000-000000000004', 'e5f60000-0000-4000-8000-000000000005', 'CTR-DEMO', 'FRAMEWORK',
+        'ACTIVE', 'COP', DATE '2026-01-01', DATE '2027-12-31', 30, 50000000, true, now(), 0)
+ON CONFLICT (tenant_id, code) DO NOTHING;
+
+INSERT INTO contract_rule (id, tenant_id, contract_id, rule_type, scope, scope_ref, value_json, priority, stackable,
+                           created_at, version)
+VALUES ('0e000000-0000-4000-8000-00000000000b', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '0d000000-0000-4000-8000-00000000000a', 'DISCOUNT', 'MANUFACTURER', NULL, '{"percent": 8}'::jsonb, 100, true,
+        now(), 0)
+ON CONFLICT (tenant_id, contract_id, rule_type, priority) DO NOTHING;
+
+INSERT INTO contract_commitment (id, tenant_id, contract_id, period_start, period_end, minimum_quantity, minimum_amount,
+                                 currency, consumed_quantity, consumed_amount, status, created_at, version)
+VALUES ('0f000000-0000-4000-8000-00000000000c', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '0d000000-0000-4000-8000-00000000000a', DATE '2026-01-01', DATE '2026-03-31', 10, 1000, 'COP', 0, 0, 'OPEN',
+        now(), 0)
+ON CONFLICT (tenant_id, contract_id, period_start) DO NOTHING;
 
 COMMIT;
 -- Comprobacion rapida tras ejecutarlo:
