@@ -54,6 +54,12 @@ public final class PricingEngine {
 
     public static PricingResult calculate(PricingInputs inputs, PricedSku sku, PriceSource source, Instant now,
                                           Duration ttl, LocalDate asOf) {
+        return calculate(inputs, sku, source, now, ttl, asOf, List.of(), null);
+    }
+
+    /** Igual que el anterior aplicando las {@code rules} de la lista con la precedencia de {@link PriceRuleEngine}. */
+    public static PricingResult calculate(PricingInputs inputs, PricedSku sku, PriceSource source, Instant now,
+                                          Duration ttl, LocalDate asOf, List<PriceRule> rules, PriceContext context) {
         Objects.requireNonNull(inputs, "inputs");
         Objects.requireNonNull(sku, "sku");
         Objects.requireNonNull(source, "source");
@@ -92,11 +98,15 @@ public final class PricingEngine {
         String baseDetail = "itemId=" + source.itemId() + "; minimumQuantity=" + source.minimumQuantity()
                 + "; basis=" + source.basis();
 
-        // Paso 3: reglas (WF-16) y paso 4: tope y aprobacion (WF-17); en WF-15 no hay ninguna configurada.
-        BigDecimal afterRules = basePrice;
+        // Paso 3: reglas de precio vigentes y aplicables (WF-16), en la precedencia de PriceRuleEngine.
+        List<PriceRule> applicable = PriceRuleEngine.applicableRules(rules, context, asOf);
+        PriceRuleEngine.Outcome outcome = PriceRuleEngine.apply(basePrice, applicable, context);
+        BigDecimal afterRules = outcome.resultAfter();
+        String rulesDetail = rulesDetail(outcome);
+        String rulesFingerprint = rulesFingerprint(outcome);
+        // Paso 4: tope y aprobacion (WF-17) aun sin politica configurada; efecto cero.
         BigDecimal afterCaps = afterRules;
-        BigDecimal discountTotal = basePrice.subtract(afterCaps).max(BigDecimal.ZERO).setScale(AMOUNT_SCALE,
-                RoundingMode.HALF_UP);
+        BigDecimal discountTotal = outcome.discountTotal();
 
         // Paso 5: piso con aritmetica firmada antes de construir el Money final.
         boolean floorApplied = afterCaps.signum() < 0;
@@ -113,14 +123,14 @@ public final class PricingEngine {
         Instant validUntil = byList.isBefore(byTtl) ? byList : byTtl;
         String inputsHash = InputsHash.compute(inputs.tenantId(), inputs.partnerId(), inputs.skuId(),
                 inputs.quantity(), inputs.termMonths(), asOf, source.priceListId(), source.priceListVersion(),
-                source.currency(), "rules:none");
+                source.currency(), rulesFingerprint);
 
         List<PricingStep> steps = new ArrayList<>(7);
         steps.add(new PricingStep(1, "PRICE_LIST", "Lista de precios", "", "", source.priceListName(), priceListDetail));
         steps.add(new PricingStep(2, "BASE_PRICE", "Precio base", listPrice.toPlainString(), basisRate,
                 basePrice.toPlainString(), baseDetail));
-        steps.add(new PricingStep(3, "RULES", "Reglas de precio", basePrice.toPlainString(), "0",
-                afterRules.toPlainString(), "Sin reglas configuradas (PriceRuleEngine llega en WF-16)"));
+        steps.add(new PricingStep(3, "RULES", "Reglas de precio", basePrice.toPlainString(),
+                String.valueOf(outcome.applied().size()), afterRules.toPlainString(), rulesDetail));
         steps.add(new PricingStep(4, "DISCOUNT_CAP", "Tope y aprobacion", afterRules.toPlainString(), "0",
                 afterCaps.toPlainString(), "Sin politica de descuento (WF-17)"));
         steps.add(new PricingStep(5, "FLOOR", "Piso de precio", afterCaps.toPlainString(), "0",
@@ -132,5 +142,29 @@ public final class PricingEngine {
 
         return new PricingResult(source.priceListId(), source.priceListName(), source.priceListVersion(),
                 source.currency(), basePrice, discountTotal, finalPrice, inputsHash, validUntil, floorApplied, steps);
+    }
+    private static String rulesDetail(PriceRuleEngine.Outcome outcome) {
+        if (outcome.applied().isEmpty()) {
+            return outcome.blocked().isEmpty() ? "Sin reglas vigentes aplicables"
+                    : "Reglas omitidas por ambito cerrado: " + outcome.blocked().size();
+        }
+        StringBuilder detail = new StringBuilder("Reglas aplicadas: ");
+        for (PriceRuleEngine.AppliedRule rule : outcome.applied()) {
+            detail.append(rule.ruleId()).append(" (").append(rule.ruleType()).append(' ').append(rule.scope())
+                    .append(' ').append(rule.adjustment()).append(' ').append(rule.value()).append(" -> -")
+                    .append(rule.discount()).append(" = ").append(rule.resultAfter()).append("); ");
+        }
+        if (!outcome.blocked().isEmpty()) {
+            detail.append("omitidas por ambito cerrado: ").append(outcome.blocked().size());
+        }
+        return detail.toString().trim();
+    }
+
+    private static String rulesFingerprint(PriceRuleEngine.Outcome outcome) {
+        if (outcome.applied().isEmpty()) {
+            return "rules:none";
+        }
+        return "rules:" + outcome.applied().stream().map(rule -> rule.ruleId().toString()).sorted()
+                .reduce((left, right) -> left + "," + right).orElse("");
     }
 }

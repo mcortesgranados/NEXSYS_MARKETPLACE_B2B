@@ -27,6 +27,7 @@ import com.nexsys.marketplace.tenancy.app.CreateTenantRequest;
 import com.nexsys.marketplace.tenancy.app.TenantService;
 import com.nexsys.marketplace.tenancy.domain.TenantType;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -55,6 +56,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * elegir un plan patologico y la primera corrida local se quedo colgada hasta cancelarla (ver 06 y
  * {@code AI_CONTEXT.md} §3, limite declarado).
  */
+@EnabledIfSystemProperty(named = "nexsys.perf", matches = "true",
+        disabledReason = "Medicion de rendimiento opt-in (-Dnexsys.perf=true): depende de las estadisticas del planificador")
 class CatalogSearchPerformancePostgresTest extends AbstractPostgresTest {
 
     private static final int PRODUCTS = 2500;

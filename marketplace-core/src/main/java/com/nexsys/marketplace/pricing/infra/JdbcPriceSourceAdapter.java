@@ -2,6 +2,7 @@ package com.nexsys.marketplace.pricing.infra;
 
 import com.nexsys.marketplace.pricing.domain.PriceBasis;
 import com.nexsys.marketplace.pricing.domain.PriceSource;
+import com.nexsys.marketplace.pricing.domain.PriceContext;
 import com.nexsys.marketplace.pricing.domain.PriceSourcePort;
 import com.nexsys.marketplace.pricing.domain.PricedSku;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,6 +36,13 @@ public class JdbcPriceSourceAdapter implements PriceSourcePort {
 
     private static final String PARTNER_TIER_SQL = "select tier from partner where tenant_id = ? and id = ?";
 
+    private static final String CONTEXT_SQL = """
+            select p.id, p.category_id, p.manufacturer_id
+            from sku s
+            join product p on p.tenant_id = s.tenant_id and p.id = s.product_id
+            where s.tenant_id = ? and s.id = ? and s.status = 'ACTIVE' and p.status = 'PUBLISHED'
+            """;
+
     private static final String SOURCE_SQL = """
             with sku_info as (
                 select p.manufacturer_id
@@ -43,7 +51,7 @@ public class JdbcPriceSourceAdapter implements PriceSourcePort {
                 where s.tenant_id = :tenant and s.id = :sku
             ),
             candidates as (
-                select pl.id as list_id, pl.name as list_name, pl.version as list_version, pl.currency,
+                select pl.id as list_id, pl.name as list_name, pl.revision as list_version, pl.currency,
                        pl.valid_to,
                        case
                          when pl.contract_id is not null and exists (
@@ -99,6 +107,13 @@ public class JdbcPriceSourceAdapter implements PriceSourcePort {
         Integer count = jdbc.queryForObject(
                 "select count(*) from partner where tenant_id = ? and id = ?", Integer.class, tenantId, partnerId);
         return count != null && count > 0;
+    }
+
+    @Override
+    public Optional<PriceContext> findPriceContext(UUID tenantId, UUID skuId, int quantity) {
+        return jdbc.query(CONTEXT_SQL, (rs, rowNum) -> new PriceContext(skuId, rs.getObject(1, UUID.class),
+                rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), quantity), tenantId, skuId)
+                .stream().findFirst();
     }
 
     @Override

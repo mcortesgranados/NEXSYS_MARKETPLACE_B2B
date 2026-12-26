@@ -17,6 +17,9 @@ public interface PriceSourcePort {
     /** {@code true} si el partner existe en el tenant (la RLS oculta los de otro tenant). */
     boolean partnerExists(UUID tenantId, UUID partnerId);
 
+    /** Contexto del SKU publicado para las reglas de precio (WF-16): SKU, producto, categoria y fabricante. */
+    Optional<PriceContext> findPriceContext(UUID tenantId, UUID skuId, int quantity);
+
     /**
      * Precio de lista vigente en {@code asOf} para el SKU, el partner y la cantidad: lista de contrato
      * vigente del partner y fabricante -> lista por tier del partner -> lista publica; dentro de la lista,

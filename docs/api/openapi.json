@@ -57,6 +57,9 @@
   }, {
     "name" : "Busqueda de catalogo",
     "description" : "Busqueda de SKU publicados y elegibles para un partner, con facetas"
+  }, {
+    "name" : "Listas de precios",
+    "description" : "Listas de precios versionadas, items y reglas (WF-16)"
   } ],
   "paths" : {
     "/api/v1/skus/{id}" : {
@@ -1778,6 +1781,382 @@
           },
           "422" : {
             "description" : "PRICE_NOT_FOUND | SUBSCRIPTION_TERM_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists" : {
+      "post" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Crea una lista de precios en DRAFT",
+        "description" : "Crea la lista en DRAFT con revision 1; puede marcarse como lista de contrato (contractId), por tier de partner (partnerTier) o publica (isPublic). Solo se edita en DRAFT.",
+        "operationId" : "createPriceList",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePriceListRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Lista creada en DRAFT",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{id}/rules" : {
+      "post" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Agrega una regla de precio a una lista en DRAFT",
+        "description" : "Regla con tipo (VOLUME, PARTNER_TIER, PROMOTION, CONTRACT, DEAL), ambito (SKU, PRODUCT, CATEGORY, MANUFACTURER), condicion opcional {\"minQuantity\": N}, ajuste PERCENT (<100) o FIXED (por unidad), prioridad 0..1000, stackable y vigencia opcional. Solo en DRAFT.",
+        "operationId" : "addPriceRule",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddPriceRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Regla agregada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{id}/revise" : {
+      "post" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Crea una nueva revision DRAFT de una lista ACTIVE",
+        "description" : "Desactiva la lista ACTIVE y crea un DRAFT con revision + 1 copiando items y reglas; al publicarlo pasa a ser la version vigente. Solo aplica a listas ACTIVE (si no, 409 ILLEGAL_STATE_TRANSITION).",
+        "operationId" : "revisePriceList",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Borrador de la nueva revision",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{id}/publish" : {
+      "post" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Publica una lista en DRAFT",
+        "description" : "Pasa la lista a ACTIVE (exige al menos un item), conserva su revision y escribe PriceListPublished en el outbox. Una lista ya publicada o inactiva es 409 ILLEGAL_STATE_TRANSITION.",
+        "operationId" : "publishPriceList",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Lista ACTIVE",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{id}/items" : {
+      "post" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Agrega un item a una lista en DRAFT",
+        "description" : "Agrega un precio para un SKU con cantidad minima, termino opcional, base (PER_UNIT, PER_SEAT, PER_TERM) y prioridad. Una lista publicada o inactiva no se edita: 409 ILLEGAL_STATE_TRANSITION.",
+        "operationId" : "addPriceListItem",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddPriceListItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Item agregado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | CONFLICT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4914,6 +5293,64 @@
         }
       }
     },
+    "/api/v1/price-lists/{id}" : {
+      "get" : {
+        "tags" : [ "Listas de precios" ],
+        "summary" : "Consulta una lista de precios con items y reglas",
+        "operationId" : "getPriceList",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Lista de precios",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceListResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{id}" : {
       "get" : {
         "tags" : [ "Orders" ],
@@ -6444,6 +6881,251 @@
             "$ref" : "#/components/schemas/JsonNode"
           }
         }
+      },
+      "CreatePriceListRequest" : {
+        "type" : "object",
+        "properties" : {
+          "manufacturerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "currency" : {
+            "type" : "string",
+            "maxLength" : 3,
+            "minLength" : 3
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "contractId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerTier" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "currency", "manufacturerId", "name", "validFrom" ]
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listPrice" : {
+            "type" : "string"
+          },
+          "minimumQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceBasis" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PriceListResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "validFrom" : {
+            "type" : "string"
+          },
+          "validTo" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "contractId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerTier" : {
+            "type" : "string"
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "rules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Rule"
+            }
+          }
+        }
+      },
+      "Rule" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleType" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "scopeRef" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conditionsJson" : {
+            "type" : "string"
+          },
+          "adjustmentType" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stackable" : {
+            "type" : "boolean"
+          },
+          "validFrom" : {
+            "type" : "string"
+          },
+          "validTo" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AddPriceRuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ruleType" : {
+            "type" : "string",
+            "enum" : [ "VOLUME", "PARTNER_TIER", "PROMOTION", "CONTRACT", "DEAL" ]
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "MANUFACTURER", "CATEGORY", "PRODUCT", "SKU" ]
+          },
+          "scopeRef" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conditions" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "adjustmentType" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "value" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0
+          },
+          "stackable" : {
+            "type" : "boolean"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "adjustmentType", "ruleType", "scope", "value" ]
+      },
+      "AddPriceListItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listPrice" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "minimumQuantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "priceBasis" : {
+            "type" : "string",
+            "enum" : [ "PER_UNIT", "PER_SEAT", "PER_TERM" ]
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "listPrice", "skuId" ]
       },
       "RegisterPartnerRequest" : {
         "type" : "object",

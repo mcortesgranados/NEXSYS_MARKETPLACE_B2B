@@ -73,7 +73,7 @@ class PricingApiTest extends AbstractH2Test {
                 .andExpect(jsonPath("$.basePrice").value("3000.0000"))
                 .andExpect(jsonPath("$.discountTotal").value("0.0000"))
                 .andExpect(jsonPath("$.finalPrice").value("3000.00"))
-                .andExpect(jsonPath("$.priceListVersion").value(0))
+                .andExpect(jsonPath("$.priceListVersion").value(1))
                 .andExpect(jsonPath("$.validUntil").isNotEmpty())
                 .andExpect(jsonPath("$.breakdown.length()").value(7))
                 .andExpect(jsonPath("$.breakdown[0].code").value("PRICE_LIST"))
@@ -122,7 +122,7 @@ class PricingApiTest extends AbstractH2Test {
         mockMvc.perform(get("/api/v1/pricing/calculations/{id}/explain", id).header("Authorization", admin.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.calculationId").value(id))
-                .andExpect(jsonPath("$.priceListVersion").value(0))
+                .andExpect(jsonPath("$.priceListVersion").value(1))
                 .andExpect(jsonPath("$.breakdown.length()").value(7))
                 .andExpect(jsonPath("$.note").isNotEmpty());
 
@@ -253,8 +253,8 @@ class PricingApiTest extends AbstractH2Test {
                                LocalDate to, String status, boolean isPublic, String tier) {
         jdbc.update("""
                         insert into price_list (id, tenant_id, manufacturer_id, name, currency, valid_from, valid_to,
-                                                status, version, is_public, partner_tier)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                                                status, version, revision, is_public, partner_tier)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
                         """, UUID.randomUUID(), tenant, UUID.fromString(manufacturerId), name, currency,
                 Date.valueOf(from), to == null ? null : Date.valueOf(to), status, isPublic, tier);
     }

@@ -62,6 +62,10 @@ public class PriceList {
     @Column(nullable = false, length = 32)
     private PriceListStatus status;
 
+    /** Version de negocio de la lista publicada (WF-16): la primera es 1; revisar crea un DRAFT con revision + 1. */
+    @Column(nullable = false)
+    private int revision = 1;
+
     @Version
     private long version;
 
@@ -110,11 +114,37 @@ public class PriceList {
         );
     }
 
+    /**
+     * Copia DRAFT para una nueva revision (WF-16): misma identidad de negocio (fabricante, nombre, moneda,
+     * vigencia, contrato, tier y publica), {@code revision + 1} y los mismos items. Solo desde ACTIVE.
+     */
+    public PriceList revisedCopy() {
+        if (status != PriceListStatus.ACTIVE) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "Solo se revisa una lista ACTIVE");
+        }
+        PriceList copy = new PriceList(UUID.randomUUID(), tenantId, manufacturerId, name, currency, validFrom, validTo);
+        copy.contractId = contractId;
+        copy.partnerTier = partnerTier;
+        copy.isPublic = isPublic;
+        copy.revision = revision + 1;
+        for (PriceListItem item : items) {
+            copy.addItem(PriceListItem.create(item.getSkuId(), item.getListPrice(), item.getMinimumQuantity(),
+                    item.getTermMonths(), item.getPriceBasis(), item.getPriority()));
+        }
+        return copy;
+    }
+
+    /** Falla si la lista no esta en DRAFT: una lista publicada no se edita, se revisa (WF-16). */
+    public void ensureEditable() {
+        if (status != PriceListStatus.DRAFT) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Una lista publicada o inactiva no se edita: cree una version nueva");
+        }
+    }
+
     public void addItem(PriceListItem item) {
         Objects.requireNonNull(item, "item");
-        if (status == PriceListStatus.INACTIVE) {
-            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "No se pueden agregar items a una lista inactiva");
-        }
+        ensureEditable();
         boolean duplicated = items.stream().anyMatch(existing ->
                 existing.getSkuId().equals(item.getSkuId())
                         && existing.getMinimumQuantity() == item.getMinimumQuantity()
@@ -237,6 +267,11 @@ public class PriceList {
     public boolean isPublic() {
         return isPublic;
     }
+
+    public int getRevision() {
+        return revision;
+    }
+
 
     public PriceListStatus getStatus() {
         return status;

@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexsys.marketplace.pricing.domain.PriceCalculation;
 import com.nexsys.marketplace.pricing.domain.PriceCalculationRepository;
+import com.nexsys.marketplace.pricing.domain.PriceContext;
+import com.nexsys.marketplace.pricing.domain.PriceRule;
+import com.nexsys.marketplace.pricing.domain.PriceRuleRepository;
 import com.nexsys.marketplace.pricing.domain.PriceSource;
 import com.nexsys.marketplace.pricing.domain.PriceSourcePort;
 import com.nexsys.marketplace.pricing.domain.PricedSku;
@@ -23,6 +26,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,14 +50,17 @@ public class PriceCalculationService {
 
     private final PriceSourcePort priceSource;
     private final PriceCalculationRepository calculations;
+    private final PriceRuleRepository priceRules;
     private final OutboxWriter outboxWriter;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
     public PriceCalculationService(PriceSourcePort priceSource, PriceCalculationRepository calculations,
-                                   OutboxWriter outboxWriter, ObjectMapper objectMapper, Clock clock) {
+                                   PriceRuleRepository priceRules, OutboxWriter outboxWriter,
+                                   ObjectMapper objectMapper, Clock clock) {
         this.priceSource = priceSource;
         this.calculations = calculations;
+        this.priceRules = priceRules;
         this.outboxWriter = outboxWriter;
         this.objectMapper = objectMapper;
         this.clock = clock;
@@ -77,8 +84,12 @@ public class PriceCalculationService {
                         request.quantity(), request.termMonths(), asOf)
                 .orElseThrow(() -> new DomainException(ErrorCode.PRICE_NOT_FOUND,
                         "No hay lista de precios vigente con un item aplicable para el SKU, el partner y la cantidad"));
+        PriceContext context = priceSource.findPriceContext(tenantId, request.skuId(), request.quantity())
+                .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND,
+                        "SKU no encontrado o no publicado (debe estar ACTIVE en un producto PUBLISHED)"));
+        List<PriceRule> rules = priceRules.findByPriceListId(tenantId, source.priceListId());
         PricingResult result = PricingEngine.calculate(inputs, sku, source, now, PricingEngine.DEFAULT_VALIDITY_TTL,
-                asOf);
+                asOf, rules, context);
         String breakdownJson = writeJson(result);
         PriceCalculation saved = calculations.save(PriceCalculation.record(tenantId, request.partnerId(),
                 request.skuId(), request.quantity(), request.termMonths(), result, breakdownJson, now, asOf));
