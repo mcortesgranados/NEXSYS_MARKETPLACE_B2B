@@ -54,12 +54,19 @@ public final class PricingEngine {
 
     public static PricingResult calculate(PricingInputs inputs, PricedSku sku, PriceSource source, Instant now,
                                           Duration ttl, LocalDate asOf) {
-        return calculate(inputs, sku, source, now, ttl, asOf, List.of(), null);
+        return calculate(inputs, sku, source, now, ttl, asOf, List.of(), null, List.of(), java.util.Set.of());
     }
 
     /** Igual que el anterior aplicando las {@code rules} de la lista con la precedencia de {@link PriceRuleEngine}. */
     public static PricingResult calculate(PricingInputs inputs, PricedSku sku, PriceSource source, Instant now,
                                           Duration ttl, LocalDate asOf, List<PriceRule> rules, PriceContext context) {
+        return calculate(inputs, sku, source, now, ttl, asOf, rules, context, List.of(), java.util.Set.of());
+    }
+
+    /** Calculo completo: reglas (paso 3) y tope de descuento y aprobacion (paso 4, {@link DiscountCapEngine}). */
+    public static PricingResult calculate(PricingInputs inputs, PricedSku sku, PriceSource source, Instant now,
+                                          Duration ttl, LocalDate asOf, List<PriceRule> rules, PriceContext context,
+                                          List<DiscountPolicy> policies, java.util.Set<String> actorRoles) {
         Objects.requireNonNull(inputs, "inputs");
         Objects.requireNonNull(sku, "sku");
         Objects.requireNonNull(source, "source");
@@ -104,9 +111,15 @@ public final class PricingEngine {
         BigDecimal afterRules = outcome.resultAfter();
         String rulesDetail = rulesDetail(outcome);
         String rulesFingerprint = rulesFingerprint(outcome);
-        // Paso 4: tope y aprobacion (WF-17) aun sin politica configurada; efecto cero.
-        BigDecimal afterCaps = afterRules;
-        BigDecimal discountTotal = outcome.discountTotal();
+        // Paso 4: tope y aprobacion (WF-17): DiscountCapEngine limita el descuento al tope efectivo.
+        DiscountCapEngine.CapDecision cap = DiscountCapEngine.decide(basePrice, outcome.discountTotal(), policies,
+                actorRoles, inputs.partnerId(), context == null ? null : context.manufacturerId());
+        BigDecimal afterCaps = cap.resultAfter();
+        BigDecimal discountTotal = cap.allowedDiscountTotal();
+        String capDetail = (cap.policyApplied() ? "Tope " + cap.effectiveCapPercent().toPlainString() + "%; umbral "
+                + cap.thresholdPercent().toPlainString() + "%; " : "Sin politica aplicable; ")
+                + (cap.capped() ? "descuento limitado al tope; " : "")
+                + (cap.requiresApproval() ? "requiere aprobacion" : "sin aprobacion");
 
         // Paso 5: piso con aritmetica firmada antes de construir el Money final.
         boolean floorApplied = afterCaps.signum() < 0;
@@ -131,8 +144,8 @@ public final class PricingEngine {
                 basePrice.toPlainString(), baseDetail));
         steps.add(new PricingStep(3, "RULES", "Reglas de precio", basePrice.toPlainString(),
                 String.valueOf(outcome.applied().size()), afterRules.toPlainString(), rulesDetail));
-        steps.add(new PricingStep(4, "DISCOUNT_CAP", "Tope y aprobacion", afterRules.toPlainString(), "0",
-                afterCaps.toPlainString(), "Sin politica de descuento (WF-17)"));
+        steps.add(new PricingStep(4, "DISCOUNT_CAP", "Tope y aprobacion", afterRules.toPlainString(),
+                cap.effectiveCapPercent().toPlainString(), afterCaps.toPlainString(), capDetail));
         steps.add(new PricingStep(5, "FLOOR", "Piso de precio", afterCaps.toPlainString(), "0",
                 floored.toPlainString(), floorApplied ? "Piso aplicado: el precio final se limita a 0" : "Sin piso"));
         steps.add(new PricingStep(6, "ROUNDING", "Redondeo", floored.toPlainString(), String.valueOf(minorUnits),
@@ -141,7 +154,8 @@ public final class PricingEngine {
                 finalPrice.toPlainString(), "inputsHash=" + inputsHash + "; validUntil=" + validUntil));
 
         return new PricingResult(source.priceListId(), source.priceListName(), source.priceListVersion(),
-                source.currency(), basePrice, discountTotal, finalPrice, inputsHash, validUntil, floorApplied, steps);
+                source.currency(), basePrice, discountTotal, finalPrice, inputsHash, validUntil, floorApplied, steps,
+                outcome.discountTotal(), cap.requiresApproval(), cap.effectiveCapPercent(), cap.capped());
     }
     private static String rulesDetail(PriceRuleEngine.Outcome outcome) {
         if (outcome.applied().isEmpty()) {

@@ -25,9 +25,17 @@ public record PriceCalculationResponse(
         String calculatedAt,
         String asOf,
         String validUntil,
-        JsonNode breakdown) {
+        JsonNode breakdown,
+        boolean requiresApproval,
+        String effectiveCapPercent,
+        boolean discountCapApplied,
+        UUID approvalId) {
 
     public static PriceCalculationResponse from(PriceCalculation calculation, JsonNode breakdown) {
+        return from(calculation, breakdown, null);
+    }
+
+    public static PriceCalculationResponse from(PriceCalculation calculation, JsonNode breakdown, UUID approvalId) {
         return new PriceCalculationResponse(
                 calculation.getId(),
                 calculation.getPartnerId(),
@@ -44,6 +52,10 @@ public record PriceCalculationResponse(
                 calculation.getCalculatedAt().toString(),
                 calculation.getAsOf().toString(),
                 calculation.getValidUntil() == null ? null : calculation.getValidUntil().toString(),
-                breakdown);
+                breakdown,
+                calculation.isRequiresApproval(),
+                calculation.getEffectiveCapPercent() == null ? null : calculation.getEffectiveCapPercent().toPlainString(),
+                calculation.isDiscountCapApplied(),
+                approvalId);
     }
 }

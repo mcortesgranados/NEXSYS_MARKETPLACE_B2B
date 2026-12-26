@@ -76,6 +76,15 @@ public class PriceCalculation {
     @Column(name = "valid_until", updatable = false)
     private Instant validUntil;
 
+    @Column(name = "requires_approval", nullable = false, updatable = false)
+    private boolean requiresApproval;
+
+    @Column(name = "effective_cap_percent", updatable = false, precision = 9, scale = 4)
+    private BigDecimal effectiveCapPercent;
+
+    @Column(name = "discount_cap_applied", nullable = false, updatable = false)
+    private boolean discountCapApplied;
+
     protected PriceCalculation() {
         // Requerido por JPA.
     }
@@ -114,6 +123,21 @@ public class PriceCalculation {
         this.calculatedAt = Objects.requireNonNull(calculatedAt, "calculatedAt");
         this.asOf = Objects.requireNonNull(asOf, "asOf");
         this.validUntil = result.validUntil();
+        this.requiresApproval = result.requiresApproval();
+        this.effectiveCapPercent = result.effectiveCapPercent();
+        this.discountCapApplied = result.discountCapApplied();
+    }
+
+    public boolean isRequiresApproval() {
+        return requiresApproval;
+    }
+
+    public BigDecimal getEffectiveCapPercent() {
+        return effectiveCapPercent;
+    }
+
+    public boolean isDiscountCapApplied() {
+        return discountCapApplied;
     }
 
     public UUID getId() {

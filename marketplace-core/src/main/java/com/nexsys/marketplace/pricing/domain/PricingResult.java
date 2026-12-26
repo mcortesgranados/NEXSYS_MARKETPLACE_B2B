@@ -17,7 +17,11 @@ public record PricingResult(
         String inputsHash,
         Instant validUntil,
         boolean floorApplied,
-        List<PricingStep> steps) {
+        List<PricingStep> steps,
+        BigDecimal requestedDiscountTotal,
+        boolean requiresApproval,
+        BigDecimal effectiveCapPercent,
+        boolean discountCapApplied) {
 
     public PricingResult {
         steps = steps == null ? List.of() : List.copyOf(steps);

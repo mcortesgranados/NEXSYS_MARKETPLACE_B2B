@@ -3,6 +3,10 @@ package com.nexsys.marketplace.pricing.app;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexsys.marketplace.pricing.domain.DiscountApproval;
+import com.nexsys.marketplace.pricing.domain.DiscountApprovalRepository;
+import com.nexsys.marketplace.pricing.domain.DiscountPolicy;
+import com.nexsys.marketplace.pricing.domain.DiscountPolicyRepository;
 import com.nexsys.marketplace.pricing.domain.PriceCalculation;
 import com.nexsys.marketplace.pricing.domain.PriceCalculationRepository;
 import com.nexsys.marketplace.pricing.domain.PriceContext;
@@ -22,6 +26,7 @@ import com.nexsys.marketplace.shared.tenant.TenantContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -51,16 +56,21 @@ public class PriceCalculationService {
     private final PriceSourcePort priceSource;
     private final PriceCalculationRepository calculations;
     private final PriceRuleRepository priceRules;
+    private final DiscountPolicyRepository discountPolicies;
+    private final DiscountApprovalRepository discountApprovals;
     private final OutboxWriter outboxWriter;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
     public PriceCalculationService(PriceSourcePort priceSource, PriceCalculationRepository calculations,
-                                   PriceRuleRepository priceRules, OutboxWriter outboxWriter,
+                                   PriceRuleRepository priceRules, DiscountPolicyRepository discountPolicies,
+                                   DiscountApprovalRepository discountApprovals, OutboxWriter outboxWriter,
                                    ObjectMapper objectMapper, Clock clock) {
         this.priceSource = priceSource;
         this.calculations = calculations;
         this.priceRules = priceRules;
+        this.discountPolicies = discountPolicies;
+        this.discountApprovals = discountApprovals;
         this.outboxWriter = outboxWriter;
         this.objectMapper = objectMapper;
         this.clock = clock;
@@ -88,13 +98,31 @@ public class PriceCalculationService {
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND,
                         "SKU no encontrado o no publicado (debe estar ACTIVE en un producto PUBLISHED)"));
         List<PriceRule> rules = priceRules.findByPriceListId(tenantId, source.priceListId());
+        List<DiscountPolicy> policies = discountPolicies.findActive(tenantId);
         PricingResult result = PricingEngine.calculate(inputs, sku, source, now, PricingEngine.DEFAULT_VALIDITY_TTL,
-                asOf, rules, context);
+                asOf, rules, context, policies, ActorRoles.current());
         String breakdownJson = writeJson(result);
         PriceCalculation saved = calculations.save(PriceCalculation.record(tenantId, request.partnerId(),
                 request.skuId(), request.quantity(), request.termMonths(), result, breakdownJson, now, asOf));
         outboxWriter.append(tenantId, AGGREGATE, saved.getId(), "PriceCalculated", EVENT_VERSION, payload(saved));
-        return PriceCalculationResponse.from(saved, readTree(saved.getBreakdownJson()));
+        UUID approvalId = null;
+        if (result.requiresApproval()) {
+            BigDecimal requestedPercent = requestedPercent(saved.getBasePrice(), result.requestedDiscountTotal());
+            DiscountApproval approval = discountApprovals.save(DiscountApproval.request(tenantId, saved.getId(),
+                    request.partnerId(), request.skuId(), requestedPercent,
+                    result.effectiveCapPercent() == null ? requestedPercent : result.effectiveCapPercent(),
+                    actorId, now));
+            approvalId = approval.getId();
+            Map<String, Object> approvalPayload = new LinkedHashMap<>();
+            approvalPayload.put("approvalId", approval.getId().toString());
+            approvalPayload.put("priceCalculationId", saved.getId().toString());
+            approvalPayload.put("requestedDiscountPercent", requestedPercent.toPlainString());
+            approvalPayload.put("allowedDiscountPercent", approval.getAllowedDiscountPercent().toPlainString());
+            approvalPayload.put("status", approval.getStatus().name());
+            outboxWriter.append(tenantId, "DiscountApproval", approval.getId(), "DiscountApprovalRequested", 1,
+                    approvalPayload);
+        }
+        return PriceCalculationResponse.from(saved, readTree(saved.getBreakdownJson()), approvalId);
     }
 
     @Transactional(readOnly = true)
@@ -113,6 +141,14 @@ public class PriceCalculationService {
         UUID tenantId = TenantContextHolder.require();
         return calculations.findById(tenantId, id)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Calculo de precio no encontrado"));
+    }
+
+    private static BigDecimal requestedPercent(BigDecimal basePrice, BigDecimal requestedDiscount) {
+        if (basePrice.signum() <= 0) {
+            return BigDecimal.ZERO.setScale(4);
+        }
+        return requestedDiscount.multiply(BigDecimal.valueOf(100))
+                .divide(basePrice, 4, java.math.RoundingMode.HALF_UP);
     }
 
     private static Map<String, Object> payload(PriceCalculation calculation) {
