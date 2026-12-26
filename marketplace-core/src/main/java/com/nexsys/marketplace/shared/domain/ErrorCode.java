@@ -32,6 +32,7 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),
     IDEMPOTENCY_KEY_REUSED(422, "Clave de idempotencia reutilizada", null),
     DISCOUNT_ABOVE_MAX(422, "Descuento por encima del maximo permitido", null),
+    INVALID_CREDIT_LIMIT(422, "Limite de credito invalido", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 

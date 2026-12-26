@@ -47,6 +47,22 @@ public class Partner {
     @Column(nullable = false, length = 32)
     private PartnerStatus status;
 
+    @Column(name = "parent_id")
+    private UUID parentId;
+
+    @Column(length = 16)
+    private String territory;
+
+    @Column(length = 32)
+    private String segment;
+
+    @Column(name = "payment_terms", nullable = false)
+    private int paymentTerms;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "risk_status", nullable = false, length = 16)
+    private PartnerRiskStatus riskStatus;
+
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal creditLimit;
 
@@ -80,9 +96,55 @@ public class Partner {
         this.type = Objects.requireNonNull(type, "type");
         this.tier = requireTier(tier);
         this.status = PartnerStatus.ACTIVE;
+        this.riskStatus = PartnerRiskStatus.NORMAL;
         this.creditLimit = requireCreditLimit(creditLimit);
         this.creditCurrency = normalizeCurrency(creditCurrency);
         this.createdAt = Instant.now();
+    }
+
+    /** Alta con perfil comercial: jerarquia, territorio, segmento y plazo de pago (WF-07). */
+    public static Partner create(UUID tenantId, String code, String legalName, PartnerType type, String tier,
+                                 BigDecimal creditLimit, String creditCurrency, UUID parentId, String territory,
+                                 String segment, int paymentTerms) {
+        Partner partner = create(tenantId, code, legalName, type, tier, creditLimit, creditCurrency);
+        if (parentId != null && parentId.equals(partner.id)) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Un partner no puede ser su propio padre");
+        }
+        if (paymentTerms < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "paymentTerms no puede ser negativo");
+        }
+        partner.parentId = parentId;
+        partner.territory = optionalUpper(territory, 16, "territory");
+        partner.segment = optionalUpper(segment, 32, "segment");
+        partner.paymentTerms = paymentTerms;
+        return partner;
+    }
+
+    /** Cambia el limite de credito y su moneda; un limite negativo es {@code 422 INVALID_CREDIT_LIMIT}. */
+    public void changeCreditLimit(BigDecimal newLimit, String newCurrency) {
+        this.creditLimit = requireCreditLimit(newLimit);
+        this.creditCurrency = normalizeCurrency(newCurrency);
+    }
+
+    /** Perfil de credito (limite, moneda, plazo, riesgo) que consulta la confirmacion de la orden. */
+    public CreditProfile creditProfile() {
+        return new CreditProfile(creditLimit, creditCurrency, paymentTerms, riskStatus);
+    }
+
+    /** {@code true} si el partner puede confirmar una orden por {@code amount} en {@code currency}. */
+    public boolean canOrder(BigDecimal amount, String currency) {
+        return status != PartnerStatus.BLOCKED && creditProfile().canOrder(amount, currency);
+    }
+
+    private static String optionalUpper(String raw, int max, String field) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String value = raw.trim().toUpperCase(Locale.ROOT);
+        if (value.length() > max) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, field + " supera " + max + " caracteres");
+        }
+        return value;
     }
 
     public static Partner create(
@@ -111,6 +173,7 @@ public class Partner {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El partner ya esta bloqueado");
         }
         this.status = PartnerStatus.BLOCKED;
+        this.riskStatus = PartnerRiskStatus.BLOCKED;
     }
 
     public void activate() {
@@ -118,6 +181,7 @@ public class Partner {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El partner ya esta activo");
         }
         this.status = PartnerStatus.ACTIVE;
+        this.riskStatus = PartnerRiskStatus.NORMAL;
     }
 
     private static String normalizeCode(String raw) {
@@ -153,7 +217,7 @@ public class Partner {
 
     private static BigDecimal requireCreditLimit(BigDecimal raw) {
         if (raw == null || raw.signum() < 0) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, "El cupo de credito no puede ser negativo");
+            throw new DomainException(ErrorCode.INVALID_CREDIT_LIMIT, "El cupo de credito no puede ser negativo");
         }
         return raw.setScale(4, java.math.RoundingMode.HALF_UP);
     }
@@ -203,6 +267,26 @@ public class Partner {
 
     public String getCreditCurrency() {
         return creditCurrency;
+    }
+
+    public UUID getParentId() {
+        return parentId;
+    }
+
+    public String getTerritory() {
+        return territory;
+    }
+
+    public String getSegment() {
+        return segment;
+    }
+
+    public int getPaymentTerms() {
+        return paymentTerms;
+    }
+
+    public PartnerRiskStatus getRiskStatus() {
+        return riskStatus;
     }
 
     public Instant getCreatedAt() {

@@ -1,7 +1,8 @@
 -- Seed de desarrollo del Marketplace B2B de Nexsys (desde WF-05 / etapa E2).
 -- Crece por etapa: lo que aun no existe queda como TODO con su paquete.
 --   TODO(WF-06): supplier, supplier_product y costos.
---   TODO(WF-07): partner_contact, partner_address, end_customer y credito.
+--   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
+--   TODO(E3/E5): partner_address de ejemplo y catalogo.
 --   TODO(WF-08): contract, contract_rule y contract_commitment.
 --   TODO(WF-10): product, sku y price_list.
 -- Uso (base local de pruebas, como rol administrador, que se salta la RLS):
@@ -63,8 +64,14 @@ VALUES ('0b000000-0000-4000-8000-000000000008', 'a1b2c3d4-0000-4000-8000-0000000
         DATE '2026-01-01', DATE '2027-12-31', 'b2c3d4e5-0000-4000-8000-000000000002', now(), 0)
 ON CONFLICT (tenant_id, partner_id, manufacturer_id, code) DO NOTHING;
 
-COMMIT;
+-- 3) WF-07: contacto de P-DEMO con el correo de la cuenta demo; es el que resuelve actor.partnerId en
+-- PartnerActorAttributesResolver (policy actor.partnerId == resource.partnerId).
+INSERT INTO partner_contact (id, tenant_id, partner_id, name, email, phone, role, created_at)
+VALUES ('0c000000-0000-4000-8000-000000000009', 'a1b2c3d4-0000-4000-8000-000000000001',
+        'd4e5f600-0000-4000-8000-000000000004', 'Manuela Demo', 'demo@portal.local', NULL, 'OWNER', now())
+ON CONFLICT (tenant_id, partner_id, email) DO NOTHING;
 
+COMMIT;
 -- Comprobacion rapida tras ejecutarlo:
 --   SELECT t.code AS tenant, p.code AS partner, m.code AS manufacturer, a.status, a.territory, a.segment
 --   FROM manufacturer_authorization a

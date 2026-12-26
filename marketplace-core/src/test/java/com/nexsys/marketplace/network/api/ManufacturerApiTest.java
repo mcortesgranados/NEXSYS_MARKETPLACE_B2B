@@ -248,8 +248,8 @@ class ManufacturerApiTest extends AbstractH2Test {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                         insert into partner (id, tenant_id, code, legal_name, type, tier, status, credit_limit,
-                                             credit_currency, created_at, version)
-                        values (?, ?, ?, ?, 'RESELLER', 'GOLD', 'ACTIVE', ?, 'COP', ?, 0)
+                                             credit_currency, payment_terms, risk_status, created_at, version)
+                        values (?, ?, ?, ?, 'RESELLER', 'GOLD', 'ACTIVE', ?, 'COP', 0, 'NORMAL', ?, 0)
                         """, id, tenant, code, "Partner " + code, new BigDecimal("1000000"), Timestamp.from(Instant.now()));
         return id;
     }
