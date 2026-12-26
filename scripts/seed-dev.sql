@@ -5,8 +5,8 @@
 --   WF-07 (hecho): partner_contact (el contacto con el correo de la cuenta es el que resuelve actor.partnerId).
 --   WF-08 (hecho): contract, contract_rule y contract_commitment.
 --   WF-09 (hecho): catalog, category (arbol Portatiles > Laptops, Servidores) y product_attribute.
---   TODO(E3/E5): partner_address de ejemplo y price_list.
---   TODO(WF-10): product, sku y sku_attribute_value (usan catalog_id y category_id del catalogo demo).
+--   WF-10 (hecho): product, sku y sku_attribute_value (producto PUBLISHED con un SKU y dos atributos).
+--   TODO(E3/E5): partner_address de ejemplo y price_list; WF-11 publica la busqueda sobre este catalogo.
 -- Uso (base local de pruebas, como rol administrador, que se salta la RLS):
 --   psql -h 127.0.0.1 -p 55432 -U nexsys -d nexsys_it -v ON_ERROR_STOP=1 -f scripts/seed-dev.sql
 -- Es idempotente: todos los INSERT llevan ON CONFLICT DO NOTHING. Los UUID son fijos para que las
@@ -120,6 +120,28 @@ VALUES ('1e000000-0000-4000-8000-000000000011', 'a1b2c3d4-0000-4000-8000-0000000
        ('20000000-0000-4000-8000-000000000013', 'a1b2c3d4-0000-4000-8000-000000000001',
         '1a000000-0000-4000-8000-00000000000d', 'form_factor', 'Formato', 'ENUM', NULL, true, now(), 0)
 ON CONFLICT (tenant_id, catalog_id, code) DO NOTHING;
+
+-- 6) WF-10: producto demo PUBLISHED en la categoria Laptops con un SKU y sus atributos normalizados.
+INSERT INTO product (id, tenant_id, catalog_id, manufacturer_id, category_id, type, status, name, description,
+                     created_at, updated_at, version)
+VALUES ('2a000000-0000-4000-8000-000000000014', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '1a000000-0000-4000-8000-00000000000d', 'e5f60000-0000-4000-8000-000000000005',
+        '1c000000-0000-4000-8000-00000000000f', 'HARDWARE', 'PUBLISHED', 'Laptop Nexsys 14',
+        'Portátil corporativo 14 pulgadas, 16 GB de RAM y 512 GB de disco', now(), now(), 0)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO sku (id, tenant_id, product_id, sku_code, name, uom, tax_category, status, created_at, version)
+VALUES ('2b000000-0000-4000-8000-000000000015', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '2a000000-0000-4000-8000-000000000014', 'NEX-LAP14-16-512', 'Laptop Nexsys 14 16GB 512GB', 'UNIT',
+        'STANDARD', 'ACTIVE', now(), 0)
+ON CONFLICT (tenant_id, sku_code) DO NOTHING;
+
+INSERT INTO sku_attribute_value (id, tenant_id, sku_id, attribute_id, raw_value, normalized_value, created_at)
+VALUES ('2c000000-0000-4000-8000-000000000016', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '2b000000-0000-4000-8000-000000000015', '1e000000-0000-4000-8000-000000000011', '16', '16', now()),
+       ('2d000000-0000-4000-8000-000000000017', 'a1b2c3d4-0000-4000-8000-000000000001',
+        '2b000000-0000-4000-8000-000000000015', '1f000000-0000-4000-8000-000000000012', '512', '512', now())
+ON CONFLICT (tenant_id, sku_id, attribute_id) DO NOTHING;
 
 COMMIT;
 -- Comprobacion rapida tras ejecutarlo:

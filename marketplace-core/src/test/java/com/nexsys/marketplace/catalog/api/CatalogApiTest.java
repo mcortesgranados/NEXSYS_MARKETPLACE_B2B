@@ -299,10 +299,10 @@ class CatalogApiTest extends AbstractH2Test {
         // Con un producto PUBLISHED en la categoria, desactivarla es 409.
         jdbc.update("""
                 insert into product (id, tenant_id, catalog_id, manufacturer_id, category_id, type, status, name,
-                                     description, created_at, version)
-                values (?, ?, ?, ?, ?, 'HARDWARE', 'PUBLISHED', 'Laptop 14', null, ?, 0)
+                                     description, created_at, updated_at, version)
+                values (?, ?, ?, ?, ?, 'HARDWARE', 'PUBLISHED', 'Laptop 14', null, ?, ?, 0)
                 """, UUID.randomUUID(), tenant, UUID.fromString(catalogId), UUID.randomUUID(), UUID.fromString(root),
-                Timestamp.from(Instant.now()));
+                Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
         mockMvc.perform(post("/api/v1/categories/{id}/deactivate", root).header("Authorization", admin.bearer()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ILLEGAL_STATE_TRANSITION"));

@@ -16,4 +16,6 @@ interface ProductAttributeJpaRepository extends JpaRepository<ProductAttribute, 
     List<ProductAttribute> findByTenantIdOrderByCodeAsc(UUID tenantId);
 
     boolean existsByTenantIdAndCatalogIdAndCode(UUID tenantId, UUID catalogId, String code);
+
+    Optional<ProductAttribute> findByTenantIdAndCatalogIdAndCode(UUID tenantId, UUID catalogId, String code);
 }

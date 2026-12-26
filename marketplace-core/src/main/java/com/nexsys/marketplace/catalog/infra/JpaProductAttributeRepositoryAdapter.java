@@ -42,4 +42,9 @@ public class JpaProductAttributeRepositoryAdapter implements ProductAttributeRep
     public boolean existsByCode(UUID tenantId, UUID catalogId, String code) {
         return jpa.existsByTenantIdAndCatalogIdAndCode(tenantId, catalogId, code);
     }
+
+    @Override
+    public Optional<ProductAttribute> findByCode(UUID tenantId, UUID catalogId, String code) {
+        return jpa.findByTenantIdAndCatalogIdAndCode(tenantId, catalogId, code);
+    }
 }

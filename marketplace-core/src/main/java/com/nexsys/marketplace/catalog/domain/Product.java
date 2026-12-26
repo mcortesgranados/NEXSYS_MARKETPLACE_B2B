@@ -56,6 +56,12 @@ public class Product {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
     @Version
     private long version;
 
@@ -86,6 +92,7 @@ public class Product {
         this.name = requireName(name);
         this.description = description == null ? null : description.trim();
         this.createdAt = Instant.now();
+        this.updatedAt = this.createdAt;
     }
 
     public static Product create(
@@ -119,8 +126,56 @@ public class Product {
         if (duplicated) {
             throw new DomainException(ErrorCode.CONFLICT, "El SKU ya existe en este producto");
         }
+        // Un producto CLOUD (suscripcion) exige plazo en todos sus SKU aunque la licencia no lo diga.
+        if (type == ProductType.CLOUD && sku.getTermMonths() == null) {
+            throw new DomainException(ErrorCode.SUBSCRIPTION_TERM_REQUIRED,
+                    "Un SKU de producto CLOUD exige termMonths");
+        }
         sku.attachTo(this);
         skus.add(sku);
+        this.updatedAt = Instant.now();
+    }
+
+    /** SKU del producto por id; si no cuelga de este producto es {@code 404 NOT_FOUND}. */
+    public Sku requireSku(UUID skuId) {
+        return skus.stream()
+                .filter(sku -> sku.getId().equals(skuId))
+                .findFirst()
+                .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "SKU no encontrado en el producto"));
+    }
+
+    public void activateSku(UUID skuId) {
+        requireSku(skuId).activate();
+        this.updatedAt = Instant.now();
+    }
+
+    /**
+     * Archiva un SKU. Si el producto esta {@code PUBLISHED} y este era su ultimo SKU {@code ACTIVE}, la
+     * operacion es {@code 409 ILLEGAL_STATE_TRANSITION}: un producto publicado no puede quedar sin SKU activo.
+     */
+    public void archiveSku(UUID skuId) {
+        Sku sku = requireSku(skuId);
+        if (status == ProductStatus.PUBLISHED && sku.getStatus() == SkuStatus.ACTIVE) {
+            long active = skus.stream().filter(other -> other.getStatus() == SkuStatus.ACTIVE).count();
+            if (active <= 1) {
+                throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                        "Un producto publicado no puede quedar sin SKU activo");
+            }
+        }
+        sku.archive();
+        this.updatedAt = Instant.now();
+    }
+
+    public void updateSku(UUID skuId, String name, String uom, String taxCategory, LicenseType licenseType,
+                          Integer termMonths, String attributes) {
+        Sku sku = requireSku(skuId);
+        Integer effectiveTerm = termMonths;
+        if (type == ProductType.CLOUD && effectiveTerm == null) {
+            throw new DomainException(ErrorCode.SUBSCRIPTION_TERM_REQUIRED,
+                    "Un SKU de producto CLOUD exige termMonths");
+        }
+        sku.update(name, uom, taxCategory, licenseType, effectiveTerm, attributes);
+        this.updatedAt = Instant.now();
     }
 
     public void publish() {
@@ -132,11 +187,13 @@ public class Product {
         }
         boolean hasActiveSku = skus.stream().anyMatch(sku -> sku.getStatus() == SkuStatus.ACTIVE);
         if (!hasActiveSku) {
-            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
-                    "Un producto debe tener al menos un SKU activo para publicarse"
-            );
+            throw new DomainException(ErrorCode.PRODUCT_WITHOUT_ACTIVE_SKU,
+                    "Un producto debe tener al menos un SKU activo para publicarse");
         }
+        Instant now = Instant.now();
         this.status = ProductStatus.PUBLISHED;
+        this.publishedAt = now;
+        this.updatedAt = now;
     }
 
     public void archive() {
@@ -144,6 +201,7 @@ public class Product {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El producto ya esta archivado");
         }
         this.status = ProductStatus.ARCHIVED;
+        this.updatedAt = Instant.now();
     }
 
     private static String requireName(String raw) {
@@ -195,6 +253,14 @@ public class Product {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
     }
 
     public long getVersion() {

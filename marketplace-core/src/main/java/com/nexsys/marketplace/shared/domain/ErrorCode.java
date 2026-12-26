@@ -28,12 +28,15 @@ public enum ErrorCode {
     QUOTE_EXPIRED(409, "Cotizacion vencida", null),
     TENANT_SUSPENDED(409, "Tenant suspendido", null),
     SUPPLIER_INACTIVE(409, "El proveedor esta inactivo", null),
+    PRODUCT_WITHOUT_ACTIVE_SKU(409, "El producto no tiene SKU activos", null),
     PRECONDITION_FAILED(412, "Precondicion incumplida", null),
     UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),
     IDEMPOTENCY_KEY_REUSED(422, "Clave de idempotencia reutilizada", null),
     DISCOUNT_ABOVE_MAX(422, "Descuento por encima del maximo permitido", null),
     INVALID_CREDIT_LIMIT(422, "Limite de credito invalido", null),
     CATEGORY_CYCLE(422, "Categoria con ciclo de padre", null),
+    BUNDLE_CYCLE(422, "Bundle con ciclo de componentes", null),
+    SUBSCRIPTION_TERM_REQUIRED(422, "SKU de suscripcion sin plazo en meses", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 

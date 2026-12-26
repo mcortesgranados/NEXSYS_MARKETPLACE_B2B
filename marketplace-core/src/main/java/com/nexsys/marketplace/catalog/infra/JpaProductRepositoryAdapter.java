@@ -25,7 +25,7 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
 
     @Override
     public Product save(Product product) {
-        return jpa.save(product);
+        return jpa.saveAndFlush(product);
     }
 
     @Override
@@ -36,5 +36,15 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     @Override
     public long countPublishedByCategory(UUID tenantId, UUID categoryId) {
         return jpa.countByTenantIdAndCategoryIdAndStatus(tenantId, categoryId, ProductStatus.PUBLISHED);
+    }
+
+    @Override
+    public Optional<Product> findBySkuId(UUID tenantId, UUID skuId) {
+        return jpa.findByTenantIdAndSkuId(tenantId, skuId);
+    }
+
+    @Override
+    public List<Product> search(UUID tenantId, UUID manufacturerId, UUID categoryId, ProductStatus status) {
+        return jpa.search(tenantId, manufacturerId, categoryId, status);
     }
 }

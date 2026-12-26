@@ -16,4 +16,7 @@ public interface ProductAttributeRepository {
     List<ProductAttribute> findAll(UUID tenantId);
 
     boolean existsByCode(UUID tenantId, UUID catalogId, String code);
+
+    /** Atributo por su codigo dentro de un catalogo (WF-10: resuelve los atributos de un SKU). */
+    Optional<ProductAttribute> findByCode(UUID tenantId, UUID catalogId, String code);
 }

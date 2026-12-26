@@ -15,4 +15,10 @@ public interface ProductRepository {
 
     /** Productos en estado {@code PUBLISHED} de una categoria del tenant (WF-09: bloquea desactivarla). */
     long countPublishedByCategory(UUID tenantId, UUID categoryId);
+
+    /** Producto dueno de un SKU (WF-10: activar, archivar o editar un SKU pasa por su producto). */
+    Optional<Product> findBySkuId(UUID tenantId, UUID skuId);
+
+    /** Listado filtrable por fabricante, categoria y estado (WF-10); los filtros nulos no restringen. */
+    List<Product> search(UUID tenantId, UUID manufacturerId, UUID categoryId, ProductStatus status);
 }
