@@ -363,7 +363,8 @@ public class ProductService {
         return payload;
     }
 
-    private ProductResponse toResponse(UUID tenantId, Product product) {
+    /** Mapeo compartido con {@code ProductPublicationService} (mismo paquete) para responder la publicacion. */
+    ProductResponse toResponse(UUID tenantId, Product product) {
         Function<Sku, SkuResponse> mapper = sku -> toSkuResponse(tenantId, product.getCatalogId(), sku);
         List<SkuResponse> skuResponses = product.getSkus().stream().map(mapper).toList();
         List<BundleResponse> bundleResponses = bundles.findByProductId(tenantId, product.getId()).stream()

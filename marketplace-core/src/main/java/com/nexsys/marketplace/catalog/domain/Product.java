@@ -62,6 +62,10 @@ public class Product {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** Texto normalizado para la busqueda del catalogo (WF-11, {@code V7_2}); lo mantiene {@link #touch()}. */
+    @Column(name = "search_text", nullable = false, length = 1000)
+    private String searchText;
+
     @Version
     private long version;
 
@@ -93,6 +97,7 @@ public class Product {
         this.description = description == null ? null : description.trim();
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
+        this.searchText = buildSearchText();
     }
 
     public static Product create(
@@ -133,7 +138,7 @@ public class Product {
         }
         sku.attachTo(this);
         skus.add(sku);
-        this.updatedAt = Instant.now();
+        touch();
     }
 
     /** SKU del producto por id; si no cuelga de este producto es {@code 404 NOT_FOUND}. */
@@ -146,7 +151,7 @@ public class Product {
 
     public void activateSku(UUID skuId) {
         requireSku(skuId).activate();
-        this.updatedAt = Instant.now();
+        touch();
     }
 
     /**
@@ -163,7 +168,7 @@ public class Product {
             }
         }
         sku.archive();
-        this.updatedAt = Instant.now();
+        touch();
     }
 
     public void updateSku(UUID skuId, String name, String uom, String taxCategory, LicenseType licenseType,
@@ -175,7 +180,7 @@ public class Product {
                     "Un SKU de producto CLOUD exige termMonths");
         }
         sku.update(name, uom, taxCategory, licenseType, effectiveTerm, attributes);
-        this.updatedAt = Instant.now();
+        touch();
     }
 
     public void publish() {
@@ -190,10 +195,34 @@ public class Product {
             throw new DomainException(ErrorCode.PRODUCT_WITHOUT_ACTIVE_SKU,
                     "Un producto debe tener al menos un SKU activo para publicarse");
         }
-        Instant now = Instant.now();
         this.status = ProductStatus.PUBLISHED;
-        this.publishedAt = now;
-        this.updatedAt = now;
+        this.publishedAt = Instant.now();
+        touch();
+    }
+
+    /** Actualiza {@code updatedAt} y recalcula el texto de busqueda; lo llaman todas las mutaciones. */
+    private void touch() {
+        this.updatedAt = Instant.now();
+        this.searchText = buildSearchText();
+    }
+
+    /**
+     * Texto normalizado de busqueda (WF-11): nombre del producto mas el nombre y los atributos JSON de sus
+     * SKU no archivados, normalizados con {@link SearchText} (minusculas, sin acentos, {@code [a-z0-9] y
+     * espacios, recortado a 1000).
+     */
+    private String buildSearchText() {
+        List<String> parts = new ArrayList<>();
+        for (Sku sku : skus) {
+            if (sku.getStatus() == SkuStatus.ARCHIVED) {
+                continue;
+            }
+            parts.add(sku.getName());
+            if (sku.getAttributes() != null) {
+                parts.add(sku.getAttributes());
+            }
+        }
+        return SearchText.compose(name, parts);
     }
 
     public void archive() {
@@ -201,7 +230,7 @@ public class Product {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "El producto ya esta archivado");
         }
         this.status = ProductStatus.ARCHIVED;
-        this.updatedAt = Instant.now();
+        touch();
     }
 
     private static String requireName(String raw) {
@@ -261,6 +290,10 @@ public class Product {
 
     public Instant getPublishedAt() {
         return publishedAt;
+    }
+
+    public String getSearchText() {
+        return searchText;
     }
 
     public long getVersion() {

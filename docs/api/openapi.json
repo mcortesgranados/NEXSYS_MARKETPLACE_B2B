@@ -51,6 +51,9 @@
   }, {
     "name" : "Tenants",
     "description" : "Alta y consulta de tenants"
+  }, {
+    "name" : "Busqueda de catalogo",
+    "description" : "Busqueda de SKU publicados y elegibles para un partner, con facetas"
   } ],
   "paths" : {
     "/api/v1/skus/{id}" : {
@@ -1386,6 +1389,75 @@
           },
           "422" : {
             "description" : "SUBSCRIPTION_TERM_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}/publish" : {
+      "post" : {
+        "tags" : [ "Catalogo de productos" ],
+        "summary" : "Publica un producto en DRAFT",
+        "description" : "Pasa el producto a PUBLISHED y escribe ProductPublished en el outbox. Exige al menos un SKU ACTIVE (si no, 409 PRODUCT_WITHOUT_ACTIVE_SKU) y que su categoria, si tiene, este ACTIVE (si no, 409 ILLEGAL_STATE_TRANSITION). Un producto ya publicado o archivado es 409 ILLEGAL_STATE_TRANSITION.",
+        "operationId" : "publishProduct",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Producto PUBLISHED",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: producto o categoria inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "PRODUCT_WITHOUT_ACTIVE_SKU | ILLEGAL_STATE_TRANSITION",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4911,6 +4983,121 @@
         }
       }
     },
+    "/api/v1/catalog/search" : {
+      "get" : {
+        "tags" : [ "Busqueda de catalogo" ],
+        "summary" : "Busca SKU publicados y elegibles para el partner",
+        "description" : "Filtra por q (texto libre normalizado: cada palabra debe aparecer en el nombre del producto, sus SKU o sus atributos), attrs (codigo=valor separados por coma, AND; p. ej. ram_gb=16,storage_gb=512), categoryId (incluye subarbol), manufacturerId y pagina. Solo devuelve SKU ACTIVE de productos PUBLISHED de fabricantes con autorizacion vigente y contrato ACTIVE para el partner en la fecha actual; un partner sin autorizacion recibe items vacios y eligibleCount 0 (no 403). facets cuenta por atributo filtrable sobre el conjunto elegible y filtrado; eligibleCount es el total de SKU elegibles del partner sin filtros.",
+        "operationId" : "searchCatalog",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "attrs",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "categoryId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "manufacturerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnerId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Pagina de SKU elegibles con facetas",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CatalogSearchResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: falta partnerId, attrs mal formado, pagina o tamano fuera de rango",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: partner o categoria inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit-events" : {
       "get" : {
         "tags" : [ "Auditoria" ],
@@ -7679,6 +7866,103 @@
           "specificity" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "CatalogSearchItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuCode" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "uom" : {
+            "type" : "string"
+          },
+          "licenseType" : {
+            "type" : "string"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "productType" : {
+            "type" : "string"
+          },
+          "catalogId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "CatalogSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogSearchItemResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "eligibleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "facets" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "integer",
+                "format" : "int64"
+              }
+            }
           }
         }
       },

@@ -10,6 +10,7 @@ import com.nexsys.marketplace.catalog.app.CreateProductRequest;
 import com.nexsys.marketplace.catalog.app.ProductDocumentResponse;
 import com.nexsys.marketplace.catalog.app.ProductEquivalenceResponse;
 import com.nexsys.marketplace.catalog.app.ProductResponse;
+import com.nexsys.marketplace.catalog.app.ProductPublicationService;
 import com.nexsys.marketplace.catalog.app.ProductService;
 import com.nexsys.marketplace.catalog.app.ProductSummaryResponse;
 import com.nexsys.marketplace.catalog.app.SkuResponse;
@@ -53,9 +54,11 @@ public class ProductController {
     private static final String WRITE = "hasRole('ADMIN') or hasRole('SALES_MANAGER')";
 
     private final ProductService productService;
+    private final ProductPublicationService publicationService;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, ProductPublicationService publicationService) {
         this.productService = productService;
+        this.publicationService = publicationService;
     }
 
     @PostMapping("/products")
@@ -207,6 +210,29 @@ public class ProductController {
     })
     public SkuResponse archiveSku(@PathVariable UUID id) {
         return productService.archiveSku(id, ActorId.current());
+    }
+
+    @PostMapping("/products/{id}/publish")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "catalog", action = "write")
+    @Operation(operationId = "publishProduct", summary = "Publica un producto en DRAFT",
+            description = "Pasa el producto a PUBLISHED y escribe ProductPublished en el outbox. Exige al menos un SKU ACTIVE "
+                    + "(si no, 409 PRODUCT_WITHOUT_ACTIVE_SKU) y que su categoria, si tiene, este ACTIVE "
+                    + "(si no, 409 ILLEGAL_STATE_TRANSITION). Un producto ya publicado o archivado es 409 ILLEGAL_STATE_TRANSITION.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Producto PUBLISHED",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND: producto o categoria inexistente en el tenant",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "PRODUCT_WITHOUT_ACTIVE_SKU | ILLEGAL_STATE_TRANSITION",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ProductResponse publishProduct(@PathVariable UUID id) {
+        return publicationService.publish(id, ActorId.current());
     }
 
     @PostMapping("/products/{id}/archive")

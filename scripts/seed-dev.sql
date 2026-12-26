@@ -121,13 +121,15 @@ VALUES ('1e000000-0000-4000-8000-000000000011', 'a1b2c3d4-0000-4000-8000-0000000
         '1a000000-0000-4000-8000-00000000000d', 'form_factor', 'Formato', 'ENUM', NULL, true, now(), 0)
 ON CONFLICT (tenant_id, catalog_id, code) DO NOTHING;
 
--- 6) WF-10: producto demo PUBLISHED en la categoria Laptops con un SKU y sus atributos normalizados.
+-- 6) WF-10/WF-11: producto demo PUBLISHED en la categoria Laptops con un SKU, sus atributos normalizados y
+--    el search_text normalizado que usa la busqueda (mismo formato que SearchText.compose: nombre + SKU + atributos).
 INSERT INTO product (id, tenant_id, catalog_id, manufacturer_id, category_id, type, status, name, description,
-                     created_at, updated_at, version)
+                     created_at, updated_at, published_at, version, search_text)
 VALUES ('2a000000-0000-4000-8000-000000000014', 'a1b2c3d4-0000-4000-8000-000000000001',
         '1a000000-0000-4000-8000-00000000000d', 'e5f60000-0000-4000-8000-000000000005',
         '1c000000-0000-4000-8000-00000000000f', 'HARDWARE', 'PUBLISHED', 'Laptop Nexsys 14',
-        'Portátil corporativo 14 pulgadas, 16 GB de RAM y 512 GB de disco', now(), now(), 0)
+        'Portátil corporativo 14 pulgadas, 16 GB de RAM y 512 GB de disco', now(), now(), now(), 0,
+        'laptop nexsys 14 laptop nexsys 14 16gb 512gb')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO sku (id, tenant_id, product_id, sku_code, name, uom, tax_category, status, created_at, version)
@@ -144,6 +146,14 @@ VALUES ('2c000000-0000-4000-8000-000000000016', 'a1b2c3d4-0000-4000-8000-0000000
 ON CONFLICT (tenant_id, sku_id, attribute_id) DO NOTHING;
 
 COMMIT;
+
+-- WF-11: estadisticas del planificador para la busqueda del catalogo (autovacuum tambien las mantiene;
+-- tras una carga masiva conviene ejecutar ANALYZE a mano).
+ANALYZE product;
+ANALYZE sku;
+ANALYZE sku_attribute_value;
+ANALYZE category;
+
 -- Comprobacion rapida tras ejecutarlo:
 --   SELECT t.code AS tenant, p.code AS partner, m.code AS manufacturer, a.status, a.territory, a.segment
 --   FROM manufacturer_authorization a
