@@ -232,8 +232,8 @@ class OutboxRelayPostgresTest extends AbstractPostgresTest {
         List<EventEnvelope> ours = publisher.published().stream()
                 .filter(event -> escenario.tenantId().equals(event.tenantId()))
                 .toList();
-        // 3 ordenes x (OrderDraftCreated, OrderPlaced, OrderConfirmed) + TenantProvisioned del tenant.
-        assertThat(ours).hasSize(10);
+        // 3 ordenes x (OrderDraftCreated, OrderPlaced, OrderConfirmed) + TenantProvisioned + 3 InventoryReserved (E6).
+        assertThat(ours).hasSize(13);
         assertThat(ours).extracting(EventEnvelope::eventId).doesNotHaveDuplicates();
 
         for (UUID orderId : orderIds) {
@@ -246,7 +246,7 @@ class OutboxRelayPostgresTest extends AbstractPostgresTest {
         }
         assertThat(contarEnTenant(escenario.tenantId(),
                 "SELECT count(*) FROM outbox_event WHERE tenant_id = ? AND status = 'PUBLISHED' AND published_at IS NOT NULL",
-                escenario.tenantId())).isEqualTo(10);
+                escenario.tenantId())).isEqualTo(13);
         assertThat(contarEnTenant(escenario.tenantId(),
                 "SELECT count(*) FROM outbox_event WHERE tenant_id = ? AND status <> 'PUBLISHED'",
                 escenario.tenantId())).isZero();
@@ -412,6 +412,18 @@ class OutboxRelayPostgresTest extends AbstractPostgresTest {
                 INSERT INTO partner (id, tenant_id, code, legal_name, type, tier, status, credit_currency, created_at)
                 VALUES (?, ?, ?, 'Partner de prueba', 'RESELLER', 'SILVER', 'ACTIVE', 'COP', now())
                 """, partnerId, tenantId, "P-" + partnerId.toString().substring(0, 8)));
+        // E6: confirmar exige ATP real; nodo y stock de sobra para el SKU sintetico de la prueba.
+        UUID nodeId = UUID.randomUUID();
+        ejecutarEnTenant(tenantId, () -> {
+            jdbc.update("""
+                    INSERT INTO inventory_node (id, tenant_id, code, name, type, priority, status)
+                    VALUES (?, ?, 'TEST', 'Nodo test', 'WAREHOUSE', 1, 'ACTIVE')
+                    """, nodeId, tenantId);
+            jdbc.update("""
+                    INSERT INTO stock_item (id, tenant_id, node_id, sku_id, on_hand)
+                    VALUES (?, ?, ?, ?, 1000)
+                    """, UUID.randomUUID(), tenantId, nodeId, SKU);
+        });
         return new Escenario(tenantId, partnerId);
     }
 

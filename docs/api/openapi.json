@@ -25,6 +25,9 @@
     "name" : "Autorizacion",
     "description" : "Politicas de acceso por atributo (ABAC) del tenant"
   }, {
+    "name" : "Inventario",
+    "description" : "Nodos, stock, disponibilidad observada y backorders (E6)"
+  }, {
     "name" : "Catalogo de productos",
     "description" : "Productos, SKU con atributos normalizados, bundles, documentos y equivalencias"
   }, {
@@ -146,6 +149,76 @@
           },
           "422" : {
             "description" : "SUBSCRIPTION_TERM_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/promises" : {
+      "put" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Registra una observacion de disponibilidad (ATP)",
+        "description" : "Guarda ATP, leadTimeDays, backorderAllowed y source por SKU y nodo con observedAt = ahora (el servicio de disponibilidad nunca devuelve ATP sin observedAt).",
+        "operationId" : "observeAvailability",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ObservePromiseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Disponibilidad observada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: nodo inexistente en el tenant",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3207,6 +3280,386 @@
         }
       }
     },
+    "/api/v1/inventory/stock/receive" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Registra una entrada de stock (IN)",
+        "description" : "Crea el stock del nodo y SKU si no existe y suma quantity a on_hand; deja un StockMovement IN.",
+        "operationId" : "receiveStock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockMovementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Stock actualizado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: nodo inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION: nodo INACTIVE",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/stock/outbound" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Registra una salida de stock (OUT)",
+        "description" : "Resta quantity de on_hand; si deja on_hand por debajo de reserved + allocated + safety_stock responde 409 INSUFFICIENT_STOCK y no cambia nada.",
+        "operationId" : "recordStockOutbound",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockMovementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Stock actualizado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "INSUFFICIENT_STOCK",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/stock/adjust" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Ajusta el stock con motivo obligatorio (ADJUST)",
+        "description" : "Suma delta (con signo, distinto de cero) a on_hand con reason obligatorio; 409 INSUFFICIENT_STOCK si el resultado queda por debajo de reserved + allocated + safety_stock.",
+        "operationId" : "adjustStock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdjustStockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Stock ajustado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "INSUFFICIENT_STOCK",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/nodes" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Registra un nodo de inventario",
+        "description" : "Nodo WAREHOUSE, DROP_SHIP, MANUFACTURER o VIRTUAL; menor priority = preferido al reservar. Codigo unico por tenant (409 CONFLICT si se repite).",
+        "operationId" : "registerInventoryNode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterNodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Nodo creado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryNodeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CONFLICT",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/backorders" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Crea un backorder para una linea sin ATP",
+        "description" : "Solo si una promesa observada del SKU tiene backorderAllowed = true (si no, 409 BACKORDER_NOT_ALLOWED); unico OPEN por linea (409 CONFLICT).",
+        "operationId" : "createBackorder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BackorderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Backorder creado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BackorderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "BACKORDER_NOT_ALLOWED | CONFLICT",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/integrations/outbox/{id}/replay" : {
       "post" : {
         "tags" : [ "Integrations" ],
@@ -6006,6 +6459,72 @@
         }
       }
     },
+    "/api/v1/inventory/stock" : {
+      "get" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Consulta el stock de un nodo y SKU",
+        "operationId" : "getStock",
+        "parameters" : [ {
+          "name" : "nodeId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "skuId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Stock del nodo y SKU",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/discount-approvals/{id}" : {
       "get" : {
         "tags" : [ "Descuentos" ],
@@ -6249,6 +6768,73 @@
           },
           "404" : {
             "description" : "NOT_FOUND: partner o categoria inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/availability/{skuId}" : {
+      "get" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Consulta la disponibilidad observada de un SKU",
+        "description" : "ATP sumado de las promesas observadas del SKU con observedAt y source de la observacion mas reciente, leadTimeDays minimo y backorderAllowed si alguna promesa lo permite; 404 si no hay ninguna observacion (nunca se devuelve ATP sin observedAt).",
+        "operationId" : "getAvailability",
+        "parameters" : [ {
+          "name" : "skuId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Disponibilidad observada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: sin disponibilidad observada",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6713,6 +7299,64 @@
           "properties" : {
             "type" : "object",
             "additionalProperties" : { }
+          }
+        }
+      },
+      "ObservePromiseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "atp" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "leadTimeDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "backorderAllowed" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "nodeId", "skuId", "source" ]
+      },
+      "AvailabilityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "atp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leadTimeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "observedAt" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "backorderAllowed" : {
+            "type" : "boolean"
           }
         }
       },
@@ -8529,6 +9173,222 @@
             "format" : "date-time"
           },
           "revokeReason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StockMovementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "referenceType" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "referenceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "nodeId", "skuId" ]
+      },
+      "StockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "stockItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "onHand" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reserved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "allocated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "safetyStock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "atp" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AdjustStockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "delta" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "referenceType" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "referenceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "delta", "nodeId", "reason", "skuId" ]
+      },
+      "RegisterNodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WAREHOUSE", "DROP_SHIP", "MANUFACTURER", "VIRTUAL" ]
+          },
+          "country" : {
+            "type" : "string",
+            "maxLength" : 2,
+            "minLength" : 2
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "code", "name", "type" ]
+      },
+      "InventoryNodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BackorderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "orderId", "orderLineId", "skuId" ]
+      },
+      "BackorderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
             "type" : "string"
           }
         }

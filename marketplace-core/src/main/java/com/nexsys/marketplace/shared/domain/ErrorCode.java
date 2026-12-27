@@ -40,6 +40,8 @@ public enum ErrorCode {
     PRICE_NOT_FOUND(422, "Sin precio vigente para el SKU", null),
     FX_RATE_UNAVAILABLE(422, "Sin tasa de cambio vigente para la moneda", null),
     TAX_RATE_UNAVAILABLE(422, "Sin tasa de impuesto vigente para el pais y la categoria", null),
+    INSUFFICIENT_STOCK(409, "Stock insuficiente para el movimiento", null),
+    BACKORDER_NOT_ALLOWED(409, "El SKU no admite backorder", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 

@@ -182,6 +182,7 @@ class OrderApiTest extends AbstractH2Test {
         UUID tenant = UUID.randomUUID();
         TestAuth.Actor actor = testAuth.actorFor(tenant);
         String orderId = crearBorrador(tenant);
+        sembrarStock(tenant);
 
         MvcResult result = mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
                         .header("Authorization", actor.bearer())
@@ -325,7 +326,23 @@ class OrderApiTest extends AbstractH2Test {
         return json.readTree(result.getResponse().getContentAsString()).path("id").asText();
     }
 
+    /** E6: confirmar exige ATP real; se siembra un nodo y stock de sobra para el SKU de la prueba. */
+    private void sembrarStock(UUID tenant) {
+        Integer nodes = jdbc.queryForObject("select count(*) from inventory_node where tenant_id = ?", Integer.class,
+                tenant);
+        if (nodes != null && nodes > 0) {
+            return;
+        }
+        UUID node = UUID.randomUUID();
+        jdbc.update("insert into inventory_node (id, tenant_id, code, name, type, priority, status, created_at) "
+                + "values (?, ?, 'TEST', 'Nodo test', 'WAREHOUSE', 1, 'ACTIVE', current_timestamp)", node, tenant);
+        jdbc.update("insert into stock_item (id, tenant_id, node_id, sku_id, on_hand, reserved, allocated, "
+                + "safety_stock, version, updated_at) values (?, ?, ?, ?, 1000, 0, 0, 0, 0, current_timestamp)",
+                UUID.randomUUID(), tenant, node, SKU);
+    }
+
     private org.springframework.test.web.servlet.ResultActions confirmar(UUID tenant, String orderId) throws Exception {
+        sembrarStock(tenant);
         return mockMvc.perform(post("/api/v1/orders/{id}/confirm", orderId)
                 .header("Authorization", testAuth.actorFor(tenant).bearer()));
     }

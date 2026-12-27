@@ -354,6 +354,18 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 INSERT INTO partner (id, tenant_id, code, legal_name, type, tier, status, credit_currency, created_at)
                 VALUES (?, ?, ?, 'Partner de prueba', 'RESELLER', 'SILVER', 'ACTIVE', 'COP', now())
                 """, partnerId, tenantId, "P-" + partnerId.toString().substring(0, 8)));
+        // E6: confirmar exige ATP real; se siembra un nodo y stock de sobra para el SKU de la prueba.
+        UUID nodeId = UUID.randomUUID();
+        ejecutarEnTenant(tenantId, () -> {
+            jdbc.update("""
+                    INSERT INTO inventory_node (id, tenant_id, code, name, type, priority, status)
+                    VALUES (?, ?, 'TEST', 'Nodo test', 'WAREHOUSE', 1, 'ACTIVE')
+                    """, nodeId, tenantId);
+            jdbc.update("""
+                    INSERT INTO stock_item (id, tenant_id, node_id, sku_id, on_hand)
+                    VALUES (?, ?, ?, ?, 1000)
+                    """, UUID.randomUUID(), tenantId, nodeId, SKU);
+        });
         TestAuth.Actor actor = testAuth.actorFor(tenantId, "SALES");
         return new Escenario(tenantId, partnerId, actor);
     }

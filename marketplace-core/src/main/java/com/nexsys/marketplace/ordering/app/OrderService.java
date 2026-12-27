@@ -106,6 +106,10 @@ public class OrderService {
                 outboxWriter.append(tenantId, AGGREGATE_TYPE, order.getId(), "OrderPlaced", EVENT_VERSION,
                         payload(order, null));
             }
+            if (order.getStatus() != SalesOrderStatus.PENDING_VALIDATION) {
+                throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                        "Solo una orden en PENDING_VALIDATION puede confirmarse; estado actual: " + order.getStatus());
+            }
             boolean creditApproved = creditCheckPort.hasAvailableCredit(
                     tenantId, order.getPartnerId(), order.getTotal(), order.getCurrency());
             Map<UUID, UUID> reservationsByLine = new LinkedHashMap<>();
