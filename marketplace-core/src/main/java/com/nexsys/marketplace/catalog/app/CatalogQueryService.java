@@ -65,6 +65,13 @@ public class CatalogQueryService {
     @Transactional(readOnly = true)
     public CatalogSearchResponse search(String q, String attrs, UUID categoryId, UUID manufacturerId,
                                         UUID partnerId, Integer page, Integer size) {
+        return search(q, attrs, categoryId, manufacturerId, partnerId, page, size, null);
+    }
+
+    /** Igual que el anterior con filtro opcional por {@code skuId} (ficha de SKU del portal, FE-02). */
+    @Transactional(readOnly = true)
+    public CatalogSearchResponse search(String q, String attrs, UUID categoryId, UUID manufacturerId,
+                                        UUID partnerId, Integer page, Integer size, UUID skuId) {
         UUID tenantId = TenantContextHolder.require();
         if (partnerId == null) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "partnerId es obligatorio para la busqueda de catalogo");
@@ -93,7 +100,7 @@ public class CatalogQueryService {
             categoryPath = category.getPath();
         }
         CatalogSearchQuery query = new CatalogSearchQuery(tenantId, SearchText.tokens(q), parseAttributes(attrs),
-                categoryPath, manufacturerId, effectivePage, effectiveSize);
+                categoryPath, manufacturerId, skuId, effectivePage, effectiveSize);
         CatalogSearchResult result = catalogSearch.search(query, eligible);
         long eligibleCount = catalogSearch.countEligible(tenantId, eligible);
         List<CatalogSearchItemResponse> items = result.hits().stream().map(CatalogSearchItemResponse::from).toList();

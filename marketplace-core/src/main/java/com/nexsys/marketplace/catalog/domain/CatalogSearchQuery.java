@@ -12,7 +12,7 @@ import java.util.UUID;
  * deben aparecer todas en {@code product.search_text}), {@code attributes} (codigo de atributo ->
  * valor normalizado, todos obligatorios: {@code ram_gb=16,storage_gb=512}), {@code categoryPath}
  * (path materializado de la categoria pedida; incluye el subarbol por prefijo), {@code manufacturerId}
- * opcional y paginacion.
+ * y {@code skuId} opcionales (este ultimo para la ficha de SKU del portal, FE-02) y paginacion.
  */
 public record CatalogSearchQuery(
         UUID tenantId,
@@ -20,6 +20,7 @@ public record CatalogSearchQuery(
         Map<String, String> attributes,
         String categoryPath,
         UUID manufacturerId,
+        UUID skuId,
         int page,
         int size) {
 

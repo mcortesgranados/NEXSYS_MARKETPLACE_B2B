@@ -10,3 +10,18 @@ export type ProblemDetailBody = components["schemas"]["ProblemDetail"];
 export type OrderResponse = components["schemas"]["OrderResponse"];
 export type AuditVerificationResponse = components["schemas"]["AuditVerificationResponse"];
 export type AccessPolicyResponse = components["schemas"]["AccessPolicyResponse"];
+
+export type CatalogSearchResponse = components["schemas"]["CatalogSearchResponse"];
+export type CatalogSearchItemResponse = components["schemas"]["CatalogSearchItemResponse"];
+export type PriceCalculationRequest = components["schemas"]["PriceCalculationRequest"];
+export type PriceCalculationResponse = components["schemas"]["PriceCalculationResponse"];
+/** Un paso del desglose de 7 pasos que devuelve `POST /pricing/calculations` (el contrato lo tipa como JSON generico). */
+export type PricingStep = {
+  step?: number;
+  code?: string;
+  label?: string;
+  base?: string;
+  rate?: string;
+  result?: string;
+  detail?: string;
+};

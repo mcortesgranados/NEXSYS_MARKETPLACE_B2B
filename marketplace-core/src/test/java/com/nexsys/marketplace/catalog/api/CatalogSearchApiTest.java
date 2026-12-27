@@ -375,6 +375,47 @@ class CatalogSearchApiTest extends AbstractH2Test {
                 .andExpect(jsonPath("$.eligibleCount").value(0));
     }
 
+    @Test
+    void busqueda_por_sku_id_devuelve_solo_ese_sku_y_vacio_si_no_es_elegible() throws Exception {
+        UUID tenant = UUID.randomUUID();
+        TestAuth.Actor admin = testAuth.actorFor(tenant, "ADMIN");
+        String manufacturerId = crearFabricante(admin);
+        String partner = crearPartner(admin, "CO", "ENTERPRISE");
+        autorizar(admin, manufacturerId, partner, "CO", "ENTERPRISE");
+        crearContratoActivo(admin, partner, manufacturerId);
+        String catalogId = crearCatalogo(admin);
+        String categoria = crearCategoria(admin, catalogId, "Portátiles", null);
+        crearAtributo(admin, catalogId, "ram_gb", "Memoria RAM", "NUMBER", true);
+        String p1 = crearProducto(admin, catalogId, manufacturerId, categoria, "Portátil A");
+        String sku1 = crearSku(admin, p1, "sku-a-16", "Laptop A 16GB", "{\"ram_gb\":16}");
+        publicar(admin, p1);
+        String p2 = crearProducto(admin, catalogId, manufacturerId, categoria, "Portátil B");
+        crearSku(admin, p2, "sku-b-32", "Laptop B 32GB", "{\"ram_gb\":32}");
+        publicar(admin, p2);
+
+        mockMvc.perform(get("/api/v1/catalog/search").param("partnerId", partner).param("skuId", sku1)
+                        .header("Authorization", admin.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].skuId").value(sku1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.eligibleCount").value(2));
+        mockMvc.perform(get("/api/v1/catalog/search").param("partnerId", partner)
+                        .param("skuId", UUID.randomUUID().toString()).header("Authorization", admin.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.facets").isEmpty());
+
+        // SKU de un fabricante no autorizado: no se expone ni pidiendolo por skuId.
+        String otro = crearFabricante(admin);
+        String p3 = crearProducto(admin, catalogId, otro, categoria, "Portátil C");
+        String sku3 = crearSku(admin, p3, "sku-c-16", "Laptop C 16GB", "{\"ram_gb\":16}");
+        publicar(admin, p3);
+        mockMvc.perform(get("/api/v1/catalog/search").param("partnerId", partner).param("skuId", sku3)
+                        .header("Authorization", admin.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
     private JsonNode read(MvcResult result) throws Exception {
         return json.readTree(result.getResponse().getContentAsString());
     }

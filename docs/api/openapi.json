@@ -6184,6 +6184,14 @@
             "format" : "uuid"
           }
         }, {
+          "name" : "skuId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
           "name" : "partnerId",
           "in" : "query",
           "required" : true,

@@ -62,9 +62,10 @@ public class CatalogSearchController {
                                         @RequestParam(required = false) String attrs,
                                         @RequestParam(required = false) UUID categoryId,
                                         @RequestParam(required = false) UUID manufacturerId,
+                                        @RequestParam(required = false) UUID skuId,
                                         @RequestParam UUID partnerId,
                                         @RequestParam(required = false) Integer page,
                                         @RequestParam(required = false) Integer size) {
-        return catalogQueryService.search(q, attrs, categoryId, manufacturerId, partnerId, page, size);
+        return catalogQueryService.search(q, attrs, categoryId, manufacturerId, partnerId, page, size, skuId);
     }
 }

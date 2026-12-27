@@ -129,6 +129,10 @@ public class JdbcCatalogSearchAdapter implements CatalogSearchPort {
             where.append(" and p.manufacturer_id = :manufacturerId");
             params.addValue("manufacturerId", query.manufacturerId());
         }
+        if (query.skuId() != null) {
+            where.append(" and s.id = :skuId");
+            params.addValue("skuId", query.skuId());
+        }
         if (query.categoryPath() != null && !query.categoryPath().isBlank()) {
             where.append(" and (c.path = :categoryPath or c.path like :categoryPathLike)");
             params.addValue("categoryPath", query.categoryPath());
