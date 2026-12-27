@@ -1966,7 +1966,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>WF-24 (E7): aprobación, estados y vigencia de la cotización — E7 cerrada en backend</td>
 <td>+3</td>
 <td>+1</td>
-<td><code>V13_2__quote_lifecycle.sql</code> (<code>quote_transition</code> append-only, <code>quote_approval</code> único por versión, RLS, <code>quote_tenants()</code>), <code>Quote</code> con máquina de estados, <code>QuoteLifecycleService</code>, <code>QuoteExpiryJob</code>, 7 endpoints en <code>QuoteController</code>; <code>QuoteLifecycleTest</code> 5 y <code>QuoteLifecyclePostgresTest</code> 1; verify con PostgreSQL real: 334 pruebas; COMMIT_WF24. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con <code>quote:create</code> y ADMIN/SALES_MANAGER); <code>CONVERTED</code> lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; <code>tax_total</code> sigue en cero.</td>
+<td><code>V13_2__quote_lifecycle.sql</code> (<code>quote_transition</code> append-only, <code>quote_approval</code> único por versión, RLS, <code>quote_tenants()</code>), <code>Quote</code> con máquina de estados, <code>QuoteLifecycleService</code>, <code>QuoteExpiryJob</code>, 7 endpoints en <code>QuoteController</code>; <code>QuoteLifecycleTest</code> 5 y <code>QuoteLifecyclePostgresTest</code> 1; verify con PostgreSQL real: 334 pruebas; commit <code>9295bee</code>. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con <code>quote:create</code> y ADMIN/SALES_MANAGER); <code>CONVERTED</code> lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; <code>tax_total</code> sigue en cero.</td>
 <td>46,4 %</td>
 <td>49,2 %</td>
 <td></td>
@@ -2281,7 +2281,7 @@ html[data-theme="dark"] .doc blockquote {
 <td>WF-24 (E7): aprobación, estados y vigencia de la cotización — E7 cerrada en backend</td>
 <td>+3</td>
 <td>+1</td>
-<td><code>V13_2__quote_lifecycle.sql</code> (<code>quote_transition</code> append-only, <code>quote_approval</code> único por versión, RLS, <code>quote_tenants()</code>), <code>Quote</code> con máquina de estados, <code>QuoteLifecycleService</code>, <code>QuoteExpiryJob</code>, 7 endpoints en <code>QuoteController</code>; <code>QuoteLifecycleTest</code> 5 y <code>QuoteLifecyclePostgresTest</code> 1; verify con PostgreSQL real: 334 pruebas; COMMIT_WF24. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con <code>quote:create</code> y ADMIN/SALES_MANAGER); <code>CONVERTED</code> lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; <code>tax_total</code> sigue en cero.</td>
+<td><code>V13_2__quote_lifecycle.sql</code> (<code>quote_transition</code> append-only, <code>quote_approval</code> único por versión, RLS, <code>quote_tenants()</code>), <code>Quote</code> con máquina de estados, <code>QuoteLifecycleService</code>, <code>QuoteExpiryJob</code>, 7 endpoints en <code>QuoteController</code>; <code>QuoteLifecycleTest</code> 5 y <code>QuoteLifecyclePostgresTest</code> 1; verify con PostgreSQL real: 334 pruebas; commit <code>9295bee</code>. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con <code>quote:create</code> y ADMIN/SALES_MANAGER); <code>CONVERTED</code> lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; <code>tax_total</code> sigue en cero.</td>
 <td>46,4 %</td>
 <td>49,2 %</td>
 </tr>
