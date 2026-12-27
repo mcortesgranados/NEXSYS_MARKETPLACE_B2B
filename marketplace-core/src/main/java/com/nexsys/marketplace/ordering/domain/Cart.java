@@ -99,6 +99,14 @@ public class Cart {
         this.status = CartStatus.EXPIRED;
     }
 
+    /** El carrito se convirtio en cotizacion (WF-23); solo desde ACTIVE. */
+    public void markConverted() {
+        if (status != CartStatus.ACTIVE) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION, "Solo un carrito ACTIVE se convierte en cotizacion");
+        }
+        this.status = CartStatus.CONVERTED;
+    }
+
     public UUID getId() {
         return id;
     }

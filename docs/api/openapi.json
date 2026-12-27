@@ -19,6 +19,9 @@
     "name" : "Integrations",
     "description" : "Outbox transaccional: replay manual de eventos fallidos"
   }, {
+    "name" : "Cotizaciones",
+    "description" : "Cotizacion versionada e inmutable (WF-23)"
+  }, {
     "name" : "Usuarios",
     "description" : "Alta, roles y revocacion de usuarios del tenant"
   }, {
@@ -1245,6 +1248,186 @@
           },
           "409" : {
             "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes" : {
+      "post" : {
+        "tags" : [ "Cotizaciones" ],
+        "summary" : "Crea una cotizacion (version 1) desde un carrito",
+        "description" : "Congela las lineas, precios y disponibilidad del carrito; lo marca CONVERTED. Linea con precio vencido: 409 PRICE_EXPIRED. Carrito vacio: 400 VALIDATION_FAILED.",
+        "operationId" : "createQuote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Cotizacion creada (ETag = version)",
+            "headers" : {
+              "ETag" : {
+                "description" : "Numero de version vigente",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: carrito inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CART_EXPIRED | PRICE_EXPIRED | CONFLICT: ya no ACTIVE",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{id}/versions" : {
+      "post" : {
+        "tags" : [ "Cotizaciones" ],
+        "summary" : "Crea la siguiente version de la cotizacion",
+        "description" : "Si no se envian lines replica la version vigente; cada linea pedida conserva el precio de la vigente si coincide SKU y plazo (409 PRICE_EXPIRED si su precio vencio) o pide un calculo nuevo a Pricing. La version anterior queda SUPERSEDED con sus totales y hash intactos.",
+        "operationId" : "createQuoteVersion",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteVersionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Version creada (ETag = version)",
+            "headers" : {
+              "ETag" : {
+                "description" : "Numero de version vigente",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "PRICE_EXPIRED | ILLEGAL_STATE_TRANSITION | CONFLICT (numero de version concurrente)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6202,6 +6385,142 @@
         }
       }
     },
+    "/api/v1/quotes/{id}" : {
+      "get" : {
+        "tags" : [ "Cotizaciones" ],
+        "summary" : "Consulta la cotizacion y su version vigente",
+        "operationId" : "getQuote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Cotizacion con la version vigente (ETag = version)",
+            "headers" : {
+              "ETag" : {
+                "description" : "Numero de version vigente",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{id}/versions/{versionNumber}" : {
+      "get" : {
+        "tags" : [ "Cotizaciones" ],
+        "summary" : "Consulta una version historica de la cotizacion",
+        "operationId" : "getQuoteVersion",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "versionNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Version pedida (ETag = version)",
+            "headers" : {
+              "ETag" : {
+                "description" : "Numero de version",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}" : {
       "get" : {
         "tags" : [ "Catalogo de productos" ],
@@ -8089,6 +8408,169 @@
           },
           "type" : {
             "type" : "string"
+          }
+        }
+      },
+      "CreateQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "cartId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "cartId" ]
+      },
+      "QuoteLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "type" : "string"
+          },
+          "discountPercent" : {
+            "type" : "string"
+          },
+          "discountAmount" : {
+            "type" : "string"
+          },
+          "taxRate" : {
+            "type" : "string"
+          },
+          "taxAmount" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "priceCalculationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceValidUntil" : {
+            "type" : "string"
+          },
+          "availabilityAtp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "availabilityObservedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "endCustomerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currentVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "versionStatus" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "type" : "string"
+          },
+          "taxTotal" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "type" : "string"
+          },
+          "snapshotHash" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLineResponse"
+            }
+          }
+        }
+      },
+      "Line" : {
+        "type" : "object",
+        "properties" : {
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "skuId" ]
+      },
+      "QuoteVersionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            }
           }
         }
       },

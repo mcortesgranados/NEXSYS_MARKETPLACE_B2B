@@ -171,4 +171,8 @@ public class CartLine {
     public Integer getAvailabilityAtp() {
         return availabilityAtp;
     }
+
+    public Instant getAvailabilityObservedAt() {
+        return availabilityObservedAt;
+    }
 }
