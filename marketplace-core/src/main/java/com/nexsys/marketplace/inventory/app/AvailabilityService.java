@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -29,10 +30,17 @@ public class AvailabilityService {
 
     @Transactional(readOnly = true)
     public AvailabilityResponse get(UUID skuId, UUID partnerId) {
+        return find(skuId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND,
+                "Sin disponibilidad observada para el SKU"));
+    }
+
+    /** Variante sin excepcion para otros contextos: vacio si no hay observacion (no marca rollback). */
+    @Transactional(readOnly = true)
+    public Optional<AvailabilityResponse> find(UUID skuId) {
         UUID tenantId = TenantContextHolder.require();
         List<AvailabilityPromise> observed = promises.findByTenantIdAndSkuId(tenantId, skuId);
         if (observed.isEmpty()) {
-            throw new DomainException(ErrorCode.NOT_FOUND, "Sin disponibilidad observada para el SKU");
+            return Optional.empty();
         }
         AvailabilityPromise latest = observed.stream()
                 .max(Comparator.comparing(AvailabilityPromise::getObservedAt))
@@ -41,6 +49,6 @@ public class AvailabilityService {
         int leadTime = observed.stream().mapToInt(AvailabilityPromise::getLeadTimeDays).min().orElse(0);
         boolean backorder = observed.stream().anyMatch(AvailabilityPromise::isBackorderAllowed);
         Instant observedAt = latest.getObservedAt();
-        return new AvailabilityResponse(skuId, atp, leadTime, observedAt.toString(), latest.getSource(), backorder);
+        return Optional.of(new AvailabilityResponse(skuId, atp, leadTime, observedAt.toString(), latest.getSource(), backorder));
     }
 }

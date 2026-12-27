@@ -25,6 +25,7 @@ public enum ErrorCode {
     INSUFFICIENT_ATP(409, "Disponibilidad insuficiente", null),
     CREDIT_LIMIT_EXCEEDED(409, "Cupo de credito excedido", null),
     IDEMPOTENCY_IN_PROGRESS(409, "Operacion en curso", Duration.ofSeconds(1)),
+    CART_EXPIRED(409, "Carrito vencido", null),
     QUOTE_EXPIRED(409, "Cotizacion vencida", null),
     TENANT_SUSPENDED(409, "Tenant suspendido", null),
     SUPPLIER_INACTIVE(409, "El proveedor esta inactivo", null),
