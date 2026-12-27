@@ -38,6 +38,8 @@ public enum ErrorCode {
     BUNDLE_CYCLE(422, "Bundle con ciclo de componentes", null),
     SUBSCRIPTION_TERM_REQUIRED(422, "SKU de suscripcion sin plazo en meses", null),
     PRICE_NOT_FOUND(422, "Sin precio vigente para el SKU", null),
+    FX_RATE_UNAVAILABLE(422, "Sin tasa de cambio vigente para la moneda", null),
+    TAX_RATE_UNAVAILABLE(422, "Sin tasa de impuesto vigente para el pais y la categoria", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 
