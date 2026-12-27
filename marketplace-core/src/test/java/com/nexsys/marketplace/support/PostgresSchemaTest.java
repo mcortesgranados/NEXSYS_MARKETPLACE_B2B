@@ -30,7 +30,7 @@ class PostgresSchemaTest extends AbstractPostgresTest {
             "catalog", "category", "product_attribute",
             "sku_attribute_value", "bundle", "bundle_item", "product_document", "product_equivalence",
             "price_calculation", "discount_policy", "discount_approval", "currency_config", "fx_rate", "tax_rate", "inventory_node", "stock_item", "stock_movement",
-            "availability_promise", "stock_reservation", "backorder", "cart", "cart_line", "quote", "quote_version", "quote_line");
+            "availability_promise", "stock_reservation", "backorder", "cart", "cart_line", "quote", "quote_version", "quote_line", "quote_transition", "quote_approval");
 
     @Autowired
     private DataSource dataSource;

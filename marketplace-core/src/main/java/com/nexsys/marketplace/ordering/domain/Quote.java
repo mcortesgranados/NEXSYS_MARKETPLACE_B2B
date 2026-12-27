@@ -1,5 +1,7 @@
 package com.nexsys.marketplace.ordering.domain;
 
+import com.nexsys.marketplace.shared.domain.DomainException;
+import com.nexsys.marketplace.shared.domain.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -84,6 +86,70 @@ public class Quote {
         this.currentVersion = versionNumber;
     }
 
+
+    /** DRAFT -> PENDING_APPROVAL (WF-24): la cotizacion espera decision de un aprobador. */
+    public void requestApproval() {
+        requireStatus(QuoteStatus.DRAFT, QuoteStatus.PENDING_APPROVAL);
+    }
+
+    /** PENDING_APPROVAL -> APPROVED. */
+    public void approve() {
+        requireStatus(QuoteStatus.PENDING_APPROVAL, QuoteStatus.APPROVED);
+    }
+
+    /** PENDING_APPROVAL -> REJECTED. */
+    public void reject() {
+        requireStatus(QuoteStatus.PENDING_APPROVAL, QuoteStatus.REJECTED);
+    }
+
+    /** APPROVED -> SENT (enviada al partner). */
+    public void send() {
+        requireStatus(QuoteStatus.APPROVED, QuoteStatus.SENT);
+    }
+
+    /** SENT -> ACCEPTED; si la vigencia ya paso es 409 QUOTE_EXPIRED y el estado no cambia. */
+    public void accept(Instant validUntil, Instant now) {
+        if (!(status == QuoteStatus.SENT && now.isBefore(validUntil))) {
+            if (now.isBefore(validUntil)) {
+                throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                        "Solo una cotizacion SENT se acepta; estado actual: " + status);
+            }
+            throw new DomainException(ErrorCode.QUOTE_EXPIRED, "La cotizacion esta vencida");
+        }
+        this.status = QuoteStatus.ACCEPTED;
+    }
+
+    /** ACCEPTED -> CONVERTED (lo invoca la orden en WF-25/WF-26). */
+    public void markConverted() {
+        requireStatus(QuoteStatus.ACCEPTED, QuoteStatus.CONVERTED);
+    }
+
+    /** CANCELLED desde DRAFT, PENDING_APPROVAL, APPROVED o SENT; nunca desde ACCEPTED o CONVERTED. */
+    public void cancel() {
+        if (status == QuoteStatus.ACCEPTED || status == QuoteStatus.CONVERTED || status == QuoteStatus.CANCELLED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Una cotizacion " + status + " no se cancela");
+        }
+        this.status = QuoteStatus.CANCELLED;
+    }
+
+    /** Job expire-quotes: vence si sigue viva y la vigencia ya paso; devuelve true solo la primera vez. */
+    public boolean expireIfDue(Instant validUntil, Instant now) {
+        if ((status == QuoteStatus.DRAFT || status == QuoteStatus.PENDING_APPROVAL
+                || status == QuoteStatus.APPROVED || status == QuoteStatus.SENT) && !now.isBefore(validUntil)) {
+            this.status = QuoteStatus.EXPIRED;
+            return true;
+        }
+        return false;
+    }
+
+    private void requireStatus(QuoteStatus expected, QuoteStatus target) {
+        if (status != expected) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Transicion invalida desde " + status + " a " + target);
+        }
+        this.status = target;
+    }
     public UUID getId() {
         return id;
     }

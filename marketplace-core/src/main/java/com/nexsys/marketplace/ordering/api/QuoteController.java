@@ -1,7 +1,10 @@
 package com.nexsys.marketplace.ordering.api;
 
 import com.nexsys.marketplace.ordering.app.CreateQuoteRequest;
+import com.nexsys.marketplace.ordering.app.QuoteDecisionRequest;
+import com.nexsys.marketplace.ordering.app.QuoteLifecycleService;
 import com.nexsys.marketplace.ordering.app.QuoteResponse;
+import com.nexsys.marketplace.ordering.app.QuoteTransitionResponse;
 import com.nexsys.marketplace.ordering.app.QuoteService;
 import com.nexsys.marketplace.ordering.app.QuoteVersionRequest;
 import com.nexsys.marketplace.shared.api.ActorId;
@@ -38,10 +41,15 @@ public class QuoteController {
     private static final String PROBLEM = "application/problem+json";
     private static final String WRITE = "hasAnyRole('ADMIN', 'SALES_MANAGER', 'SALES', 'RESELLER')";
 
-    private final QuoteService quoteService;
+    private static final String DECIDE = "hasAnyRole('ADMIN', 'SALES_MANAGER')";
+    private static final String SELL = "hasAnyRole('ADMIN', 'SALES_MANAGER', 'SALES')";
 
-    public QuoteController(QuoteService quoteService) {
+    private final QuoteService quoteService;
+    private final QuoteLifecycleService lifecycle;
+
+    public QuoteController(QuoteService quoteService, QuoteLifecycleService lifecycle) {
         this.quoteService = quoteService;
+        this.lifecycle = lifecycle;
     }
 
     @PostMapping("/api/v1/quotes")
@@ -136,6 +144,159 @@ public class QuoteController {
         return ResponseEntity.ok().eTag(etag(response.versionNumber())).body(response);
     }
 
+    @PostMapping("/api/v1/quotes/{id}/request-approval")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "requestQuoteApproval", summary = "Pasa la cotizacion DRAFT a PENDING_APPROVAL")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion en PENDING_APPROVAL",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> requestApproval(@PathVariable UUID id) {
+        return ok(lifecycle.requestApproval(id, ActorId.current()));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/approve")
+    @PreAuthorize(DECIDE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "approveQuote", summary = "Aprueba la cotizacion y emite la version N+1 recalculada",
+            description = "Solo ADMIN o SALES_MANAGER. La version vigente queda SUPERSEDED e intacta; la N+1 nace de "
+                    + "replicar sus lineas. Una version ya decidida es 409 CONFLICT.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion APPROVED con la version N+1",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION | CONFLICT | PRICE_EXPIRED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> approve(@PathVariable UUID id,
+                                                 @Valid @RequestBody(required = false) QuoteDecisionRequest request) {
+        return ok(lifecycle.approve(id, request, ActorId.current()));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/reject")
+    @PreAuthorize(DECIDE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "rejectQuote", summary = "Rechaza la cotizacion en PENDING_APPROVAL")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion REJECTED",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION | CONFLICT",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> reject(@PathVariable UUID id,
+                                                @Valid @RequestBody(required = false) QuoteDecisionRequest request) {
+        return ok(lifecycle.reject(id, request, ActorId.current()));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/send")
+    @PreAuthorize(SELL)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "sendQuote", summary = "Envia la cotizacion APPROVED al partner (SENT)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion SENT",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> send(@PathVariable UUID id) {
+        return ok(lifecycle.send(id, ActorId.current()));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/accept")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "acceptQuote", summary = "El partner acepta la cotizacion SENT (ACCESPTED)",
+            description = "Solo desde SENT y con now < validUntil; si la vigencia paso responde 409 QUOTE_EXPIRED sin "
+                    + "cambiar el estado. SENT -> CONVERTED directo es 409 ILLEGAL_STATE_TRANSITION.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion ACCEPTED",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION | QUOTE_EXPIRED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> accept(@PathVariable UUID id) {
+        return ok(lifecycle.accept(id, ActorId.current()));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/cancel")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Operation(operationId = "cancelQuote", summary = "Cancela una cotizacion viva (CANCELLED)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cotizacion CANCELLED",
+                    headers = @Header(name = "ETag", description = "Numero de version vigente"),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<QuoteResponse> cancel(@PathVariable UUID id,
+                                                @Valid @RequestBody(required = false) QuoteDecisionRequest request) {
+        return ok(lifecycle.cancel(id, request, ActorId.current()));
+    }
+
+    @GetMapping("/api/v1/quotes/{id}/transitions")
+    @RequiresPolicy(resource = "quote", action = "read")
+    @Operation(operationId = "listQuoteTransitions", summary = "Historial de estados de la cotizacion")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Transiciones en orden cronologico",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuoteTransitionResponse.class))),
+            @ApiResponse(responseCode = "403", description = "NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<java.util.List<QuoteTransitionResponse>> transitions(@PathVariable UUID id) {
+        return ResponseEntity.ok(lifecycle.transitions(id));
+    }
+
+    private ResponseEntity<QuoteResponse> ok(QuoteResponse response) {
+        return ResponseEntity.ok().eTag(etag(response.versionNumber())).body(response);
+    }
     private static String etag(int versionNumber) {
         return "\"" + versionNumber + "\"";
     }
