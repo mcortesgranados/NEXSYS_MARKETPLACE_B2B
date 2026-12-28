@@ -75,6 +75,18 @@ export function formatValidUntil(iso: string | null | undefined, locale: Locale)
   return `${formatted} UTC`;
 }
 
+/** Fecha sin hora (`dueAt`, `fxRateDate`: ISO "YYYY-MM-DD") en formato medio y determinista (UTC). */
+export function formatDay(iso: string | null | undefined, locale: Locale): string {
+  if (!iso) {
+    return "";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
 /** Porcentaje ya formateado por el API (p. ej. "19.0000") como texto simple con el simbolo %. */
 export function formatPercentLabel(value: string | null | undefined): string {
   return value ? `${value} %` : "";
