@@ -27,4 +27,19 @@ public class JpaSalesOrderRepositoryAdapter implements SalesOrderRepository {
     public SalesOrder save(SalesOrder order) {
         return jpa.save(order);
     }
+
+    @Override
+    public SalesOrder saveAndFlush(SalesOrder order) {
+        return jpa.saveAndFlush(order);
+    }
+
+    @Override
+    public Optional<SalesOrder> findByQuoteVersionId(UUID quoteVersionId) {
+        return jpa.findByTenantIdAndQuoteVersionId(TenantContextHolder.require(), quoteVersionId);
+    }
+
+    @Override
+    public Optional<SalesOrder> findByLineId(UUID orderLineId) {
+        return jpa.findByTenantIdAndLineId(TenantContextHolder.require(), orderLineId);
+    }
 }

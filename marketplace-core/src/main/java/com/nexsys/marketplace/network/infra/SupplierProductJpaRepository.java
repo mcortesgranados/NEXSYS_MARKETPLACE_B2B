@@ -11,5 +11,8 @@ interface SupplierProductJpaRepository extends JpaRepository<SupplierProduct, UU
     List<SupplierProduct> findByTenantIdAndSupplierIdOrderByNameAsc(UUID tenantId, UUID supplierId);
 
     boolean existsByTenantIdAndSupplierIdAndSupplierSku(UUID tenantId, UUID supplierId, String supplierSku);
+
+    List<SupplierProduct> findByTenantIdAndSkuIdAndStatusOrderByUnitCostAsc(UUID tenantId, UUID skuId,
+                                                                          com.nexsys.marketplace.network.domain.SupplierProductStatus status);
 }
 

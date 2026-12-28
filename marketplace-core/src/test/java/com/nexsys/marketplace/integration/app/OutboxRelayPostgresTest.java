@@ -412,6 +412,12 @@ class OutboxRelayPostgresTest extends AbstractPostgresTest {
                 INSERT INTO partner (id, tenant_id, code, legal_name, type, tier, status, credit_currency, created_at)
                 VALUES (?, ?, ?, 'Partner de prueba', 'RESELLER', 'SILVER', 'ACTIVE', 'COP', now())
                 """, partnerId, tenantId, "P-" + partnerId.toString().substring(0, 8)));
+        // WF-27: confirmar reserva cupo real; linea de credito de sobra en COP para el partner de la prueba.
+        ejecutarEnTenant(tenantId, () -> jdbc.update("""
+                INSERT INTO credit_account (id, tenant_id, partner_id, currency, limit_amount, reserved_amount,
+                                            consumed_amount, version, created_at, updated_at)
+                VALUES (?, ?, ?, 'COP', 100000000, 0, 0, 0, now(), now())
+                """, UUID.randomUUID(), tenantId, partnerId));
         // E6: confirmar exige ATP real; nodo y stock de sobra para el SKU sintetico de la prueba.
         UUID nodeId = UUID.randomUUID();
         ejecutarEnTenant(tenantId, () -> {

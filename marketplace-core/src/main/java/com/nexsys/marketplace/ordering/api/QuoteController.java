@@ -1,6 +1,8 @@
 package com.nexsys.marketplace.ordering.api;
 
 import com.nexsys.marketplace.ordering.app.CreateQuoteRequest;
+import com.nexsys.marketplace.ordering.app.OrderResponse;
+import com.nexsys.marketplace.ordering.app.QuoteConversionService;
 import com.nexsys.marketplace.ordering.app.QuoteDecisionRequest;
 import com.nexsys.marketplace.ordering.app.QuoteLifecycleService;
 import com.nexsys.marketplace.ordering.app.QuotePageResponse;
@@ -9,6 +11,8 @@ import com.nexsys.marketplace.ordering.app.QuoteTransitionResponse;
 import com.nexsys.marketplace.ordering.app.QuoteService;
 import com.nexsys.marketplace.ordering.app.QuoteVersionRequest;
 import com.nexsys.marketplace.shared.api.ActorId;
+import com.nexsys.marketplace.shared.api.Idempotent;
+import com.nexsys.marketplace.shared.idempotency.app.IdempotencyService;
 import com.nexsys.marketplace.shared.security.RequiresPolicy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -26,7 +30,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -48,10 +54,13 @@ public class QuoteController {
 
     private final QuoteService quoteService;
     private final QuoteLifecycleService lifecycle;
+    private final QuoteConversionService conversion;
 
-    public QuoteController(QuoteService quoteService, QuoteLifecycleService lifecycle) {
+    public QuoteController(QuoteService quoteService, QuoteLifecycleService lifecycle,
+                           QuoteConversionService conversion) {
         this.quoteService = quoteService;
         this.lifecycle = lifecycle;
+        this.conversion = conversion;
     }
 
     @PostMapping("/api/v1/quotes")
@@ -313,6 +322,37 @@ public class QuoteController {
     })
     public ResponseEntity<java.util.List<QuoteTransitionResponse>> transitions(@PathVariable UUID id) {
         return ResponseEntity.ok(lifecycle.transitions(id));
+    }
+
+    @PostMapping("/api/v1/quotes/{id}/versions/{versionNumber}/convert")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "quote", action = "create")
+    @Idempotent
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "convertQuote", summary = "Convierte la version aceptada en orden de venta (WF-25)",
+            description = "Exige Idempotency-Key. Solo una cotizacion ACCEPTED y su version vigente; la orden nace "
+                    + "PENDING_VALIDATION con los precios congelados de la version y la cotizacion pasa a CONVERTED. "
+                    + "Sin clave -> 400 IDEMPOTENCY_KEY_REQUIRED; estado distinto de ACCEPTED -> 409 QUOTE_NOT_ACCEPTED; "
+                    + "segunda conversion -> 409 QUOTE_ALREADY_CONVERTED; vigencia vencida -> 409 QUOTE_EXPIRED.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Orden creada desde la version aceptada",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderResponse.class))),
+            @ApiResponse(responseCode = "400", description = "IDEMPOTENCY_KEY_REQUIRED | VALIDATION_FAILED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND: cotizacion o version inexistente en el tenant",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "QUOTE_NOT_ACCEPTED | QUOTE_ALREADY_CONVERTED | QUOTE_EXPIRED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "IDEMPOTENCY_KEY_REUSED: la clave ya se uso con otro cuerpo",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public OrderResponse convertQuote(@PathVariable UUID id, @PathVariable int versionNumber,
+                                      @RequestHeader(value = IdempotencyService.HEADER, required = false) String idempotencyKey) {
+        return conversion.convert(id, versionNumber, idempotencyKey, ActorId.current());
     }
 
     private ResponseEntity<QuoteResponse> ok(QuoteResponse response) {

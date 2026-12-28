@@ -36,9 +36,9 @@ import java.util.UUID;
  * {@code ILLEGAL_STATE_TRANSITION} sin tocar el estado.</p>
  *
  * <p>Los precios, la moneda y los totales quedan congelados al crear la orden y no se recalculan al
- * confirmar. El credito y la reserva los aporta la capa de aplicacion mediante los puertos
- * {@link CreditCheckPort} y {@link StockReservationPort}; en este corte son stubs documentados porque
- * WF-27 (credito) y E6/E7 (inventario) todavia no existen.</p>
+ * confirmar. El cupo de credito lo reserva {@code CreditService} sobre el libro {@code credit_account}
+ * (WF-27) y la reserva de inventario el puerto {@link StockReservationPort} (E6), ambos dentro de la
+ * transaccion de {@code confirm}; el agregado solo recibe el veredicto.</p>
  */
 @Entity
 @Table(name = "sales_order")
@@ -219,16 +219,45 @@ public class SalesOrder {
         transition(SalesOrderStatus.CONFIRMED, reason == null ? "Credito y reservas verificados" : reason, actorId);
     }
 
-    /** {@code CONFIRMED -> ALLOCATED}: crea un cumplimiento pendiente por linea. */
+    /**
+     * {@code CONFIRMED -> ALLOCATED}: crea un cumplimiento pendiente por cada linea con inventario
+     * (las lineas en {@code BACKORDER} esperan a que llegue stock y se asignan cuando se resuelven).
+     */
     public void allocate(UUID actorId, String reason) {
         if (status != SalesOrderStatus.CONFIRMED) {
             throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
                     "Solo una orden en CONFIRMED puede asignarse; estado actual: " + status);
         }
         for (SalesOrderLine line : lines) {
+            if (line.getStatus() == LineStatus.BACKORDER) {
+                continue;
+            }
             fulfillments.add(OrderFulfillment.pending(this, line.getId(), FulfillmentType.STOCK));
         }
         transition(SalesOrderStatus.ALLOCATED, reason == null ? "Asignacion de cumplimientos" : reason, actorId);
+    }
+
+    /**
+     * Llega stock para una linea en {@code BACKORDER} (WF-28): la linea pasa a {@code HELD} con la
+     * reserva que publico el inventario. Si la linea no esta en backorder o la orden no esta CONFIRMED,
+     * no hace nada (el consumidor es idempotente). Devuelve true si aplico el cambio.
+     */
+    public boolean applyBackorderReservation(UUID orderLineId, UUID reservationId) {
+        if (status != SalesOrderStatus.CONFIRMED) {
+            return false;
+        }
+        for (SalesOrderLine line : lines) {
+            if (line.getId().equals(orderLineId) && line.getStatus() == LineStatus.BACKORDER) {
+                line.reserve(reservationId, LineStatus.HELD);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True si alguna linea sigue en {@code BACKORDER} esperando stock. */
+    public boolean hasBackorders() {
+        return lines.stream().anyMatch(line -> line.getStatus() == LineStatus.BACKORDER);
     }
 
     /** {@code PENDING_VALIDATION -> ON_HOLD}: pausa manual de la validacion. */

@@ -31,5 +31,11 @@ public class JpaSupplierProductRepositoryAdapter implements SupplierProductRepos
     public boolean existsBySupplierSku(UUID tenantId, UUID supplierId, String supplierSku) {
         return jpa.existsByTenantIdAndSupplierIdAndSupplierSku(tenantId, supplierId, supplierSku);
     }
+
+    @Override
+    public List<SupplierProduct> findBySku(UUID tenantId, UUID skuId) {
+        return jpa.findByTenantIdAndSkuIdAndStatusOrderByUnitCostAsc(tenantId, skuId,
+                com.nexsys.marketplace.network.domain.SupplierProductStatus.ACTIVE);
+    }
 }
 

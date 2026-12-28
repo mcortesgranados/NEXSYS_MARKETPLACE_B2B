@@ -320,6 +320,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quotes/{id}/versions/{versionNumber}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convierte la version aceptada en orden de venta (WF-25)
+         * @description Exige Idempotency-Key. Solo una cotizacion ACCEPTED y su version vigente; la orden nace PENDING_VALIDATION con los precios congelados de la version y la cotizacion pasa a CONVERTED. Sin clave -> 400 IDEMPOTENCY_KEY_REQUIRED; estado distinto de ACCEPTED -> 409 QUOTE_NOT_ACCEPTED; segunda conversion -> 409 QUOTE_ALREADY_CONVERTED; vigencia vencida -> 409 QUOTE_EXPIRED.
+         */
+        post: operations["convertQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quotes/{id}/send": {
         parameters: {
             query?: never;
@@ -732,6 +752,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{partnerId}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lineas de credito del partner con saldos y disponible
+         * @description Una linea por moneda. availableAmount = limitAmount - reservedAmount - consumedAmount.
+         */
+        get: operations["listPartnerCredit"];
+        put?: never;
+        /**
+         * Abre la linea de credito del partner o cambia su limite
+         * @description Una linea por partner y moneda; si ya existe cambia el limite (422 INVALID_CREDIT_LIMIT si queda por debajo de lo reservado y consumido). Escribe CreditLimitChanged en el outbox.
+         */
+        post: operations["openPartnerCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{id}/contacts": {
         parameters: {
             query?: never;
@@ -812,6 +856,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{id}/customer-po": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra la orden de compra del cliente como documento CUSTOMER de referencia (WF-28)
+         * @description Crea una PO CUSTOMER en DRAFT con las lineas de la orden y la referencia externa; no altera totales ni estado de la orden interna. Escribe CustomerPurchaseOrderRecorded en el outbox.
+         */
+        post: operations["recordCustomerPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/confirm": {
         parameters: {
             query?: never;
@@ -846,6 +910,26 @@ export interface paths {
          * @description Solo desde estados previos al cumplimiento. Libera las reservas vivas, devuelve el cupo y escribe OrderCancelled e InventoryReleased en el outbox.
          */
         post: operations["cancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asigna una orden confirmada y emite las ordenes de compra por proveedor (WF-28)
+         * @description Solo desde CONFIRMED: pasa la orden a ALLOCATED, crea un cumplimiento pendiente STOCK por linea con inventario (las lineas en BACKORDER esperan stock), escribe OrderAllocated en el outbox y emite una PO SUPPLIER en DRAFT por cada proveedor de las lineas (PurchaseOrderIssued); 409 SUPPLIER_INACTIVE si el proveedor no esta activo.
+         */
+        post: operations["allocateOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1010,6 +1094,26 @@ export interface paths {
          * @description Solo si una promesa observada del SKU tiene backorderAllowed = true (si no, 409 BACKORDER_NOT_ALLOWED); unico OPEN por linea (409 CONFLICT).
          */
         post: operations["createBackorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/backorders/orders/{orderId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resuelve los backorders OPEN de una orden cuando llega stock (WF-28)
+         * @description Recorre los backorder OPEN de la orden; por cada uno intenta reservar (hold + confirm) y, si hay ATP, lo marca RESOLVED y publica InventoryReserved con orderLineId y reservationId. Devuelve los backorders resueltos (vacio si aun no hay stock).
+         */
+        post: operations["resolveBackorders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1666,6 +1770,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista las ordenes de compra del tenant (opcionalmente por orden de venta)
+         * @description Sin orderId devuelve todas las PO del tenant por fecha descendente; con orderId, las de esa orden de venta (SUPPLIER emitidas al asignar y CUSTOMER de referencia).
+         */
+        get: operations["listPurchaseOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta una orden de compra por id */
+        get: operations["getPurchaseOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}": {
         parameters: {
             query?: never;
@@ -2299,14 +2440,76 @@ export interface components {
         };
         Line: {
             /** Format: uuid */
-            skuId: string;
+            id?: string;
+            /** Format: uuid */
+            orderLineId?: string;
+            /** Format: uuid */
+            skuId?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unitCost?: number;
+            total?: number;
+        };
+        QuoteVersionRequest: {
+            lines?: components["schemas"]["Line"][];
+        };
+        OrderLineResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: uuid */
+            skuId?: string;
             /** Format: int32 */
             quantity?: number;
             /** Format: int32 */
             termMonths?: number;
+            unitPrice?: number;
+            discountAmount?: number;
+            taxAmount?: number;
+            total?: number;
+            /** Format: uuid */
+            reservationId?: string;
+            status?: string;
         };
-        QuoteVersionRequest: {
-            lines?: components["schemas"]["Line"][];
+        OrderResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            /** Format: uuid */
+            endCustomerId?: string;
+            /** Format: uuid */
+            quoteId?: string;
+            /** Format: uuid */
+            quoteVersionId?: string;
+            /** Format: uuid */
+            customerPoId?: string;
+            status?: string;
+            currency?: string;
+            subtotal?: number;
+            discountTotal?: number;
+            taxTotal?: number;
+            total?: number;
+            creditStatus?: string;
+            idempotencyKey?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            lines?: components["schemas"]["OrderLineResponse"][];
+            history?: components["schemas"]["OrderStatusHistoryResponse"][];
+        };
+        OrderStatusHistoryResponse: {
+            fromStatus?: string;
+            toStatus?: string;
+            reason?: string;
+            /** Format: uuid */
+            actorId?: string;
+            /** Format: date-time */
+            occurredAt?: string;
         };
         QuoteDecisionRequest: {
             reason?: string;
@@ -2609,6 +2812,23 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        CreditAccountRequest: {
+            currency: string;
+            limitAmount: number;
+        };
+        CreditAccountResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            currency?: string;
+            limitAmount?: number;
+            reservedAmount?: number;
+            consumedAmount?: number;
+            availableAmount?: number;
+            /** Format: int64 */
+            version?: number;
+        };
         AddPartnerContactRequest: {
             name: string;
             /** Format: email */
@@ -2679,63 +2899,27 @@ export interface components {
             /** Format: int32 */
             termMonths?: number;
         };
-        OrderLineResponse: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: int32 */
-            lineNo?: number;
-            /** Format: uuid */
-            skuId?: string;
-            /** Format: int32 */
-            quantity?: number;
-            /** Format: int32 */
-            termMonths?: number;
-            unitPrice?: number;
-            discountAmount?: number;
-            taxAmount?: number;
-            total?: number;
-            /** Format: uuid */
-            reservationId?: string;
-            status?: string;
+        RecordCustomerPoRequest: {
+            externalRef?: string;
         };
-        OrderResponse: {
+        PurchaseOrderResponse: {
             /** Format: uuid */
             id?: string;
+            poNumber?: string;
+            type?: string;
             /** Format: uuid */
             partnerId?: string;
             /** Format: uuid */
-            endCustomerId?: string;
+            supplierId?: string;
             /** Format: uuid */
-            quoteId?: string;
-            /** Format: uuid */
-            quoteVersionId?: string;
-            /** Format: uuid */
-            customerPoId?: string;
+            orderId?: string;
+            externalRef?: string;
             status?: string;
             currency?: string;
-            subtotal?: number;
-            discountTotal?: number;
-            taxTotal?: number;
             total?: number;
-            creditStatus?: string;
-            idempotencyKey?: string;
-            /** Format: int64 */
-            version?: number;
             /** Format: date-time */
             createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            lines?: components["schemas"]["OrderLineResponse"][];
-            history?: components["schemas"]["OrderStatusHistoryResponse"][];
-        };
-        OrderStatusHistoryResponse: {
-            fromStatus?: string;
-            toStatus?: string;
-            reason?: string;
-            /** Format: uuid */
-            actorId?: string;
-            /** Format: date-time */
-            occurredAt?: string;
+            lines?: components["schemas"]["Line"][];
         };
         ConfirmOrderRequest: {
             backorderAuthorized?: boolean;
@@ -4708,6 +4892,85 @@ export interface operations {
             };
         };
     };
+    convertQuote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                versionNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orden creada desde la version aceptada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED | VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND: cotizacion o version inexistente en el tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description QUOTE_NOT_ACCEPTED | QUOTE_ALREADY_CONVERTED | QUOTE_EXPIRED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED: la clave ya se uso con otro cuerpo */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     sendQuote: {
         parameters: {
             query?: never;
@@ -6087,6 +6350,117 @@ export interface operations {
             };
         };
     };
+    listPartnerCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lineas de credito del partner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAccountResponse"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    openPartnerCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Linea creada o actualizada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAccountResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND: partner inexistente en el tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INVALID_CREDIT_LIMIT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     addPartnerContact: {
         parameters: {
             query?: never;
@@ -6353,6 +6727,59 @@ export interface operations {
             };
         };
     };
+    recordCustomerPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordCustomerPoRequest"];
+            };
+        };
+        responses: {
+            /** @description PO CUSTOMER registrada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND: la orden no existe o no esta en el ambito del tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     confirmOrder: {
         parameters: {
             query?: never;
@@ -6458,6 +6885,64 @@ export interface operations {
                 };
             };
             /** @description ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION: la orden ya no se puede cancelar en su estado actual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    allocateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orden asignada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND: la orden no existe o no esta en el ambito del tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION | SUPPLIER_INACTIVE */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7030,6 +7515,46 @@ export interface operations {
             };
             /** @description BACKORDER_NOT_ALLOWED | CONFLICT */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    resolveBackorders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backorders resueltos en esta pasada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackorderResponse"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9316,6 +9841,113 @@ export interface operations {
                 };
             };
             /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listPurchaseOrders: {
+        parameters: {
+            query?: {
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ordenes de compra */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"][];
+                };
+            };
+            /** @description VALIDATION_FAILED: orderId con formato invalido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orden de compra encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED: id con formato invalido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description FORBIDDEN | NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND: la orden de compra no existe o no esta en el ambito del tenant */
             404: {
                 headers: {
                     [name: string]: unknown;

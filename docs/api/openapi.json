@@ -73,8 +73,14 @@
     "name" : "Precios",
     "description" : "Calculo determinista de precio, moneda e impuestos"
   }, {
+    "name" : "Credito",
+    "description" : "Cupo de credito por partner y moneda (WF-27)"
+  }, {
     "name" : "Listas de precios",
     "description" : "Listas de precios versionadas, items y reglas (WF-16)"
+  }, {
+    "name" : "Ordenes de compra",
+    "description" : "PO de proveedor emitidas al asignar una orden y PO CUSTOMER de referencia (WF-28)"
   } ],
   "paths" : {
     "/api/v1/skus/{id}" : {
@@ -1500,6 +1506,110 @@
           },
           "409" : {
             "description" : "PRICE_EXPIRED | ILLEGAL_STATE_TRANSITION | CONFLICT (numero de version concurrente)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{id}/versions/{versionNumber}/convert" : {
+      "post" : {
+        "tags" : [ "Cotizaciones" ],
+        "summary" : "Convierte la version aceptada en orden de venta (WF-25)",
+        "description" : "Exige Idempotency-Key. Solo una cotizacion ACCEPTED y su version vigente; la orden nace PENDING_VALIDATION con los precios congelados de la version y la cotizacion pasa a CONVERTED. Sin clave -> 400 IDEMPOTENCY_KEY_REQUIRED; estado distinto de ACCEPTED -> 409 QUOTE_NOT_ACCEPTED; segunda conversion -> 409 QUOTE_ALREADY_CONVERTED; vigencia vencida -> 409 QUOTE_EXPIRED.",
+        "operationId" : "convertQuote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "versionNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Orden creada desde la version aceptada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "IDEMPOTENCY_KEY_REQUIRED | VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: cotizacion o version inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "QUOTE_NOT_ACCEPTED | QUOTE_ALREADY_CONVERTED | QUOTE_EXPIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "IDEMPOTENCY_KEY_REUSED: la clave ya se uso con otro cuerpo",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3218,6 +3328,142 @@
         }
       }
     },
+    "/api/v1/partners/{partnerId}/credit" : {
+      "get" : {
+        "tags" : [ "Credito" ],
+        "summary" : "Lineas de credito del partner con saldos y disponible",
+        "description" : "Una linea por moneda. availableAmount = limitAmount - reservedAmount - consumedAmount.",
+        "operationId" : "listPartnerCredit",
+        "parameters" : [ {
+          "name" : "partnerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Lineas de credito del partner",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditAccountResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Credito" ],
+        "summary" : "Abre la linea de credito del partner o cambia su limite",
+        "description" : "Una linea por partner y moneda; si ya existe cambia el limite (422 INVALID_CREDIT_LIMIT si queda por debajo de lo reservado y consumido). Escribe CreditLimitChanged en el outbox.",
+        "operationId" : "openPartnerCredit",
+        "parameters" : [ {
+          "name" : "partnerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Linea creada o actualizada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditAccountResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: partner inexistente en el tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "INVALID_CREDIT_LIMIT",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{id}/contacts" : {
       "post" : {
         "tags" : [ "Red comercial" ],
@@ -3552,6 +3798,74 @@
         }
       }
     },
+    "/api/v1/orders/{id}/customer-po" : {
+      "post" : {
+        "tags" : [ "Orders" ],
+        "summary" : "Registra la orden de compra del cliente como documento CUSTOMER de referencia (WF-28)",
+        "description" : "Crea una PO CUSTOMER en DRAFT con las lineas de la orden y la referencia externa; no altera totales ni estado de la orden interna. Escribe CustomerPurchaseOrderRecorded en el outbox.",
+        "operationId" : "recordCustomerPurchaseOrder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordCustomerPoRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "PO CUSTOMER registrada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseOrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: la orden no existe o no esta en el ambito del tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{id}/confirm" : {
       "post" : {
         "tags" : [ "Orders" ],
@@ -3687,6 +4001,75 @@
           },
           "409" : {
             "description" : "ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION: la orden ya no se puede cancelar en su estado actual",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/allocate" : {
+      "post" : {
+        "tags" : [ "Orders" ],
+        "summary" : "Asigna una orden confirmada y emite las ordenes de compra por proveedor (WF-28)",
+        "description" : "Solo desde CONFIRMED: pasa la orden a ALLOCATED, crea un cumplimiento pendiente STOCK por linea con inventario (las lineas en BACKORDER esperan stock), escribe OrderAllocated en el outbox y emite una PO SUPPLIER en DRAFT por cada proveedor de las lineas (PurchaseOrderIssued); 409 SUPPLIER_INACTIVE si el proveedor no esta activo.",
+        "operationId" : "allocateOrder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Orden asignada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: la orden no existe o no esta en el ambito del tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION | SUPPLIER_INACTIVE",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4370,6 +4753,55 @@
           },
           "409" : {
             "description" : "BACKORDER_NOT_ALLOWED | CONFLICT",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/backorders/orders/{orderId}/resolve" : {
+      "post" : {
+        "tags" : [ "Inventario" ],
+        "summary" : "Resuelve los backorders OPEN de una orden cuando llega stock (WF-28)",
+        "description" : "Recorre los backorder OPEN de la orden; por cada uno intenta reservar (hold + confirm) y, si hay ATP, lo marca RESOLVED y publica InventoryReserved con orderLineId y reservationId. Devuelve los backorders resueltos (vacio si aun no hay stock).",
+        "operationId" : "resolveBackorders",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Backorders resueltos en esta pasada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BackorderResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7124,6 +7556,136 @@
         }
       }
     },
+    "/api/v1/purchase-orders" : {
+      "get" : {
+        "tags" : [ "Ordenes de compra" ],
+        "summary" : "Lista las ordenes de compra del tenant (opcionalmente por orden de venta)",
+        "description" : "Sin orderId devuelve todas las PO del tenant por fecha descendente; con orderId, las de esa orden de venta (SUPPLIER emitidas al asignar y CUSTOMER de referencia).",
+        "operationId" : "listPurchaseOrders",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Ordenes de compra",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PurchaseOrderResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: orderId con formato invalido",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{id}" : {
+      "get" : {
+        "tags" : [ "Ordenes de compra" ],
+        "summary" : "Consulta una orden de compra por id",
+        "operationId" : "getPurchaseOrder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Orden de compra encontrada",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseOrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: id con formato invalido",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "FORBIDDEN | NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND: la orden de compra no existe o no esta en el ambito del tenant",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}" : {
       "get" : {
         "tags" : [ "Catalogo de productos" ],
@@ -9149,22 +9711,29 @@
       "Line" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "skuId" : {
             "type" : "string",
             "format" : "uuid"
           },
           "quantity" : {
             "type" : "integer",
-            "format" : "int32",
-            "minimum" : 1
+            "format" : "int32"
           },
-          "termMonths" : {
-            "type" : "integer",
-            "format" : "int32",
-            "minimum" : 1
+          "unitCost" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
           }
-        },
-        "required" : [ "skuId" ]
+        }
       },
       "QuoteVersionRequest" : {
         "type" : "object",
@@ -9174,6 +9743,149 @@
             "items" : {
               "$ref" : "#/components/schemas/Line"
             }
+          }
+        }
+      },
+      "OrderLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          },
+          "discountAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "reservationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "endCustomerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerPoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "discountTotal" : {
+            "type" : "number"
+          },
+          "taxTotal" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "creditStatus" : {
+            "type" : "string"
+          },
+          "idempotencyKey" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineResponse"
+            }
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderStatusHistoryResponse"
+            }
+          }
+        }
+      },
+      "OrderStatusHistoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "fromStatus" : {
+            "type" : "string"
+          },
+          "toStatus" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -9989,6 +10701,53 @@
           }
         }
       },
+      "CreditAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z]{3}$"
+          },
+          "limitAmount" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "currency", "limitAmount" ]
+      },
+      "CreditAccountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "limitAmount" : {
+            "type" : "number"
+          },
+          "reservedAmount" : {
+            "type" : "number"
+          },
+          "consumedAmount" : {
+            "type" : "number"
+          },
+          "availableAmount" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "AddPartnerContactRequest" : {
         "type" : "object",
         "properties" : {
@@ -10195,76 +10954,43 @@
         },
         "required" : [ "skuId", "unitPrice" ]
       },
-      "OrderLineResponse" : {
+      "RecordCustomerPoRequest" : {
         "type" : "object",
         "properties" : {
-          "id" : {
+          "externalRef" : {
             "type" : "string",
-            "format" : "uuid"
-          },
-          "lineNo" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "skuId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "quantity" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "termMonths" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "unitPrice" : {
-            "type" : "number"
-          },
-          "discountAmount" : {
-            "type" : "number"
-          },
-          "taxAmount" : {
-            "type" : "number"
-          },
-          "total" : {
-            "type" : "number"
-          },
-          "reservationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "status" : {
-            "type" : "string"
+            "maxLength" : 64,
+            "minLength" : 0
           }
         }
       },
-      "OrderResponse" : {
+      "PurchaseOrderResponse" : {
         "type" : "object",
         "properties" : {
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "poNumber" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
           },
           "partnerId" : {
             "type" : "string",
             "format" : "uuid"
           },
-          "endCustomerId" : {
+          "supplierId" : {
             "type" : "string",
             "format" : "uuid"
           },
-          "quoteId" : {
+          "orderId" : {
             "type" : "string",
             "format" : "uuid"
           },
-          "quoteVersionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "customerPoId" : {
-            "type" : "string",
-            "format" : "uuid"
+          "externalRef" : {
+            "type" : "string"
           },
           "status" : {
             "type" : "string"
@@ -10272,69 +10998,18 @@
           "currency" : {
             "type" : "string"
           },
-          "subtotal" : {
-            "type" : "number"
-          },
-          "discountTotal" : {
-            "type" : "number"
-          },
-          "taxTotal" : {
-            "type" : "number"
-          },
           "total" : {
             "type" : "number"
           },
-          "creditStatus" : {
-            "type" : "string"
-          },
-          "idempotencyKey" : {
-            "type" : "string"
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
           },
           "lines" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/OrderLineResponse"
+              "$ref" : "#/components/schemas/Line"
             }
-          },
-          "history" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/OrderStatusHistoryResponse"
-            }
-          }
-        }
-      },
-      "OrderStatusHistoryResponse" : {
-        "type" : "object",
-        "properties" : {
-          "fromStatus" : {
-            "type" : "string"
-          },
-          "toStatus" : {
-            "type" : "string"
-          },
-          "reason" : {
-            "type" : "string"
-          },
-          "actorId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "occurredAt" : {
-            "type" : "string",
-            "format" : "date-time"
           }
         }
       },

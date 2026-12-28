@@ -144,6 +144,18 @@ class AuditApiTest extends AbstractH2Test {
         TestAuth.Actor sales = testAuth.actorFor(tenant, "SALES");
         TestAuth.Actor admin = testAuth.actorFor(tenant, "ADMIN");
 
+        // WF-27: confirmar exige partner con riesgo NORMAL y linea de credito en COP que cubra el total.
+        UUID partner = UUID.randomUUID();
+        jdbc.update("insert into partner (id, tenant_id, code, legal_name, type, tier, status, credit_limit, "
+                        + "credit_currency, payment_terms, risk_status, created_at, version) "
+                        + "values (?, ?, 'AUD', 'Partner auditoria', 'RESELLER', 'GOLD', 'ACTIVE', 1000000, 'COP', 0, "
+                        + "'NORMAL', current_timestamp, 0)",
+                partner, tenant);
+        jdbc.update("insert into credit_account (id, tenant_id, partner_id, currency, limit_amount, reserved_amount, "
+                        + "consumed_amount, version, created_at, updated_at) "
+                        + "values (?, ?, ?, 'COP', 1000000, 0, 0, 0, current_timestamp, current_timestamp)",
+                UUID.randomUUID(), tenant, partner);
+
         MvcResult created = mockMvc.perform(post("/api/v1/orders")
                         .header("Authorization", sales.bearer())
                         .header(IdempotencyService.HEADER, UUID.randomUUID().toString())
@@ -151,7 +163,7 @@ class AuditApiTest extends AbstractH2Test {
                         .content("""
                                 {"partnerId":"%s","currency":"COP","lines":[{"skuId":"%s","quantity":1,
                                 "unitPrice":100000,"discountAmount":0,"taxAmount":0,"termMonths":12}]}
-                                """.formatted(UUID.randomUUID(), UUID.randomUUID())))
+                                """.formatted(partner, UUID.randomUUID())))
                 .andExpect(status().isCreated())
                 .andReturn();
         String orderId = json.readTree(created.getResponse().getContentAsString()).path("id").asText();

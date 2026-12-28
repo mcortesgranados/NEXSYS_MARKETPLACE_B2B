@@ -320,7 +320,7 @@ class OrderApiTest extends AbstractH2Test {
     }
 
     private String crearBorrador(UUID tenant) throws Exception {
-        MvcResult result = crearOrden(tenant, clave(), body(PARTNER, SKU, 2))
+        MvcResult result = crearOrden(tenant, clave(), body(partnerDe(tenant), SKU, 2))
                 .andExpect(status().isCreated())
                 .andReturn();
         return json.readTree(result.getResponse().getContentAsString()).path("id").asText();
@@ -328,6 +328,7 @@ class OrderApiTest extends AbstractH2Test {
 
     /** E6: confirmar exige ATP real; se siembra un nodo y stock de sobra para el SKU de la prueba. */
     private void sembrarStock(UUID tenant) {
+        sembrarCredito(tenant);
         Integer nodes = jdbc.queryForObject("select count(*) from inventory_node where tenant_id = ?", Integer.class,
                 tenant);
         if (nodes != null && nodes > 0) {
@@ -339,6 +340,41 @@ class OrderApiTest extends AbstractH2Test {
         jdbc.update("insert into stock_item (id, tenant_id, node_id, sku_id, on_hand, reserved, allocated, "
                 + "safety_stock, version, updated_at) values (?, ?, ?, ?, 1000, 0, 0, 0, 0, current_timestamp)",
                 UUID.randomUUID(), tenant, node, SKU);
+    }
+
+    /**
+     * WF-27: confirmar reserva cupo real sobre {@code credit_account}; se siembra el partner con riesgo
+     * NORMAL y una linea en COP de sobra para el total de la prueba (7.990.000).
+     */
+    private void sembrarCredito(UUID tenant) {
+        UUID partner = partnerDe(tenant);
+        Integer partners = jdbc.queryForObject("select count(*) from partner where tenant_id = ? and id = ?",
+                Integer.class, tenant, partner);
+        if (partners == null || partners == 0) {
+            jdbc.update("insert into partner (id, tenant_id, code, legal_name, type, tier, status, credit_limit, "
+                            + "credit_currency, payment_terms, risk_status, created_at, version) "
+                            + "values (?, ?, 'TEST', 'Partner test', 'RESELLER', 'GOLD', 'ACTIVE', 100000000, 'COP', 0, "
+                            + "'NORMAL', current_timestamp, 0)",
+                    partner, tenant);
+        }
+        Integer accounts = jdbc.queryForObject(
+                "select count(*) from credit_account where tenant_id = ? and partner_id = ? and currency = 'COP'",
+                Integer.class, tenant, partner);
+        if (accounts != null && accounts > 0) {
+            return;
+        }
+        jdbc.update("insert into credit_account (id, tenant_id, partner_id, currency, limit_amount, reserved_amount, "
+                        + "consumed_amount, version, created_at, updated_at) "
+                        + "values (?, ?, ?, 'COP', 100000000, 0, 0, 0, current_timestamp, current_timestamp)",
+                UUID.randomUUID(), tenant, partner);
+    }
+
+    /**
+     * El id de partner es clave primaria global: cada tenant de prueba usa su propio partner derivado del
+     * tenant para que la siembra de credito no choque con la fila de otro test.
+     */
+    private static UUID partnerDe(UUID tenant) {
+        return UUID.nameUUIDFromBytes(("partner-" + tenant).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private org.springframework.test.web.servlet.ResultActions confirmar(UUID tenant, String orderId) throws Exception {

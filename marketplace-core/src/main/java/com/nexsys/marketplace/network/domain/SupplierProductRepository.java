@@ -11,4 +11,7 @@ public interface SupplierProductRepository {
     List<SupplierProduct> findBySupplierId(UUID tenantId, UUID supplierId);
 
     boolean existsBySupplierSku(UUID tenantId, UUID supplierId, String supplierSku);
+
+    /** Productos de proveedor que ofrecen un SKU del catalogo (WF-28: de ahi sale el proveedor de una linea). */
+    List<SupplierProduct> findBySku(UUID tenantId, UUID skuId);
 }

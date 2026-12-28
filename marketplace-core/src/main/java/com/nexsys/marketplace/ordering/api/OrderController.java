@@ -5,6 +5,8 @@ import com.nexsys.marketplace.ordering.app.ConfirmOrderRequest;
 import com.nexsys.marketplace.ordering.app.CreateOrderRequest;
 import com.nexsys.marketplace.ordering.app.OrderResponse;
 import com.nexsys.marketplace.ordering.app.OrderService;
+import com.nexsys.marketplace.ordering.app.PurchaseOrderResponse;
+import com.nexsys.marketplace.ordering.app.RecordCustomerPoRequest;
 import com.nexsys.marketplace.shared.api.ActorId;
 import com.nexsys.marketplace.shared.api.Idempotent;
 import com.nexsys.marketplace.shared.idempotency.app.IdempotencyService;
@@ -138,5 +140,46 @@ public class OrderController {
             @Valid @RequestBody(required = false) CancelOrderRequest request) {
         CancelOrderRequest command = request == null ? CancelOrderRequest.EMPTY : request;
         return orderService.cancel(id, command, ActorId.current());
+    }
+
+    @PostMapping("/{id}/allocate")
+    @Operation(operationId = "allocateOrder", summary = "Asigna una orden confirmada y emite las ordenes de compra por proveedor (WF-28)",
+            description = "Solo desde CONFIRMED: pasa la orden a ALLOCATED, crea un cumplimiento pendiente STOCK por linea con inventario (las lineas en BACKORDER esperan stock), escribe OrderAllocated en el outbox y emite una PO SUPPLIER en DRAFT por cada proveedor de las lineas (PurchaseOrderIssued); 409 SUPPLIER_INACTIVE si el proveedor no esta activo.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Orden asignada",
+                    content = @Content(mediaType = JSON, schema = @Schema(implementation = OrderResponse.class))),
+            @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND: la orden no existe o no esta en el ambito del tenant",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION | SUPPLIER_INACTIVE",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "confirm")
+    public OrderResponse allocate(@PathVariable UUID id) {
+        return orderService.allocate(id, ActorId.current());
+    }
+
+    @PostMapping("/{id}/customer-po")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "recordCustomerPurchaseOrder", summary = "Registra la orden de compra del cliente como documento CUSTOMER de referencia (WF-28)",
+            description = "Crea una PO CUSTOMER en DRAFT con las lineas de la orden y la referencia externa; no altera totales ni estado de la orden interna. Escribe CustomerPurchaseOrderRecorded en el outbox.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "PO CUSTOMER registrada",
+                    content = @Content(mediaType = JSON, schema = @Schema(implementation = PurchaseOrderResponse.class))),
+            @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND: la orden no existe o no esta en el ambito del tenant",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "create")
+    public PurchaseOrderResponse recordCustomerPo(
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) RecordCustomerPoRequest request) {
+        return orderService.recordCustomerOrder(id, request == null ? null : request.externalRef(), ActorId.current());
     }
 }

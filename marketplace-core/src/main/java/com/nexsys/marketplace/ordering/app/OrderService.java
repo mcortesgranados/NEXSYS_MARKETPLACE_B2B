@@ -1,6 +1,6 @@
 package com.nexsys.marketplace.ordering.app;
 
-import com.nexsys.marketplace.ordering.domain.CreditCheckPort;
+import com.nexsys.marketplace.ordering.domain.CreditStatus;
 import com.nexsys.marketplace.ordering.domain.LineStatus;
 import com.nexsys.marketplace.ordering.domain.OrderLineDraft;
 import com.nexsys.marketplace.ordering.domain.SalesOrder;
@@ -32,29 +32,33 @@ import java.util.UUID;
  * {@link OptimisticRetryExecutor}: si otra solicitud modifico la orden, se relee y se reevalua el
  * comando; si el conflicto persiste, {@code 409 CONCURRENT_MODIFICATION}.</p>
  *
- * <p>Alcance de este corte: las reservas y el credito se consultan por puertos con stubs documentados
- * ({@code StubStockReservationAdapter}, {@code StubCreditCheckAdapter}) porque E6/E7 y WF-27 no existen
- * todavia; la creacion desde cotizacion (WF-25) espera a E7.</p>
+ * <p>Alcance de este corte: las reservas de stock usan el adaptador real de inventario (E6) y el cupo de
+ * credito el libro {@code credit_account} (WF-27, {@link CreditService}); la creacion desde cotizacion
+ * aceptada vive en {@link QuoteConversionService} (WF-25).</p>
  */
 @Service
 public class OrderService {
 
     static final int EVENT_VERSION = 1;
+    /** Actor de sistema para transiciones disparadas por consumidores (mismo valor que ActorId.SYSTEM). */
+    static final UUID SYSTEM_ACTOR = new UUID(0L, 0L);
     static final String AGGREGATE_TYPE = "SalesOrder";
 
     private final SalesOrderRepository orders;
     private final OutboxWriter outboxWriter;
-    private final CreditCheckPort creditCheckPort;
+    private final CreditService creditService;
+    private final PurchaseOrderService purchaseOrderService;
     private final StockReservationPort reservationPort;
     private final TransactionTemplate transactions;
     private final OptimisticRetryExecutor retryExecutor;
 
-    public OrderService(SalesOrderRepository orders, OutboxWriter outboxWriter, CreditCheckPort creditCheckPort,
-                        StockReservationPort reservationPort, TransactionTemplate transactions,
-                        OptimisticRetryExecutor retryExecutor) {
+    public OrderService(SalesOrderRepository orders, OutboxWriter outboxWriter, CreditService creditService,
+                        PurchaseOrderService purchaseOrderService, StockReservationPort reservationPort,
+                        TransactionTemplate transactions, OptimisticRetryExecutor retryExecutor) {
         this.orders = orders;
         this.outboxWriter = outboxWriter;
-        this.creditCheckPort = creditCheckPort;
+        this.creditService = creditService;
+        this.purchaseOrderService = purchaseOrderService;
         this.reservationPort = reservationPort;
         this.transactions = transactions;
         this.retryExecutor = retryExecutor;
@@ -110,19 +114,21 @@ public class OrderService {
                 throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
                         "Solo una orden en PENDING_VALIDATION puede confirmarse; estado actual: " + order.getStatus());
             }
-            boolean creditApproved = creditCheckPort.hasAvailableCredit(
-                    tenantId, order.getPartnerId(), order.getTotal(), order.getCurrency());
-            Map<UUID, UUID> reservationsByLine = new LinkedHashMap<>();
-            if (creditApproved) {
-                for (SalesOrderLine line : order.getLines()) {
-                    if (line.getStatus() != LineStatus.OPEN) {
-                        continue;
-                    }
-                    reservationPort.reserve(tenantId, line.getId(), line.getSkuId(), line.getQuantity())
-                            .ifPresent(reservationId -> reservationsByLine.put(line.getId(), reservationId));
-                }
+            // WF-27: el cupo se reserva en esta misma transaccion y con la fila bloqueada; si la orden excede
+            // el disponible (409 CREDIT_LIMIT_EXCEEDED), el partner esta bloqueado (409 PARTNER_BLOCKED) o la
+            // moneda no es la del cupo (422), no se reserva stock ni se confirma nada.
+            if (order.getTotal().signum() > 0) {
+                creditService.reserve(tenantId, order.getPartnerId(), order.getTotal(), order.getCurrency());
             }
-            order.confirm(creditApproved, request.backorderAuthorized(), reservationsByLine, actorId, request.reason());
+            Map<UUID, UUID> reservationsByLine = new LinkedHashMap<>();
+            for (SalesOrderLine line : order.getLines()) {
+                if (line.getStatus() != LineStatus.OPEN) {
+                    continue;
+                }
+                reservationPort.reserve(tenantId, line.getId(), line.getSkuId(), line.getQuantity())
+                        .ifPresent(reservationId -> reservationsByLine.put(line.getId(), reservationId));
+            }
+            order.confirm(true, request.backorderAuthorized(), reservationsByLine, actorId, request.reason());
             SalesOrder saved = orders.save(order);
             outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderConfirmed", EVENT_VERSION,
                     payload(saved, request.reason()));
@@ -136,8 +142,13 @@ public class OrderService {
         return retryExecutor.execute(() -> transactions.execute(status -> {
             SalesOrder order = load(id);
             UUID tenantId = order.getTenantId();
+            CreditStatus creditBefore = order.getCreditStatus();
             List<UUID> releasedReservations = order.cancel(actorId, request.reason());
             SalesOrder saved = orders.save(order);
+            if (creditBefore == CreditStatus.APPROVED) {
+                // WF-27: cancelar devuelve el cupo reservado por la orden.
+                creditService.release(tenantId, saved.getPartnerId(), saved.getTotal(), saved.getCurrency());
+            }
             outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderCancelled", EVENT_VERSION,
                     payload(saved, request.reason()));
             if (!releasedReservations.isEmpty()) {
@@ -155,12 +166,64 @@ public class OrderService {
         }));
     }
 
+    /**
+     * WF-28: asigna la orden ({@code CONFIRMED -> ALLOCATED}) creando un cumplimiento por linea con
+     * inventario sin tocar contadores (la reserva ya paso a la orden al confirmar) y emite las ordenes
+     * de compra por proveedor ({@code PurchaseOrderIssued}); deja {@code OrderAllocated} en el outbox.
+     */
+    @com.nexsys.marketplace.shared.audit.Audited(action = "OrderAllocated", resourceType = "SalesOrder")
+    public OrderResponse allocate(UUID id, UUID actorId) {
+        return retryExecutor.execute(() -> transactions.execute(status -> {
+            SalesOrder order = load(id);
+            UUID tenantId = order.getTenantId();
+            order.allocate(actorId, "Asignacion de cumplimientos");
+            SalesOrder saved = orders.save(order);
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderAllocated", EVENT_VERSION,
+                    payload(saved, null));
+            purchaseOrderService.issueSupplierOrders(saved, actorId);
+            return OrderResponse.from(saved);
+        }));
+    }
+
+    /**
+     * WF-28 / InventoryReserved: llega stock para una linea en {@code BACKORDER}. La linea pasa a
+     * {@code HELD} con la reserva y, cuando ya no queda ninguna en backorder, la orden se asigna
+     * ({@code CONFIRMED -> ALLOCATED}) con {@code OrderAllocated}. Idempotente: si la linea no esta en
+     * backorder (o la orden ya no esta CONFIRMED) no cambia nada.
+     */
+    @Transactional
+    public boolean applyBackorderReservation(UUID orderLineId, UUID reservationId) {
+        SalesOrder order = orders.findByLineId(orderLineId).orElse(null);
+        if (order == null || !order.applyBackorderReservation(orderLineId, reservationId)) {
+            return false;
+        }
+        SalesOrder saved = orders.save(order);
+        if (!saved.hasBackorders()) {
+            saved.allocate(SYSTEM_ACTOR, "Backorder resuelto");
+            saved = orders.save(saved);
+            outboxWriter.append(saved.getTenantId(), AGGREGATE_TYPE, saved.getId(), "OrderAllocated", EVENT_VERSION,
+                    payload(saved, "Backorder resuelto"));
+        }
+        return true;
+    }
+
+    /**
+     * WF-28: registra la orden de compra del cliente (documento {@code CUSTOMER} de referencia) sobre una
+     * orden existente. No altera totales, lineas ni estado de la orden interna.
+     */
+    @Transactional
+    public PurchaseOrderResponse recordCustomerOrder(UUID id, String externalRef, UUID actorId) {
+        SalesOrder order = load(id);
+        return purchaseOrderService.issueCustomerOrder(order, externalRef, actorId);
+    }
+
     private SalesOrder load(UUID id) {
         return orders.findById(id)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Orden no encontrada: " + id));
     }
 
-    private static Map<String, Object> payload(SalesOrder order, String reason) {
+    /** Sobre comun de los eventos de la orden; lo reutiliza la conversion de cotizacion (WF-25). */
+    static Map<String, Object> payload(SalesOrder order, String reason) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("orderId", order.getId().toString());
         payload.put("partnerId", order.getPartnerId().toString());

@@ -217,6 +217,24 @@ public class InventoryController {
         return BackorderResponse.from(reservationService.createBackorder(request, ActorId.current()));
     }
 
+    @PostMapping("/api/v1/inventory/backorders/orders/{orderId}/resolve")
+    @PreAuthorize(WRITE)
+    @RequiresPolicy(resource = "inventory", action = "write")
+    @Operation(operationId = "resolveBackorders", summary = "Resuelve los backorders OPEN de una orden cuando llega stock (WF-28)",
+            description = "Recorre los backorder OPEN de la orden; por cada uno intenta reservar (hold + confirm) y, si hay ATP, lo marca RESOLVED y publica InventoryReserved con orderLineId y reservationId. Devuelve los backorders resueltos (vacio si aun no hay stock).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Backorders resueltos en esta pasada",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = BackorderResponse.class))),
+            @ApiResponse(responseCode = "403", description = "FORBIDDEN | NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public java.util.List<BackorderResponse> resolveBackorders(@PathVariable UUID orderId) {
+        return reservationService.resolveBackorders(orderId, ActorId.current()).stream()
+                .map(BackorderResponse::from).toList();
+    }
+
     @GetMapping("/api/v1/availability/{skuId}")
     @RequiresPolicy(resource = "inventory", action = "read")
     @Operation(operationId = "getAvailability", summary = "Consulta la disponibilidad observada de un SKU",
