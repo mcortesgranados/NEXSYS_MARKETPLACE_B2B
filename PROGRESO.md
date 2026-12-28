@@ -3,9 +3,9 @@
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
 - **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-28 (cierre de **FE-05**: órdenes en el portal — crear desde cotización aceptada con `Idempotency-Key`, confirmar, cancelar, línea de tiempo y diálogos `409`/`412`/`422`; **119/192 S = 62,0 %**, **38/59 paquetes = 64,4 %**, **9/14 etapas**, 5/10 gates, **357 pruebas backend + 67 portal**, **130 operaciones OpenAPI**). Historial previo: cierre de **E9** (WF-31, WF-32, WF-33; 115/192 S), **E8** (WF-25, WF-27, WF-28; 106/192 S) y **FE-03 + FE-04** (carrito y cotización del portal).
-- **Línea base de código:** cierre FE-05 `b211150` (sobre `f780387`); backend: `mvn -B -o verify` con PostgreSQL real **356 pruebas, 0 fallos, 0 errores, 1 omitida** (rendimiento WF-11 opt-in con `-Dnexsys.perf=true`); portal: `npm run test` **58 pruebas**, `lint`, `typecheck` y `build` verdes; `docs/api/openapi.json` con **129 operaciones**.
-- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E1, E4, E2, E3, E5, E6, E7, **E8** y **E9** cerradas con G0, G2, G1, G3 y G4 verdes; **E9 cerrada** (WF-31, WF-32 y WF-33) con **G5 pendiente de E10** (suscripciones y prorrateo); track FE 5 de 8 (FE-01, FE-02, FE-03, FE-04 y FE-05); siguiente bloque: **E10** (suscripciones y renovaciones; cierra G5) y después **FE-06** (portal: facturación).
+- **Última actualización:** 2026-12-28 (cierre de **E10**: suscripciones, asientos, entitlement, renovaciones y aprovisionamiento — WF-34…WF-37; **134/192 S = 69,8 %**, **42/59 paquetes = 71,2 %**, **10/14 etapas**, **6/10 gates (G5 verde)**, **379 pruebas backend verdes + 67 portal**, **143 operaciones OpenAPI**). Historial previo: cierre de **FE-05** (órdenes en el portal — crear desde cotización aceptada con `Idempotency-Key`, confirmar, cancelar, línea de tiempo y diálogos `409`/`412`/`422`; 119/192 S), **E9** (WF-31, WF-32, WF-33; 115/192 S), **E8** (WF-25, WF-27, WF-28; 106/192 S) y **FE-03 + FE-04** (carrito y cotización del portal).
+- **Línea base de código:** cierre E10 (commit de este bloque; antes FE-05 `b211150` sobre `f780387`); backend: `mvn -B -o verify` con PostgreSQL real **380 pruebas ejecutadas, 0 fallos, 0 errores, 1 omitida** (rendimiento WF-11 opt-in con `-Dnexsys.perf=true`); portal: `npm run test` **67 pruebas**, `lint`, `typecheck` y `build` verdes; `docs/api/openapi.json` con **143 operaciones**.
+- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E1, E4, E2, E3, E5, E6, E7, **E8**, **E9** y **E10** cerradas con G0, G2, G1, G3, G4 y **G5** verdes; track FE 5 de 8 (FE-01, FE-02, FE-03, FE-04 y FE-05); siguiente bloque: **FE-06** (portal: facturación) y después **E11** (logística y fulfillment; cierra G6).
 
 ---
 
@@ -31,17 +31,17 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 119 de 192 | **62,0 %** |
-| Paquetes cerrados | 38 de 59 | **64,4 %** |
-| Etapas cerradas | 9 de 14 (E1, E4, E2, E3, E5, E6, E7, E8, E9) | **64,3 %** |
-| Gates verdes | 5 de 10 (G0, G2, G1, G3, G4) | **50,0 %** |
+| Sesiones cerradas | 134 de 192 | **69,8 %** |
+| Paquetes cerrados | 42 de 59 | **71,2 %** |
+| Etapas cerradas | 10 de 14 (E1, E4, E2, E3, E5, E6, E7, E8, E9, E10) | **71,4 %** |
+| Gates verdes | 6 de 10 (G0, G2, G1, G3, G4, G5) | **60,0 %** |
 | Track FE (portal) | 5 de 8 paquetes · 20 de 32 S · G9 pendiente | **62,5 %** |
-| Pruebas | 357 backend (Maven) + 67 portal (Vitest), 0 fallos, 0 errores, 1 omitida (rendimiento opt-in) | — |
-| En curso | Ningún paquete abierto; siguiente bloque: **E10** (suscripciones y renovaciones; 15 S; cierra G5) y después **FE-06** (portal: facturación; 4 S) | — |
+| Pruebas | 380 backend (Maven: 379 verdes + 1 omitida de rendimiento opt-in) + 67 portal (Vitest), 0 fallos, 0 errores | — |
+| En curso | Ningún paquete abierto; siguiente bloque: **FE-06** (portal: facturación; 4 S) y después **E11** (logística y fulfillment; 5 S; cierra G6) | — |
 
 **Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), E2 completa (12 S), E3 completa (9 S), E5 completa (15 S), E6 completa (8 S), E7 completa en backend (11 S), **E8 completa** (17 S), **E9 completa** (WF-31 4 S + WF-32 3 S + WF-33 2 S = 9 S) y track FE 5 de 8 (FE-05, 20 S) = **119 de 192 sesiones (62,0 %)** y **38 de 59 paquetes (64,4 %)**. Siguiente hito: E10 (suscripciones y renovaciones), que cierra G5, y después FE-06 (portal: facturación).
 
-**Estado de los gates:** G0 (E1), G2 (E4), G1 (E3 con la búsqueda de SKU autorizados), G3 (E6: stock que no se sobrevende, con precio explicable de E5/FE-02) y **G4 (FE-03/FE-04: carrito, cotización versionada y aprobación en el portal)**. E9 deja facturación y cartera cerradas, pero **G5 sigue pendiente de E10** (suscripciones y prorrateo). Quedan G5, G6, G7, G8 y G9.
+**Estado de los gates:** G0 (E1), G2 (E4), G1 (E3 con la búsqueda de SKU autorizados), G3 (E6: stock que no se sobrevende, con precio explicable de E5/FE-02), **G4 (FE-03/FE-04: carrito, cotización versionada y aprobación en el portal)** y **G5 (E10: suscripcion que se activa solo con entitlement de iguales asientos, prorrateo ACT/365, renovacion con cupo y facturacion de suscripciones en Billing)**. Quedan G6, G7, G8 y G9.
 
 ---
 
@@ -58,7 +58,7 @@
 | 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 11 | 100 % | G4 | **Cerrada** en backend (27-dic: WF-29, WF-22, WF-23 y WF-24); **gate G4 verde** con FE-03/FE-04 (28-dic) |
 | 8 | E8 | Orden, crédito y consistencia | WF-25…28, WF-30 | 17 | 17 | 100 % | G4 | **Cerrada** (28-dic: WF-25, WF-27 y WF-28; WF-26 y WF-30 cerrados antes) |
 | 9 | E9 | Facturación | WF-31…33 | 9 | 9 | 100 % | G5 | **Cerrada** (28-dic: WF-31, WF-32 y WF-33; G5 pendiente de E10) |
-| 10 | E10 | Suscripciones y renovaciones | WF-34…37 | 15 | 0 | 0 % | G5 | Pendiente |
+| 10 | E10 | Suscripciones y renovaciones | WF-34…37 | 15 | 15 | 100 % | G5 | **Cerrada** (28-dic: WF-34, WF-35, WF-36 y WF-37; G5 verde) |
 | 11 | E11 | Logística y fulfillment | WF-38…39 | 5 | 0 | 0 % | G6 | Pendiente |
 | 12 | E12 | Integraciones ERP, CRM y fabricantes | WF-40…43 | 14 | 0 | 0 % | G6 | Pendiente |
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
@@ -136,10 +136,10 @@ G3
 
 ### E10 — Suscripciones y renovaciones · 15 S · gate G5
 
-- [ ] WF-34 · Suscripciones (`V16`)
-- [ ] WF-35 · Asientos y cambios
-- [ ] WF-36 · Renovaciones, prorrateo y cancelación
-- [ ] WF-37 · Aprovisionamiento y entitlement
+- [x] WF-34 · Suscripciones (`V16`)
+- [x] WF-35 · Asientos y cambios
+- [x] WF-36 · Renovaciones, prorrateo y cancelación
+- [x] WF-37 · Aprovisionamiento y entitlement
 
 ### E11 — Logística y fulfillment · 5 S · gate G6
 
@@ -186,6 +186,7 @@ G3
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
+| 2026-12-28 | E10: WF-34 + WF-35 + WF-36 + WF-37 — **cierra E10 y G5** | +15 | +4 | `V16__subscriptions.sql`: `subscription`, `seat_change`, `entitlement`, `renewal`, `commitment_consumption`, RLS `ENABLE + FORCE`, indices unicos (fabricante, entitlement, `(subscription_id, due_date)`, `(tenant_id, subscription_id, seat_change_id)`) y `subscription_tenants()`. Contexto `subscriptions`: `Subscription` (8 estados, backoff 1/5/30/120/600 s, ventana de cancelacion de 30 dias), `SeatProration` ACT/365, `Entitlement` (asientos = cantidad), `Renewal` (SCHEDULED->QUOTED->PENDING_PAYMENT->RENEWED, FAILED->LAPSED), `CommitmentConsumption` (trienal mensual); `SubscriptionService`, `RenewalService`, `ProvisioningSagaHandler` (inbox), `ProvisioningRetryJob`, `RenewalDueJob`, `EntitlementReconciliationJob`; `SubscriptionController` (11 operaciones) y `RenewalController` (2); Billing: `issueFromSubscription`, `creditForSubscription` y 4 consumidores inbox (SubscriptionActivated, SeatChanged, SubscriptionCancelled, RenewalCompleted); `ErrorCode` += `SEAT_QUANTITY_NEGATIVE`, `ENTITLEMENT_MISSING`, `ENTITLEMENT_MISMATCH`, `CANCELLATION_WINDOW_CLOSED`; permisos `subscription:read/write/cancel` y `renewal:read/write`. Pruebas: `SubscriptionTest` 15, `SubscriptionPostgresTest` 4, `RenewalPostgresTest` 3. Limites: fabricante por stub (WF-43), liquidacion de la reserva de cupo contra la factura de renovacion pendiente, `Subscription.activate` sin endpoint de eventos externos. | 69,8 % | 71,2 % |
 | 2026-12-28 | FE-05 (track FE): órdenes en el portal (crear con `Idempotency-Key`, confirmar, cancelar, línea de tiempo, diálogos 409/412/422) | +4 | +1 | Backend: `OrderSummaryResponse`/`OrderPageResponse`, `OrderService.list(status, page, size)`, `SalesOrderRepository.findByTenantIdOrderByCreatedAtDesc` (+ JPA), `GET /api/v1/orders` (`listOrders`; 130 operaciones), pruebas en `OrderApiTest` y `OrderPostgresTest` (listado acotado por RLS: B no ve la orden de A). Portal: `src/lib/orders/conflict.ts`, `src/components/orders/{OrderList,OrderDetail,ConflictDialog}.tsx`, `src/app/orders/page.tsx` y `src/app/orders/[id]/page.tsx`, acción «Crear orden» en `QuoteDetail` con `Idempotency-Key` estable entre reintentos, `toAmountString`, claves i18n `order.*` y códigos de problema. Pruebas: 357 backend (1 omitida) y 67 Vitest; `lint`/`typecheck`/`test`/`build` verdes (16 rutas). Siguiente: **E10** (suscripciones y renovaciones; cierra G5) y **FE-06** (facturación); commit `b211150` | 62,0 % | 64,4 % |
 | 2026-12-28 | E9: WF-31 + WF-32 + WF-33 — **cierra E9** | +9 | +3 | `V15__billing.sql`: `invoice`, `invoice_line`, `credit_note`, `payment_allocation`, `invoice_sequence`, RLS, vista `ar_aging`, `invoice_tenants()`. Dominio `billing`: `Invoice` (DRAFT/ISSUED/PARTIALLY_PAID/PAID/OVERDUE/VOID/CREDITED), `InvoiceLine`, `CreditNote`, `PaymentAllocation`; puertos `InvoiceOrderPort`/`InvoiceTaxPort`/`InvoiceCreditPort` con adaptadores en `billing.api` sobre fachadas `ordering.api.InvoiceOrderFacade`, `ordering.api.CreditFacade`, `pricing.api.InvoiceTaxFacade`; `InvoiceCalculator` con redondeo al centavo y residuo en la línea mayor; `InvoiceNumberGenerator` `INV-ANO-000000`; `InvoiceService` (emisión desde orden `FULFILLED`, consumo del cupo reservado, nota crédito, pago, vencimiento, aging); `InvoiceOverdueJob`; `InvoiceController` (`POST/GET /api/v1/invoices`, `GET /invoices/{id}`, `GET /invoices/aging`, `POST /invoices/{id}/credit-notes`, `POST /invoices/{id}/payments` con `@Idempotent`); `OrderService.fulfill` + `POST /orders/{id}/fulfill` como puente de E9; `ErrorCode` += `ORDER_NOT_FULFILLED`, `INVOICE_ALREADY_EXISTS`, `CREDIT_NOTE_EXCEEDS_BALANCE`; `CreditAccount.settleInvoice`/`CreditService.settleInvoice`. Pruebas: `InvoiceTest` 3, `InvoiceCalculatorTest` 1, `InvoicePostgresTest` 2 (PG real: factura, doble emisión 409, pago idempotente, nota crédito, vencimiento, aging, RLS). `mvn -B -o verify` con PostgreSQL real: **356 pruebas, 0 fallos, 0 errores, 1 omitida**; `openapi.json` 129 operaciones. Commit `f780387`. Límites: la factura de suscripción/asientos/renovación llega con E10; `fx_rate` queda en 1 con origen `ORDER_CURRENCY` (la tasa cruzada de contrato queda para E10/E12); `PaymentReceived` de ERP entra en WF-41; `POST /orders/{id}/fulfill` es manual hasta WF-38; sin endpoint de anulación de factura (`voidInvoice` existe en dominio). | 59,9 % | 62,7 % |
 | 2026-12-28 | E8 restante: WF-25 + WF-27 + WF-28 — **cierra E8** | +9 | +3 | `V14_3__credit_account.sql` (`credit_account`, vista `credit_exposure`, RLS) y `V14_4__purchase_orders.sql` (`purchase_order`, `purchase_order_line`, RLS); `QuoteConversionService` + `POST /quotes/{id}/versions/{n}/convert`; `CreditAccount`/`CreditService`/`CreditController`/`CreditReconciliationJob` (elimina el stub de crédito); `PurchaseOrder`/`PurchaseOrderLine`/`PurchaseOrderService`/`PurchaseOrderController`, `POST /orders/{id}/allocate`, `POST /orders/{id}/customer-po`, `BackorderAllocationHandler`, `POST /inventory/backorders/orders/{orderId}/resolve`; puertos `PartnerRiskPort`/`SupplierSourcingPort` + adaptadores `NetworkPartnerRiskAdapter`/`NetworkSupplierSourcingAdapter` en `ordering.api`; `OrderApiTest.sembrarCredito` usa un partner por tenant. Pruebas: `QuoteConversionApiTest` 3, `QuoteConversionPostgresTest` 2, `CreditAccountTest` 1, `CreditApiTest` 2, `CreditPostgresTest` 1, `PurchaseOrderApiTest` 4 (H2), `PurchaseOrderPostgresTest` 3 (PG real). `mvn -B -o verify` con PostgreSQL real: **350 pruebas, 0 fallos, 0 errores, 1 omitida**; `openapi.json` 122 operaciones; portal: `schema.d.ts` regenerado, 58 Vitest, `lint`/`typecheck`/`build` verdes. Commit `18b4c9e`. Límites: `CreditLimitExceeded` en transacción nueva (best-effort); `reconcile-credit` solo valida invariantes internas (ERP en WF-40); `po_number` = `count + 1` (el índice único es la garantía); el proveedor de una línea es el de menor `unit_cost` activo, sin mínimos ni plazos; la asignación tras un backorder no reemite PO; `supplier_purchase_order` de WF-06 sigue como registro manual aparte; sin `If-Match`/`412`; el cupo se consume al facturar (E9). | 55,2 % | 57,6 % |
@@ -222,9 +223,8 @@ G3
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | E10 (suscripciones y renovaciones) | WF-34, WF-35, WF-36, WF-37 | 15 | 134 S (69,8 %), 42 paquetes (71,2 %), **cierra G5** |
-| 2 | FE-06 (portal: facturación) | FE-06 | 4 | track FE 6 de 8 (24/32 S) |
-| 3 | E11 (logística y fulfillment) | WF-38, WF-39 | 5 | **cierra G6** |
+| 1 | FE-06 (portal: facturación) | FE-06 | 4 | 138 S (71,9 %), 43 paquetes (72,9 %), track FE 6 de 8 (24/32 S) |
+| 2 | E11 (logística y fulfillment) | WF-38, WF-39 | 5 | 143 S (74,5 %), 45 paquetes (76,3 %), **cierra G6** |
 
 ---
 

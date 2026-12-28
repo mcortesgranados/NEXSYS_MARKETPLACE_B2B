@@ -37,6 +37,9 @@
     "name" : "Orders",
     "description" : "Ordenes de venta: creacion idempotente, consulta, confirmacion y cancelacion"
   }, {
+    "name" : "Subscriptions",
+    "description" : "Suscripciones, asientos, entitlement y aprovisionamiento (WF-34, WF-35, WF-37)"
+  }, {
     "name" : "Red comercial",
     "description" : "Proveedores, productos de proveedor y ordenes a proveedor"
   }, {
@@ -69,6 +72,9 @@
   }, {
     "name" : "Usuarios",
     "description" : "Alta, roles y revocacion de usuarios del tenant"
+  }, {
+    "name" : "Subscriptions",
+    "description" : "Renovaciones de suscripcion (WF-36)"
   }, {
     "name" : "Red comercial",
     "description" : "Fabricantes, programas, autorizaciones y certificaciones"
@@ -994,6 +1000,674 @@
         }
       }
     },
+    "/api/v1/subscriptions" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Crea una suscripcion y pide su aprovisionamiento",
+        "description" : "Exige Idempotency-Key. Nace en DRAFT y pasa a PROVISIONING con ProvisioningRequested en el outbox; no se factura hasta ACTIVE.",
+        "operationId" : "createSubscription",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSubscriptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Suscripcion creada en PROVISIONING",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED | IDEMPOTENCY_KEY_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "IDEMPOTENCY_IN_PROGRESS",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "IDEMPOTENCY_KEY_REUSED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/seat-changes" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Cambia los asientos con prorrateo ACT/365",
+        "description" : "Exige Idempotency-Key; el seatChangeId del cuerpo es la clave de negocio: repetirlo devuelve el mismo cambio. 422 SEAT_QUANTITY_NEGATIVE si la cantidad quedaria negativa; 409 ILLEGAL_STATE_TRANSITION si la suscripcion no esta ACTIVE o PAST_DUE. Emite SeatChanged.",
+        "operationId" : "changeSubscriptionSeats",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSeatsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Cambio de asientos aplicado",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeatChangeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED | IDEMPOTENCY_KEY_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "SEAT_QUANTITY_NEGATIVE | IDEMPOTENCY_KEY_REUSED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/renewals" : {
+      "get" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Lista las renovaciones de la suscripcion",
+        "operationId" : "listSubscriptionRenewals",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Renovaciones de la suscripcion",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RenewalResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Agenda la renovacion de la suscripcion",
+        "description" : "Crea la renovacion SCHEDULED para la fecha indicada (o el fin de la vigencia) y emite RenewalDue una sola vez por suscripcion y fecha. 409 si auto_renew=false o la suscripcion no esta ACTIVE.",
+        "operationId" : "scheduleSubscriptionRenewal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleRenewalRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Renovacion agendada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RenewalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/provisioning/retry" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Reintenta el aprovisionamiento desde PROVISIONING_FAILED",
+        "description" : "Vuelve a PROVISIONING, reinicia los 5 intentos y reemite ProvisioningRequested.",
+        "operationId" : "retrySubscriptionProvisioning",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Aprovisionamiento reanudado",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/provisioning/cancel" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Cancela el aprovisionamiento sin facturar",
+        "description" : "Solo desde DRAFT, PROVISIONING o PROVISIONING_FAILED; deja CANCELLED sin factura.",
+        "operationId" : "cancelSubscriptionProvisioning",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Aprovisionamiento cancelado",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/entitlement/revoke" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Registra la revocacion del entitlement por el fabricante",
+        "description" : "Marca el entitlement REVOKED, deja la suscripcion SUSPENDED con motivo ENTITLEMENT_REVOKED y emite EntitlementRevoked.",
+        "operationId" : "revokeSubscriptionEntitlement",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevokeEntitlementRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Suscripcion suspendida",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ENTITLEMENT_MISSING | ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Cancela la suscripcion dentro de la ventana",
+        "description" : "Desde ACTIVE, PAST_DUE o SUSPENDED solo hasta 30 dias antes del fin de vigencia (409 CANCELLATION_WINDOW_CLOSED). Emite SubscriptionCancelled con el importe no consumido para la nota credito.",
+        "operationId" : "cancelSubscription",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Suscripcion cancelada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "CANCELLATION_WINDOW_CLOSED | ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/activate" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Activa la suscripcion si el entitlement cuadra",
+        "description" : "Exige entitlement recibido con asientos iguales a la cantidad de la suscripcion: 409 ENTITLEMENT_MISSING o ENTITLEMENT_MISMATCH. Al activar emite SubscriptionActivated y Billing factura la suscripcion.",
+        "operationId" : "activateSubscription",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Suscripcion activada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ENTITLEMENT_MISSING | ENTITLEMENT_MISMATCH | ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/skus/{id}/equivalences" : {
       "get" : {
         "tags" : [ "Catalogo de productos" ],
@@ -1257,6 +1931,164 @@
           },
           "409" : {
             "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/renewals/{id}/quote" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Cotiza la renovacion con Pricing vigente",
+        "description" : "SCHEDULED -> QUOTED con el precio del termino completo; emite RenewalQuoted. Si ya estaba cotizada devuelve la misma cotizacion.",
+        "operationId" : "quoteRenewal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Renovacion cotizada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RenewalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "PRICE_NOT_FOUND | FX_RATE_UNAVAILABLE",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/renewals/{id}/confirm" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Confirma el pago de la renovacion y extiende la suscripcion",
+        "description" : "Exige Idempotency-Key. Pide cupo al libro de credito de Ordering: con cupo pasa a RENEWED, extiende la vigencia y emite RenewalCompleted (Billing factura el termino completo); sin cupo queda LAPSED con RenewalLapsed y la suscripcion no cambia.",
+        "operationId" : "confirmRenewal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Renovacion confirmada o vencida (LAPSED)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RenewalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED | IDEMPOTENCY_KEY_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "IDEMPOTENCY_KEY_REUSED",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7810,6 +8642,122 @@
         }
       }
     },
+    "/api/v1/subscriptions/{id}" : {
+      "get" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Consulta una suscripcion por id",
+        "operationId" : "getSubscription",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Suscripcion encontrada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{id}/entitlement" : {
+      "get" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Consulta el entitlement recibido del fabricante",
+        "operationId" : "getSubscriptionEntitlement",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Entitlement de la suscripcion",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntitlementResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quotes/{id}" : {
       "get" : {
         "tags" : [ "Cotizaciones" ],
@@ -10096,6 +11044,278 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "CreateSubscriptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "endCustomerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "autoRenew" : {
+            "type" : "boolean"
+          },
+          "currency" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z]{3}$"
+          },
+          "unitPrice" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "priceCalculationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerSubscriptionId" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "currency", "partnerId", "skuId", "unitPrice" ]
+      },
+      "SubscriptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "endCustomerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "skuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "termMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "autoRenew" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "statusReason" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          },
+          "termAmount" : {
+            "type" : "number"
+          },
+          "manufacturerSubscriptionId" : {
+            "type" : "string"
+          },
+          "provisioningAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastProvisioningError" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancellationReason" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ChangeSeatsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "seatChangeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "delta" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "effectiveDate", "seatChangeId" ]
+      },
+      "SeatChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "seatChangeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "delta" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quantityBefore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quantityAfter" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prorationAmount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ScheduleRenewalRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "RenewalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "priceCalculationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CancelSubscriptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        }
+      },
+      "RevokeEntitlementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
           }
         }
       },
@@ -13340,6 +14560,45 @@
             "items" : {
               "$ref" : "#/components/schemas/PublicProduct"
             }
+          }
+        }
+      },
+      "EntitlementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manufacturerEntitlementId" : {
+            "type" : "string"
+          },
+          "seats" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "activatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

@@ -24,4 +24,9 @@ public class CreditFacade {
     public void applyPayment(UUID tenantId, UUID partnerId, BigDecimal amount, String currency) {
         creditService.applyPayment(tenantId, partnerId, amount, currency);
     }
+
+    /** Reserva cupo para una renovacion de suscripcion (WF-36); lanza CREDIT_LIMIT_EXCEEDED si no alcanza. */
+    public void reserve(UUID tenantId, UUID partnerId, BigDecimal amount, String currency) {
+        creditService.reserve(tenantId, partnerId, amount, currency);
+    }
 }

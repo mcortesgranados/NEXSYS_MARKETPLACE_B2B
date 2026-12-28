@@ -52,6 +52,10 @@ public enum ErrorCode {
     TAX_RATE_UNAVAILABLE(422, "Sin tasa de impuesto vigente para el pais y la categoria", null),
     INSUFFICIENT_STOCK(409, "Stock insuficiente para el movimiento", null),
     BACKORDER_NOT_ALLOWED(409, "El SKU no admite backorder", null),
+    SEAT_QUANTITY_NEGATIVE(422, "Cantidad de asientos negativa", null),
+    ENTITLEMENT_MISSING(409, "Falta el entitlement del fabricante", null),
+    ENTITLEMENT_MISMATCH(409, "Los asientos del entitlement no coinciden", null),
+    CANCELLATION_WINDOW_CLOSED(409, "Ventana de cancelacion cerrada", null),
     TOO_MANY_REQUESTS(429, "Demasiadas solicitudes", null),
     INTERNAL_ERROR(500, "Error interno", null);
 

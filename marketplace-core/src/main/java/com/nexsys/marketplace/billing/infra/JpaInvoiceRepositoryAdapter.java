@@ -46,6 +46,11 @@ public class JpaInvoiceRepositoryAdapter implements InvoiceRepository {
     }
 
     @Override
+    public List<Invoice> listBySubscription(UUID subscriptionId) {
+        return jpa.findByTenantIdAndSubscriptionIdOrderByCreatedAtDesc(TenantContextHolder.require(), subscriptionId);
+    }
+
+    @Override
     public Invoice save(Invoice invoice) {
         return jpa.save(invoice);
     }

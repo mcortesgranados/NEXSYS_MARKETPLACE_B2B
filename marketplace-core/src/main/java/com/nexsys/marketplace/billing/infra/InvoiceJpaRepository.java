@@ -19,6 +19,8 @@ public interface InvoiceJpaRepository extends JpaRepository<Invoice, UUID> {
 
     List<Invoice> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
 
+    List<Invoice> findByTenantIdAndSubscriptionIdOrderByCreatedAtDesc(UUID tenantId, UUID subscriptionId);
+
     List<Invoice> findByTenantIdAndStatusOrderByDueAtAsc(UUID tenantId, InvoiceStatus status);
 
     List<Invoice> findByTenantIdAndStatusInOrderByDueAtAsc(UUID tenantId, Collection<InvoiceStatus> statuses);

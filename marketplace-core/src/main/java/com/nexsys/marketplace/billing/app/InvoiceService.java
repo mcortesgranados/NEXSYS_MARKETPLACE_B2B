@@ -2,10 +2,12 @@ package com.nexsys.marketplace.billing.app;
 
 import com.nexsys.marketplace.billing.domain.Invoice;
 import com.nexsys.marketplace.billing.domain.InvoiceCreditPort;
+import com.nexsys.marketplace.billing.domain.InvoiceLineDraft;
 import com.nexsys.marketplace.billing.domain.InvoiceOrderPort;
 import com.nexsys.marketplace.billing.domain.InvoiceRepository;
 import com.nexsys.marketplace.billing.domain.InvoiceSourceType;
 import com.nexsys.marketplace.billing.domain.InvoiceStatus;
+import com.nexsys.marketplace.billing.domain.InvoiceTaxPort;
 import com.nexsys.marketplace.shared.audit.Audited;
 import com.nexsys.marketplace.shared.domain.DomainException;
 import com.nexsys.marketplace.shared.domain.ErrorCode;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -41,11 +44,14 @@ public class InvoiceService {
     private final InvoiceCreditPort credit;
     private final OutboxWriter outboxWriter;
     private final TransactionTemplate transactions;
+    private final InvoiceTaxPort taxPort;
+    private final InvoiceTaxSource taxSource;
     private final Clock clock;
 
     public InvoiceService(InvoiceRepository invoices, InvoiceOrderPort orders, InvoiceCalculator calculator,
                           InvoiceNumberGenerator numbers, InvoiceCreditPort credit, OutboxWriter outboxWriter,
-                          TransactionTemplate transactions, Clock clock) {
+                          TransactionTemplate transactions, InvoiceTaxPort taxPort, InvoiceTaxSource taxSource,
+                          Clock clock) {
         this.invoices = invoices;
         this.orders = orders;
         this.calculator = calculator;
@@ -53,7 +59,89 @@ public class InvoiceService {
         this.credit = credit;
         this.outboxWriter = outboxWriter;
         this.transactions = transactions;
+        this.taxPort = taxPort;
+        this.taxSource = taxSource;
         this.clock = clock;
+    }
+
+    /**
+     * Emite la factura de una suscripcion, un cambio de asientos o una renovacion (E10): fuente unica
+     * por origen (INVOICE_ALREADY_EXISTS), impuesto con la tasa vigente del SKU y el pais de consumo,
+     * numero de factura y InvoiceIssued. No toca el libro de cupo de ordenes.
+     */
+    public InvoiceResponse issueFromSubscription(SubscriptionInvoiceRequest request) {
+        return transactions.execute(status -> {
+            UUID tenantId = TenantContextHolder.require();
+            invoices.findActiveBySource(request.sourceType(), request.sourceId()).ifPresent(existing -> {
+                throw new DomainException(ErrorCode.INVOICE_ALREADY_EXISTS,
+                        "El origen ya tiene una factura activa: " + existing.getInvoiceNumber());
+            });
+            Instant now = clock.instant();
+            LocalDate issueDate = LocalDate.now(clock);
+            BigDecimal net = request.netAmount().setScale(4, RoundingMode.HALF_UP);
+            String country = taxSource.country(tenantId, request.endCustomerId());
+            String category = taxSource.taxCategory(tenantId, request.skuId());
+            InvoiceTaxPort.TaxResult tax = taxPort.tax(net, request.currency(), country, category, issueDate);
+            BigDecimal rate = tax.rate().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal taxAmount = tax.taxAmount().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal total = net.add(taxAmount).setScale(4, RoundingMode.HALF_UP);
+            int quantity = Math.max(1, request.quantity());
+            BigDecimal unitPrice = net.divide(BigDecimal.valueOf(quantity), 4, RoundingMode.HALF_UP);
+            InvoiceLineDraft line = new InvoiceLineDraft(null, request.description(), quantity, unitPrice, net, rate,
+                    taxAmount, BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP), total);
+            String number = numbers.next(tenantId);
+            Invoice invoice = Invoice.createDraft(tenantId, request.partnerId(), request.sourceType(), request.sourceId(),
+                    null, request.subscriptionId(), request.seatChangeId(), request.renewalId(), request.currency(),
+                    List.of(line), now);
+            invoice.issue(number, now, issueDate.plusDays(30), BigDecimal.ONE, issueDate,
+                    request.sourceType().name() + "_CURRENCY");
+            Invoice saved;
+            try {
+                saved = invoices.saveAndFlush(invoice);
+            } catch (DataIntegrityViolationException duplicate) {
+                throw new DomainException(ErrorCode.INVOICE_ALREADY_EXISTS,
+                        "El origen ya tiene una factura activa o el numero de factura esta repetido");
+            }
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "InvoiceIssued", EVENT_VERSION, payload(saved));
+            return InvoiceResponse.from(saved);
+        });
+    }
+
+    /**
+     * Aplica una nota credito al saldo de la suscripcion (asientos negativos o cancelacion): primero la
+     * factura del documento preferido y luego las de la suscripcion, la mas reciente con saldo suficiente.
+     * Si ninguna tiene saldo, no emite nada. Devuelve la factura afectada.
+     */
+    public java.util.Optional<InvoiceResponse> creditForSubscription(UUID subscriptionId, UUID preferredSourceId,
+                                                                      BigDecimal amount, String reason) {
+        if (amount == null || amount.signum() <= 0) {
+            return java.util.Optional.empty();
+        }
+        return transactions.execute(status -> {
+            Instant now = clock.instant();
+            java.util.List<Invoice> candidates = new java.util.ArrayList<>();
+            if (preferredSourceId != null) {
+                invoices.findActiveBySource(InvoiceSourceType.SEAT_CHANGE, preferredSourceId).ifPresent(candidates::add);
+            }
+            for (Invoice invoice : invoices.listBySubscription(subscriptionId)) {
+                if (candidates.stream().noneMatch(existing -> existing.getId().equals(invoice.getId()))) {
+                    candidates.add(invoice);
+                }
+            }
+            for (Invoice invoice : candidates) {
+                boolean settleable = invoice.getStatus() == InvoiceStatus.ISSUED
+                        || invoice.getStatus() == InvoiceStatus.PARTIALLY_PAID
+                        || invoice.getStatus() == InvoiceStatus.OVERDUE;
+                if (settleable && invoice.outstanding().compareTo(amount) >= 0) {
+                    invoice.addCreditNote(reason, amount, now);
+                    Invoice saved = invoices.save(invoice);
+                    outboxWriter.append(saved.getTenantId(), AGGREGATE_TYPE, saved.getId(), "CreditNoteIssued",
+                            EVENT_VERSION, payload(saved));
+                    return java.util.Optional.of(InvoiceResponse.from(saved));
+                }
+            }
+            return java.util.Optional.empty();
+        });
     }
 
     /** Emite una factura de una orden FULFILLED; el origen es unico salvo que la anterior este VOID. */
@@ -95,6 +183,12 @@ public class InvoiceService {
                     payload(saved));
             return InvoiceResponse.from(saved);
         });
+    }
+
+    /** True si el origen ya tiene una factura activa (no VOID); lo usan los consumidores antes de emitir. */
+    @Transactional(readOnly = true)
+    public boolean hasActiveInvoice(InvoiceSourceType sourceType, UUID sourceId) {
+        return invoices.findActiveBySource(sourceType, sourceId).isPresent();
     }
 
     @Transactional(readOnly = true)

@@ -15,6 +15,9 @@ public interface InvoiceRepository {
 
     List<Invoice> listByStatuses(UUID tenantId, Collection<InvoiceStatus> statuses);
 
+    /** Facturas de una suscripcion, la mas reciente primero (notas credito de E10). */
+    List<Invoice> listBySubscription(UUID subscriptionId);
+
     Invoice save(Invoice invoice);
 
     Invoice saveAndFlush(Invoice invoice);
