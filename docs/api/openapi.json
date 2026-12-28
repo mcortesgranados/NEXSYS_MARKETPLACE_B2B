@@ -3714,6 +3714,78 @@
       }
     },
     "/api/v1/orders" : {
+      "get" : {
+        "tags" : [ "Orders" ],
+        "summary" : "Lista las ordenes del tenant (mas recientes primero)",
+        "description" : "Filtro opcional por status; paginacion page/size (size 1..100). Cada fila resume la orden con su total congelado, estado de credito y cotizacion de origen si la tiene.",
+        "operationId" : "listOrders",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Pagina de ordenes",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderPageResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED: status desconocido o page/size fuera de rango",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "NOT_AUTHORIZED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [ "Orders" ],
         "summary" : "Crea una orden en DRAFT",
@@ -13450,6 +13522,65 @@
             "$ref" : "#/components/schemas/JsonNode"
           },
           "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OrderPageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderSummaryResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "OrderSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "creditStatus" : {
+            "type" : "string"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
             "type" : "string"
           }
         }

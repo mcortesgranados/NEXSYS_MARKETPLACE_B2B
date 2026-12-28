@@ -18,4 +18,7 @@ public interface SalesOrderRepository {
 
     /** Orden creada desde una version de cotizacion (WF-25); vacio si aun no se convirtio. */
     Optional<SalesOrder> findByQuoteVersionId(UUID quoteVersionId);
+
+    /** Ordenes del tenant, mas recientes primero (listado FE-05). */
+    java.util.List<SalesOrder> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
 }

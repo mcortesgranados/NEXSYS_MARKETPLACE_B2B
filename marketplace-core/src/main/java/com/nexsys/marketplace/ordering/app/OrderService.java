@@ -99,6 +99,44 @@ public class OrderService {
         return OrderResponse.from(load(id));
     }
 
+    /**
+     * Listado de ordenes del tenant para el portal (FE-05): filtro opcional por estado y paginacion
+     * page/size (size 1..100). Mismo contrato que {@code QuoteService.list}: mas recientes primero y
+     * filtro en memoria, sin exponer ordenes de otro tenant.
+     */
+    @Transactional(readOnly = true)
+    public OrderPageResponse list(String status, Integer page, Integer size) {
+        UUID tenantId = TenantContextHolder.require();
+        int effectivePage = page == null ? 0 : page;
+        int effectiveSize = size == null ? 20 : size;
+        if (effectivePage < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "page debe ser mayor o igual a 0");
+        }
+        if (effectiveSize < 1 || effectiveSize > 100) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "size debe estar entre 1 y 100");
+        }
+        String filter = status == null || status.isBlank() ? null : status.trim().toUpperCase(java.util.Locale.ROOT);
+        if (filter != null) {
+            try {
+                SalesOrderStatus.valueOf(filter);
+            } catch (IllegalArgumentException error) {
+                throw new DomainException(ErrorCode.VALIDATION_FAILED, "status desconocido: " + status);
+            }
+        }
+        List<SalesOrder> all = orders.findByTenantIdOrderByCreatedAtDesc(tenantId);
+        List<SalesOrder> filtered = filter == null ? all
+                : all.stream().filter(order -> order.getStatus().name().equals(filter)).toList();
+        long total = filtered.size();
+        int totalPages = total == 0 ? 0 : (int) Math.ceil(total / (double) effectiveSize);
+        List<OrderSummaryResponse> items = filtered.stream().skip((long) effectivePage * effectiveSize)
+                .limit(effectiveSize)
+                .map(order -> new OrderSummaryResponse(order.getId(), order.getPartnerId(), order.getStatus().name(),
+                        order.getCurrency(), order.getTotal().toPlainString(), order.getCreditStatus().name(),
+                        order.getQuoteId(), order.getCreatedAt().toString()))
+                .toList();
+        return new OrderPageResponse(items, effectivePage, effectiveSize, total, totalPages);
+    }
+
     /** Confirma la orden: valida credito y reserva por linea, y la deja en {@code CONFIRMED}. */
     @com.nexsys.marketplace.shared.audit.Audited(action = "OrderConfirmed", resourceType = "SalesOrder")
     public OrderResponse confirm(UUID id, ConfirmOrderRequest request, UUID actorId) {

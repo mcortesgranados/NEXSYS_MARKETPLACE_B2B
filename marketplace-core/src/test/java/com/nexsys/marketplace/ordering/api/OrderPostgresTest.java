@@ -124,6 +124,15 @@ class OrderPostgresTest extends AbstractPostgresTest {
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
         mockMvc.perform(post("/api/v1/orders/{id}/cancel", orderId).header("Authorization", b.actor().bearer()))
                 .andExpect(status().isNotFound());
+        // El listado tambien queda acotado por RLS: B no ve la orden de A, A si se ve a si mismo.
+        mockMvc.perform(get("/api/v1/orders").header("Authorization", b.actor().bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/api/v1/orders").header("Authorization", a.actor().bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(orderId))
+                .andExpect(jsonPath("$.items[0].status").value("CONFIRMED"));
     }
 
     @Test

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ConflictDialog } from "@/components/orders/ConflictDialog";
 import { ProblemAlert } from "@/components/ProblemAlert";
 import { fetchApi } from "@/lib/api/client";
-import type { QuoteResponse, QuoteTransitionResponse } from "@/lib/api/types";
+import type { OrderResponse, QuoteResponse, QuoteTransitionResponse } from "@/lib/api/types";
 import { formatMoney, formatPercentLabel, formatValidUntil } from "@/lib/catalog/format";
 import { t, type Locale } from "@/lib/i18n";
+import { isConflict } from "@/lib/orders/conflict";
 import { isProblemError, type ProblemDetail } from "@/lib/problem";
 
 const FALLBACK: ProblemDetail = { title: "Error", status: 500, code: "INTERNAL_ERROR" };
@@ -14,7 +17,7 @@ const SELLERS = ["ADMIN", "SALES_MANAGER", "SALES", "RESELLER"];
 const APPROVERS = ["ADMIN", "SALES_MANAGER"];
 const SENDING = ["ADMIN", "SALES_MANAGER", "SALES"];
 
-type Action = "request-approval" | "approve" | "reject" | "send" | "accept" | "cancel";
+type Action = "request-approval" | "approve" | "reject" | "send" | "accept" | "cancel" | "convert";
 
 type Props = { locale: Locale; quoteId: string; roles: readonly string[] };
 
@@ -32,6 +35,11 @@ export function QuoteDetail({ locale, quoteId, roles }: Props) {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [reason, setReason] = useState("");
+  const [conflict, setConflict] = useState<ProblemDetail | null>(null);
+  const router = useRouter();
+  // FE-05: la clave se genera al iniciar la intencion de crear la orden y se reutiliza en los
+  // reintentos; solo se descarta al crear con exito o si el API responde IDEMPOTENCY_KEY_REUSED.
+  const idempotencyKey = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -69,8 +77,61 @@ export function QuoteDetail({ locale, quoteId, roles }: Props) {
     }
   }
 
+  async function reloadQuote() {
+    setConflict(null);
+    setBusy(true);
+    try {
+      const [current, history] = await Promise.all([
+        fetchApi<QuoteResponse>(`/quotes/${quoteId}`),
+        fetchApi<QuoteTransitionResponse[]>(`/quotes/${quoteId}/transitions`)
+      ]);
+      setQuote(current);
+      setViewed(null);
+      setTransitions(history);
+      setProblem(null);
+    } catch (error: unknown) {
+      setProblem(isProblemError(error) ? error.problem : FALLBACK);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function convert() {
+    if (busy || !quote) {
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    if (!idempotencyKey.current) {
+      idempotencyKey.current = crypto.randomUUID();
+    }
+    try {
+      const order = await fetchApi<OrderResponse>(`/quotes/${quoteId}/versions/${quote.currentVersion ?? 1}/convert`, {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey.current }
+      });
+      idempotencyKey.current = null;
+      router.push(`/orders/${order.id}`);
+    } catch (error: unknown) {
+      const detail = isProblemError(error) ? error.problem : FALLBACK;
+      if (detail.code === "IDEMPOTENCY_KEY_REUSED") {
+        idempotencyKey.current = null;
+      }
+      setProblem(detail);
+      if (isConflict(detail)) {
+        setConflict(detail);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function act(action: Action, event?: FormEvent) {
     event?.preventDefault();
+    if (action === "convert") {
+      await convert();
+      return;
+    }
     if (busy || !quote) {
       return;
     }
@@ -126,6 +187,8 @@ export function QuoteDetail({ locale, quoteId, roles }: Props) {
     }
   } else if (status === "SENT" && canSell) {
     actions.push("accept", "cancel");
+  } else if (status === "ACCEPTED" && canSell) {
+    actions.push("convert");
   }
 
   const versions = Array.from({ length: quote.currentVersion ?? 1 }, (_, index) => index + 1);
@@ -210,6 +273,7 @@ export function QuoteDetail({ locale, quoteId, roles }: Props) {
 
       <div>
         <h2 className="text-lg font-semibold">{t(locale, "quote.actionsTitle")}</h2>
+        {actions.includes("convert") ? <p className="mt-2 text-xs text-slate-600">{t(locale, "order.convertHint")}</p> : null}
         {status === "PENDING_APPROVAL" && !canApprove ? (
           <p className="mt-2 text-sm text-slate-600">{t(locale, "quote.nowApprover")}</p>
         ) : null}
@@ -274,12 +338,29 @@ export function QuoteDetail({ locale, quoteId, roles }: Props) {
       <Link className="text-sm underline" href="/quotes">
         {t(locale, "quote.back")}
       </Link>
+
+      {conflict ? (
+        <ConflictDialog
+          problem={conflict}
+          locale={locale}
+          onReload={() => void reloadQuote()}
+          onRetry={() => {
+            setConflict(null);
+            void convert();
+          }}
+          onClose={() => setConflict(null)}
+        />
+      ) : null}
     </section>
   );
 }
 
-function actionLabel(action: Action): "quote.requestApproval" | "quote.approve" | "quote.reject" | "quote.send" | "quote.accept" | "quote.cancel" {
+function actionLabel(
+  action: Action
+): "quote.requestApproval" | "quote.approve" | "quote.reject" | "quote.send" | "quote.accept" | "quote.cancel" | "order.createFromQuote" {
   switch (action) {
+    case "convert":
+      return "order.createFromQuote";
     case "request-approval":
       return "quote.requestApproval";
     case "approve":

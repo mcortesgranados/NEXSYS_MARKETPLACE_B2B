@@ -843,13 +843,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Lista las ordenes del tenant (mas recientes primero)
+         * @description Filtro opcional por status; paginacion page/size (size 1..100). Cada fila resume la orden con su total congelado, estado de credito y cotizacion de origen si la tiene.
+         */
+        get: operations["listOrders"];
         put?: never;
         /**
          * Crea una orden en DRAFT
          * @description Exige Idempotency-Key (UUID o ULID de 16 a 64 caracteres). Con la misma clave y el mismo cuerpo devuelve la orden original con Idempotency-Replayed: true; con otro cuerpo responde 422 IDEMPOTENCY_KEY_REUSED. Congela precios y totales, registra la primera fila del historial y escribe OrderDraftCreated en el outbox.
          */
         post: operations["createOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/fulfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca una orden como cumplida (puente de E9)
+         * @description Solo desde ALLOCATED o PARTIALLY_FULFILLED y sin lineas OPEN/BACKORDER: pasa a FULFILLED, marca los cumplimientos DELIVERED y escribe OrderFulfilled en el outbox. WF-38 reemplaza este disparo manual por la entrega logistica real.
+         */
+        post: operations["fulfillOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -994,6 +1018,67 @@ export interface paths {
          * @description Crea la autorizacion (tipo, territorio, segmento, vigencia) para un partner del tenant. Escribe AuthorizationGranted en el outbox; 409 CONFLICT si ya hay una ACTIVE identica.
          */
         post: operations["grantAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista facturas del tenant, opcionalmente por estado */
+        get: operations["listInvoices"];
+        put?: never;
+        /**
+         * Emite la factura de una orden FULFILLED
+         * @description Calcula impuestos con la tasa vigente, redondea al centavo, consume el cupo reservado, asigna el numero INV-ANO-000000 y escribe InvoiceIssued en el outbox. Una orden no cumplida responde 409 ORDER_NOT_FULFILLED; una factura activa por el mismo origen responde 409 INVOICE_ALREADY_EXISTS.
+         */
+        post: operations["issueInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aplica un pago parcial o total a una factura
+         * @description Exige Idempotency-Key. Un pago mayor que el saldo responde 422 OVERPAYMENT y no altera la factura; el pago reduce el cupo consumido.
+         */
+        post: operations["applyInvoicePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emite una nota credito sobre una factura
+         * @description La nota no puede superar el saldo (422 CREDIT_NOTE_EXCEEDS_BALANCE); reduce el cupo consumido y escribe CreditNoteIssued en el outbox.
+         */
+        post: operations["createCreditNote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1953,6 +2038,40 @@ export interface paths {
          * @description Evalua AuthorizationPolicy.isAuthorized(partnerId, manufacturerId, territory, segment, onDate): 200 con authorized=true o 403 NOT_AUTHORIZED si no hay autorizacion vigente.
          */
         get: operations["checkManufacturerAuthorization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta una factura por id */
+        get: operations["getInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cartera por buckets CURRENT, 0-30, 31-60, 61-90 y 90+ */
+        get: operations["invoiceAging"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3027,6 +3146,90 @@ export interface components {
             revokedAt?: string;
             revokeReason?: string;
         };
+        IssueInvoiceRequest: {
+            /** Format: uuid */
+            orderId: string;
+            /** Format: date */
+            dueDate?: string;
+        };
+        CreditNoteResponse: {
+            /** Format: uuid */
+            id?: string;
+            reason?: string;
+            amount?: number;
+            currency?: string;
+            status?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+        };
+        InvoiceLineResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: uuid */
+            orderLineId?: string;
+            description?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unitPrice?: number;
+            netAmount?: number;
+            taxRate?: number;
+            taxAmount?: number;
+            roundingAdjustment?: number;
+            total?: number;
+        };
+        InvoiceResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            sourceType?: string;
+            /** Format: uuid */
+            sourceId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            invoiceNumber?: string;
+            status?: string;
+            currency?: string;
+            subtotal?: number;
+            taxTotal?: number;
+            roundingTotal?: number;
+            total?: number;
+            paidAmount?: number;
+            creditedAmount?: number;
+            outstandingAmount?: number;
+            fxRate?: number;
+            /** Format: date */
+            fxRateDate?: string;
+            fxSource?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueAt?: string;
+            externalRef?: string;
+            /** Format: int64 */
+            version?: number;
+            lines?: components["schemas"]["InvoiceLineResponse"][];
+            creditNotes?: components["schemas"]["CreditNoteResponse"][];
+            payments?: components["schemas"]["PaymentResponse"][];
+        };
+        PaymentResponse: {
+            /** Format: uuid */
+            id?: string;
+            paymentReference?: string;
+            amount?: number;
+            /** Format: date-time */
+            allocatedAt?: string;
+        };
+        ApplyPaymentRequest: {
+            paymentReference: string;
+            amount: number;
+        };
+        CreateCreditNoteRequest: {
+            reason: string;
+            amount: number;
+        };
         StockMovementRequest: {
             /** Format: uuid */
             nodeId: string;
@@ -3591,6 +3794,30 @@ export interface components {
             breakdown?: components["schemas"]["JsonNode"];
             note?: string;
         };
+        OrderPageResponse: {
+            items?: components["schemas"]["OrderSummaryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        OrderSummaryResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            status?: string;
+            currency?: string;
+            total?: string;
+            creditStatus?: string;
+            /** Format: uuid */
+            quoteId?: string;
+            createdAt?: string;
+        };
         MeResponse: {
             /** Format: uuid */
             userId?: string;
@@ -3613,6 +3840,27 @@ export interface components {
             segment?: string;
             /** Format: date */
             onDate?: string;
+        };
+        InvoiceSummaryResponse: {
+            /** Format: uuid */
+            id?: string;
+            invoiceNumber?: string;
+            status?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            currency?: string;
+            total?: number;
+            outstandingAmount?: number;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueAt?: string;
+        };
+        AgingBucketResponse: {
+            bucket?: string;
+            /** Format: int32 */
+            invoiceCount?: number;
+            totalBalance?: number;
         };
         ApplicableRuleResponse: {
             /** Format: uuid */
@@ -6656,6 +6904,57 @@ export interface operations {
             };
         };
     };
+    listOrders: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina de ordenes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPageResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED: status desconocido o page/size fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_AUTHORIZED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     createOrder: {
         parameters: {
             query?: never;
@@ -6709,6 +7008,55 @@ export interface operations {
             };
             /** @description IDEMPOTENCY_KEY_REUSED: la clave ya se uso con otro cuerpo */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    fulfillOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orden cumplida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7188,6 +7536,259 @@ export interface operations {
             };
             /** @description CONFLICT: autorizacion activa duplicada o fabricante inactivo */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "VOID" | "CREDITED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Facturas del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceSummaryResponse"][];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    issueInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Factura emitida */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ORDER_NOT_FULFILLED | INVOICE_ALREADY_EXISTS | CREDIT_LIMIT_EXCEEDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description TAX_RATE_UNAVAILABLE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    applyInvoicePayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Pago aplicado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED | IDEMPOTENCY_KEY_REQUIRED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ILLEGAL_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description OVERPAYMENT | IDEMPOTENCY_KEY_REUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCreditNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Nota credito aplicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ILLEGAL_STATE_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description CREDIT_NOTE_EXCEEDS_BALANCE */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10337,6 +10938,95 @@ export interface operations {
             };
             /** @description NOT_FOUND: fabricante inexistente */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Factura encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    invoiceAging: {
+        parameters: {
+            query?: {
+                asOf?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cartera por buckets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgingBucketResponse"][];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

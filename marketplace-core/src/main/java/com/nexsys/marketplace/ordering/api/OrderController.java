@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -77,6 +78,27 @@ public class OrderController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idempotencyKey,
             @Valid @RequestBody CreateOrderRequest request) {
         return orderService.create(request, idempotencyKey, ActorId.current());
+    }
+
+    @GetMapping
+    @Operation(operationId = "listOrders", summary = "Lista las ordenes del tenant (mas recientes primero)",
+            description = "Filtro opcional por status; paginacion page/size (size 1..100). Cada fila resume la orden con su total congelado, estado de credito y cotizacion de origen si la tiene.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Pagina de ordenes",
+                    content = @Content(mediaType = JSON, schema = @Schema(implementation = com.nexsys.marketplace.ordering.app.OrderPageResponse.class))),
+            @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED: status desconocido o page/size fuera de rango",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "read")
+    public com.nexsys.marketplace.ordering.app.OrderPageResponse listOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return orderService.list(status, page, size);
     }
 
     @GetMapping("/{id}")

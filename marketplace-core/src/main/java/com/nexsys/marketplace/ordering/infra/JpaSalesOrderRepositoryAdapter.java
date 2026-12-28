@@ -42,4 +42,9 @@ public class JpaSalesOrderRepositoryAdapter implements SalesOrderRepository {
     public Optional<SalesOrder> findByLineId(UUID orderLineId) {
         return jpa.findByTenantIdAndLineId(TenantContextHolder.require(), orderLineId);
     }
+
+    @Override
+    public java.util.List<SalesOrder> findByTenantIdOrderByCreatedAtDesc(UUID tenantId) {
+        return jpa.findByTenantIdOrderByCreatedAtDesc(tenantId);
+    }
 }

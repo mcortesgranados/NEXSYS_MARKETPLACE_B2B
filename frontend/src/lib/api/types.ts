@@ -36,3 +36,7 @@ export type QuoteResponse = components["schemas"]["QuoteResponse"];
 export type QuoteLineResponse = components["schemas"]["QuoteLineResponse"];
 export type QuoteTransitionResponse = components["schemas"]["QuoteTransitionResponse"];
 export type QuoteDecisionRequest = components["schemas"]["QuoteDecisionRequest"];
+export type OrderSummaryResponse = components["schemas"]["OrderSummaryResponse"];
+export type OrderPageResponse = components["schemas"]["OrderPageResponse"];
+export type OrderLineResponse = components["schemas"]["OrderLineResponse"];
+export type OrderStatusHistoryResponse = components["schemas"]["OrderStatusHistoryResponse"];

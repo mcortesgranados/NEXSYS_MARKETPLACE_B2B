@@ -319,6 +319,49 @@ class OrderApiTest extends AbstractH2Test {
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
+    @Test
+    void listar_ordenes_pagina_filtra_por_estado_y_aisla_por_tenant() throws Exception {
+        UUID tenant = UUID.randomUUID();
+        UUID otro = UUID.randomUUID();
+        String primera = crearBorrador(tenant);
+        Thread.sleep(5);
+        String segunda = crearBorrador(tenant);
+        confirmar(tenant, segunda).andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/orders").param("page", "0").param("size", "1")
+                        .header("Authorization", testAuth.actorFor(tenant).bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(segunda))
+                .andExpect(jsonPath("$.items[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.items[0].creditStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.items[0].currency").value("COP"));
+
+        mockMvc.perform(get("/api/v1/orders").param("status", "DRAFT")
+                        .header("Authorization", testAuth.actorFor(tenant).bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(primera))
+                .andExpect(jsonPath("$.items[0].status").value("DRAFT"));
+
+        mockMvc.perform(get("/api/v1/orders").param("page", "1").param("size", "1")
+                        .header("Authorization", testAuth.actorFor(tenant).bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(primera));
+
+        mockMvc.perform(get("/api/v1/orders").header("Authorization", testAuth.actorFor(otro).bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+
+        mockMvc.perform(get("/api/v1/orders").param("status", "INVENTADO")
+                        .header("Authorization", testAuth.actorFor(tenant).bearer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
     private String crearBorrador(UUID tenant) throws Exception {
         MvcResult result = crearOrden(tenant, clave(), body(partnerDe(tenant), SKU, 2))
                 .andExpect(status().isCreated())

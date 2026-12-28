@@ -15,6 +15,9 @@ public interface SalesOrderJpaRepository extends JpaRepository<SalesOrder, UUID>
     /** Orden de la version de cotizacion (WF-25); el indice unico parcial lo garantiza en la base. */
     Optional<SalesOrder> findByTenantIdAndQuoteVersionId(UUID tenantId, UUID quoteVersionId);
 
+    /** Ordenes del tenant, mas recientes primero (listado FE-05); acotado al tenant, como el resto. */
+    java.util.List<SalesOrder> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+
     /** Orden duena de una linea (WF-28); acotada al tenant. */
     @org.springframework.data.jpa.repository.Query("select distinct o from SalesOrder o join o.lines l "
             + "where l.id = :lineId and o.tenantId = :tenantId")

@@ -46,6 +46,18 @@ export function formatMoney(amount: string | null | undefined, currency: string,
     return `${currency} ${amount}`;
   }
 }
+/**
+ * Los importes de ordenes viajan como numero JSON (BigDecimal serializado sin comillas), mientras los
+ * de catalogo y cotizacion viajan como cadena. `formatMoney` solo formatea cadenas: esto normaliza el
+ * numero a texto sin tocar su valor (no se calcula ni se redondea en el cliente).
+ */
+export function toAmountString(value: string | number | null | undefined): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  return typeof value === "number" ? String(value) : value;
+}
+
 /** Fecha de vigencia (`validUntil` ISO-8601) en formato corto y determinista (UTC). */
 export function formatValidUntil(iso: string | null | undefined, locale: Locale): string {
   if (!iso) {
