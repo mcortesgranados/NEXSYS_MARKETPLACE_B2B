@@ -6,3 +6,9 @@ next-env.d.ts
 *.tsbuildinfo
 .env.local
 .env.*.local
+
+# Playwright (FE-07): artefactos de ejecucion local y reporte HTML
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
