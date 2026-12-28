@@ -3,6 +3,7 @@ package com.nexsys.marketplace.ordering.api;
 import com.nexsys.marketplace.ordering.app.CreateQuoteRequest;
 import com.nexsys.marketplace.ordering.app.QuoteDecisionRequest;
 import com.nexsys.marketplace.ordering.app.QuoteLifecycleService;
+import com.nexsys.marketplace.ordering.app.QuotePageResponse;
 import com.nexsys.marketplace.ordering.app.QuoteResponse;
 import com.nexsys.marketplace.ordering.app.QuoteTransitionResponse;
 import com.nexsys.marketplace.ordering.app.QuoteService;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -106,6 +108,25 @@ public class QuoteController {
         return ResponseEntity.status(HttpStatus.CREATED).eTag(etag(response.versionNumber())).body(response);
     }
 
+    @GetMapping("/api/v1/quotes")
+    @RequiresPolicy(resource = "quote", action = "read")
+    @Operation(operationId = "listQuotes", summary = "Lista las cotizaciones del tenant (mas recientes primero)",
+            description = "Filtro opcional por status; paginacion page/size (size 1..100). Cada fila trae la version vigente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Pagina de cotizaciones",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuotePageResponse.class))),
+            @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "NOT_AUTHORIZED",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public QuotePageResponse listQuotes(@RequestParam(required = false) String status,
+                                        @RequestParam(required = false) Integer page,
+                                        @RequestParam(required = false) Integer size) {
+        return quoteService.list(status, page, size);
+    }
     @GetMapping("/api/v1/quotes/{id}")
     @RequiresPolicy(resource = "quote", action = "read")
     @Operation(operationId = "getQuote", summary = "Consulta la cotizacion y su version vigente")

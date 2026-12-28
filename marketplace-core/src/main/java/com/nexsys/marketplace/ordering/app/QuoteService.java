@@ -12,6 +12,7 @@ import com.nexsys.marketplace.ordering.domain.QuoteLineRepository;
 import com.nexsys.marketplace.ordering.domain.QuoteRepository;
 import com.nexsys.marketplace.ordering.domain.QuoteSnapshot;
 import com.nexsys.marketplace.ordering.domain.QuoteTotals;
+import com.nexsys.marketplace.ordering.domain.QuoteStatus;
 import com.nexsys.marketplace.ordering.domain.QuoteVersion;
 import com.nexsys.marketplace.ordering.domain.QuoteVersionRepository;
 import com.nexsys.marketplace.shared.audit.Audited;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -217,6 +219,42 @@ public class QuoteService {
         payload.put("total", version.getTotal().toPlainString());
         payload.put("snapshotHash", version.getSnapshotHash());
         outboxWriter.append(tenantId, "Quote", quote.getId(), eventType, version.getVersionNumber(), payload);
+    }
+
+    /** Listado de cotizaciones del tenant (FE-04): mas recientes primero, filtro opcional por estado. */
+    @Transactional(readOnly = true)
+    public QuotePageResponse list(String status, Integer page, Integer size) {
+        UUID tenantId = TenantContextHolder.require();
+        int effectivePage = page == null ? 0 : page;
+        int effectiveSize = size == null ? 20 : size;
+        if (effectivePage < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "page debe ser mayor o igual a 0");
+        }
+        if (effectiveSize < 1 || effectiveSize > 100) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "size debe estar entre 1 y 100");
+        }
+        String filter = status == null || status.isBlank() ? null : status.trim().toUpperCase(Locale.ROOT);
+        if (filter != null) {
+            try {
+                QuoteStatus.valueOf(filter);
+            } catch (IllegalArgumentException error) {
+                throw new DomainException(ErrorCode.VALIDATION_FAILED, "status desconocido: " + status);
+            }
+        }
+        List<Quote> all = quotes.findByTenantIdOrderByCreatedAtDesc(tenantId);
+        List<Quote> filtered = filter == null ? all
+                : all.stream().filter(quote -> quote.getStatus().name().equals(filter)).toList();
+        long total = filtered.size();
+        int totalPages = total == 0 ? 0 : (int) Math.ceil(total / (double) effectiveSize);
+        List<QuoteSummaryResponse> items = filtered.stream().skip((long) effectivePage * effectiveSize)
+                .limit(effectiveSize).map(quote -> {
+                    QuoteVersion version = versions.findLatest(tenantId, quote.getId()).orElseThrow();
+                    return new QuoteSummaryResponse(quote.getId(), quote.getNumber(), quote.getPartnerId(),
+                            quote.getCurrency(), quote.getStatus().name(), quote.getCurrentVersion(),
+                            version.getTotal().toPlainString(), version.getValidUntil().toString(),
+                            quote.getCreatedAt().toString());
+                }).toList();
+        return new QuotePageResponse(items, effectivePage, effectiveSize, total, totalPages);
     }
 
     private record LineInput(UUID skuId, int quantity, Integer termMonths, BigDecimal unitPrice, BigDecimal total,

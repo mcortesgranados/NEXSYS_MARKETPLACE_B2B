@@ -110,5 +110,22 @@ class QuoteApiTest extends AbstractH2Test {
                 .andExpect(header().string("ETag", "\"2\""))
                 .andExpect(jsonPath("$.total").value("5000.0000"))
                 .andExpect(jsonPath("$.lines[0].quantity").value(5));
+
+        // Listado (FE-04): mas recientes primero con la version vigente; filtro por estado y validacion de page.
+        mockMvc.perform(get("/api/v1/quotes").header("Authorization", admin.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(quoteId))
+                .andExpect(jsonPath("$.items[0].status").value("DRAFT"))
+                .andExpect(jsonPath("$.items[0].currentVersion").value(2))
+                .andExpect(jsonPath("$.items[0].total").value("5000.0000"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mockMvc.perform(get("/api/v1/quotes").param("status", "SENT").header("Authorization", admin.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/api/v1/quotes").param("status", "NO_EXISTE").header("Authorization", admin.bearer()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/quotes").param("size", "500").header("Authorization", admin.bearer()))
+                .andExpect(status().isBadRequest());
     }
 }

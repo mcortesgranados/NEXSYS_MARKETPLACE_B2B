@@ -25,3 +25,14 @@ export type PricingStep = {
   result?: string;
   detail?: string;
 };
+
+export type CreateCartRequest = components["schemas"]["CreateCartRequest"];
+export type CartResponse = components["schemas"]["CartResponse"];
+export type CartLineResponse = components["schemas"]["CartLineResponse"];
+export type AddCartLineRequest = components["schemas"]["AddCartLineRequest"];
+export type QuoteSummaryResponse = components["schemas"]["QuoteSummaryResponse"];
+export type QuotePageResponse = components["schemas"]["QuotePageResponse"];
+export type QuoteResponse = components["schemas"]["QuoteResponse"];
+export type QuoteLineResponse = components["schemas"]["QuoteLineResponse"];
+export type QuoteTransitionResponse = components["schemas"]["QuoteTransitionResponse"];
+export type QuoteDecisionRequest = components["schemas"]["QuoteDecisionRequest"];

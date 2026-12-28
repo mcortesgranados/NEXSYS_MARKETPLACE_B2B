@@ -3,9 +3,9 @@
 > **Este es el archivo único para seguir el avance en %.** Se actualiza al cerrar cada bloque de trabajo, junto con `AI_CONTEXT.md` §7 y el diario del agente. La referencia del plan es `docs/06_plan_implementacion_detallado.md` (§4 etapas y gates, §5–§8 paquetes, §3.2 DoD).
 
 - **Vista HTML:** `docs/progreso_implementacion.html` (tarjeta 13 del índice), generada desde este archivo con `python scripts\build_docs.py`.
-- **Última actualización:** 2026-12-27 (cierre de **WF-24**: aprobación, estados y vigencia de la cotización — `V13_2` con `quote_transition` append-only y `quote_approval`, `QuoteStateMachine` en `Quote` (DRAFT→PENDING_APPROVAL→APPROVED→SENT→ACCEPTED→CONVERTED; REJECTED, EXPIRED, CANCELLED), `QuoteLifecycleService` (requestApproval, approve con versión N+1, reject, send, accept, cancel, expireDue), job `expire-quotes`, 7 endpoints nuevos en `QuoteController`; E7 cerrada en backend, gate G4 pendiente de FE-03/FE-04).
-- **Línea base de código:** commit `19df7da`; backend: `mvn -B -o verify` con PostgreSQL real **328 pruebas, 0 fallos, 0 errores, 1 omitida** (rendimiento WF-11 opt-in con `-Dnexsys.perf=true`); portal: `npm run test` **34 pruebas**, `lint`, `typecheck` y `build` verdes.
-- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E1, E4, E2 y E3 cerradas con sus gates G0, G2 y G1 verdes; track FE iniciado (FE-01); **E5 cerrada** (15 de 15 S: WF-15…18) y **FE-02 cerrado** (catálogo y ficha de SKU del portal); **E6 cerrada** (WF-19, WF-20 y WF-21) y **gate G3 verde**; siguiente bloque: **E7 + FE-03/FE-04** (carrito, cotización y portal; 19 S → 100 S = 52,1 %, 31 paquetes = 52,5 %, gate G4).
+- **Última actualización:** 2026-12-28 (cierre de **FE-03 + FE-04**: carrito y cotización del portal — `/cart` con `CartPanel`, `/quotes` con `QuoteList`, `/quotes/[id]` con `QuoteDetail` (versiones, `If-Match`, acciones por estado y rol, historial), y en backend `GET /api/v1/quotes` (`QuoteService.list`, `QuoteController.listQuotes`, `QuoteSummaryResponse`, `QuotePageResponse`); track FE 4 de 8, **gate G4 verde**, 58 pruebas de portal y 114 operaciones OpenAPI).
+- **Línea base de código:** commit `9295bee` (WF-24) + FE-03/FE-04 en el árbol de trabajo; backend: `mvn -B -o verify` con PostgreSQL real **334 pruebas, 0 fallos, 0 errores, 1 omitida** (rendimiento WF-11 opt-in con `-Dnexsys.perf=true`); portal: `npm run test` **58 pruebas**, `lint`, `typecheck` y `build` verdes.
+- **Estado:** alcance total: **59 paquetes** (51 WF de backend + 8 FE de portal), **192 sesiones** (160 + 32) y **10 gates** (G0–G9). E1, E4, E2, E3, E5, E6 y E7 cerradas con sus gates G0, G2, G1, G3 verdes; **E7 cerrada en backend** (WF-22, WF-23, WF-24 y WF-29); track FE 4 de 8 (FE-01, FE-02, FE-03 y FE-04) con **gate G4 verde**; siguiente bloque: **E8 restante** (WF-25, WF-27 y WF-28; 9 S → 106 S = 55,2 %, 34 paquetes = 57,6 %).
 
 ---
 
@@ -31,15 +31,17 @@
 
 | Indicador | Valor | % |
 |---|---|---|
-| Sesiones cerradas | 89 de 192 | **46,4 %** |
-| Paquetes cerrados | 29 de 59 | **49,2 %** |
+| Sesiones cerradas | 97 de 192 | **50,5 %** |
+| Paquetes cerrados | 31 de 59 | **52,5 %** |
 | Etapas cerradas | 7 de 14 (E1, E4, E2, E3, E5, E6, E7) | **50,0 %** |
-| Gates verdes | 4 de 10 (G0, G2, G1, G3) | **40,0 %** |
-| Track FE (portal) | 2 de 8 paquetes · 8 de 32 S · G9 pendiente | **25,0 %** |
-| Pruebas | 334 backend (Maven) + 51 portal (Vitest), 0 fallos, 1 omitida (rendimiento opt-in) | — |
-| En curso | Ningún paquete abierto; siguiente bloque: **FE-03 + FE-04** (carrito, cotización y checkout en el portal, 8 S → 97 S = 50,5 %, 31 paquetes = 52,5 %, gate G4) | — |
+| Gates verdes | 5 de 10 (G0, G2, G1, G3, G4) | **50,0 %** |
+| Track FE (portal) | 4 de 8 paquetes · 16 de 32 S · G9 pendiente | **50,0 %** |
+| Pruebas | 334 backend (Maven) + 58 portal (Vitest), 0 fallos, 1 omitida (rendimiento opt-in) | — |
+| En curso | Ningún paquete abierto; siguiente bloque: **E8 restante** (WF-25, WF-27 y WF-28: orden desde cotización, crédito y asignación/backorders; 9 S → 106 S = 55,2 %, 34 paquetes = 57,6 %) | — |
 
-**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), FE-01 (4 S) y FE-02 (4 S), E2 completa (WF-05 3 S + WF-06 2 S + WF-07 3 S + WF-08 4 S = 12 S), E3 completa (WF-09 2 S + WF-10 4 S + WF-11 3 S = 9 S), E5 completa (WF-15 4 S + WF-16 4 S + WF-17 4 S + WF-18 3 S = 15 S), E6 completa (WF-19 3 S + WF-20 3 S + WF-21 2 S = 8 S), WF-22 (2 S) y WF-23 (3 S) = **86 de 192 sesiones (44,8 %)** y **28 de 59 paquetes (47,5 %)**. Siguiente hito: WF-24 (3 S) → 89 S (46,4 %), 29 paquetes (49,2 %); luego FE-03/FE-04 (8 S) → 97 S (50,5 %), 31 paquetes (52,5 %) y gate G4.
+**Cierre de referencia:** Corte A y Corte B (R2) al 100 % (21 S) más E4 completa (8 S), E2 completa (WF-05 3 S + WF-06 2 S + WF-07 3 S + WF-08 4 S = 12 S), E3 completa (WF-09 2 S + WF-10 4 S + WF-11 3 S = 9 S), E5 completa (WF-15 4 S + WF-16 4 S + WF-17 4 S + WF-18 3 S = 15 S), E6 completa (WF-19 3 S + WF-20 3 S + WF-21 2 S = 8 S), E7 completa en backend (WF-29 3 S + WF-22 2 S + WF-23 3 S + WF-24 3 S = 11 S) y track FE 4 de 8 (FE-01 y FE-02 8 S + FE-03 y FE-04 8 S = 16 S) = **97 de 192 sesiones (50,5 %)** y **31 de 59 paquetes (52,5 %)**. Siguiente hito: E8 restante (WF-25 3 S + WF-27 3 S + WF-28 3 S = 9 S) → 106 S (55,2 %), 34 paquetes (57,6 %).
+
+**Estado de los gates:** G0 (E1), G2 (E4), G1 (E3 con la búsqueda de SKU autorizados), G3 (E6: stock que no se sobrevende, con precio explicable de E5/FE-02) y **G4 (FE-03/FE-04: carrito, cotización versionada y aprobación en el portal)**. Quedan G5 (facturación y suscripciones), G6 (logística e integraciones), G7 (copiloto), G8 (operación) y G9 (portal completo).
 
 ---
 
@@ -47,14 +49,13 @@
 
 | # | Etapa | Nombre | Paquetes | S | S cerradas | % etapa | Gate | Estado |
 |---|---|---|---|---|---|---|---|---|
-| 2026-12-27 | WF-24 (E7): aprobación, estados y vigencia de la cotización — E7 cerrada en backend | +3 | +1 | `V13_2__quote_lifecycle.sql` (`quote_transition` append-only, `quote_approval` único por versión, RLS, `quote_tenants()`), `Quote` con máquina de estados, `QuoteLifecycleService`, `QuoteExpiryJob`, 7 endpoints en `QuoteController`; `QuoteLifecycleTest` 5 y `QuoteLifecyclePostgresTest` 1; verify con PostgreSQL real: 334 pruebas; commit `9295bee`. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con `quote:create` y ADMIN/SALES_MANAGER); `CONVERTED` lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; `tax_total` sigue en cero. | 46,4 % | 49,2 % |
 | 1 | E1 | Plataforma y contrato técnico | WF-01…04 | 10 | 10 | 100 % | G0 | **Cerrada** |
 | 2 | E4 | Identidad, autorización y auditoría | WF-12…14 | 8 | 8 | 100 % | G2 | **Cerrada** |
 | 3 | E2 | Red comercial | WF-05…08 | 12 | 12 | 100 % | G1 | **Cerrada** (26-dic: WF-05, WF-06, WF-07 y WF-08; su gate G1 se evidencia con E3) |
 | 4 | E3 | Catálogo y publicación | WF-09…11 | 9 | 9 | 100 % | G1 | **Cerrada** (26-dic: WF-09, WF-10 y WF-11; cierra G1) |
 | 5 | E5 | Pricing Engine y descuentos | WF-15…18 | 15 | 15 | 100 % | G3 | **Cerrada** (26-dic: WF-15, WF-16, WF-17 y WF-18; su gate G3 exige E6 (stock que no se sobrevende) además de E5 y FE-02) |
 | 6 | E6 | Inventario y disponibilidad | WF-19…21 | 8 | 8 | 100 % | G3 | **Cerrada** (27-dic: WF-19, WF-20 y WF-21; cierra G3) |
-| 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 11 | 100 % | G4 | **Cerrada** en backend (27-dic: WF-29, WF-22, WF-23 y WF-24); el gate G4 se evidencia con FE-03/FE-04 |
+| 7 | E7 | Carrito, cotización e idempotencia HTTP | WF-22…24, WF-29 | 11 | 11 | 100 % | G4 | **Cerrada** en backend (27-dic: WF-29, WF-22, WF-23 y WF-24); **gate G4 verde** con FE-03/FE-04 (28-dic) |
 | 8 | E8 | Orden, crédito y consistencia | WF-25…28, WF-30 | 17 | 8 | 47,1 % | G4 | En curso (WF-26 y WF-30 cerrados) |
 | 9 | E9 | Facturación | WF-31…33 | 9 | 0 | 0 % | G5 | Pendiente |
 | 10 | E10 | Suscripciones y renovaciones | WF-34…37 | 15 | 0 | 0 % | G5 | Pendiente |
@@ -62,10 +63,10 @@
 | 12 | E12 | Integraciones ERP, CRM y fabricantes | WF-40…43 | 14 | 0 | 0 % | G6 | Pendiente |
 | 13 | E13 | Copiloto de ventas con IA | WF-44…47 | 15 | 0 | 0 % | G7 | Pendiente |
 | 14 | E14 | Operación, CI/CD y continuidad | WF-48…51 | 12 | 0 | 0 % | G8 | Pendiente |
-| — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 8 | 25,0 % | G9 | En curso (FE-01 y FE-02 cerrados) |
-| | | **Total** | **59** | **192** | **89** | **46,4 %** | **4 de 10** | | |
+| — | FE | Portal del reseller (frontend, transversal) | FE-01…08 | 32 | 16 | 50,0 % | G9 | En curso (FE-01, FE-02, FE-03 y FE-04 cerrados; G4 verde) |
+| | | **Total** | **59** | **192** | **97** | **50,5 %** | **5 de 10** | | |
 
-Nota: las suma de S cerradas de la tabla es 10 (E1) + 8 (E4) + 12 (E2) + 9 (E3) + 15 (E5) + 8 (E6) + 8 (E7: WF-29 3 S + WF-22 2 S + WF-23 3 S) + 8 (E8: WF-26 4 S + WF-30 4 S) + 8 (FE: FE-01 y FE-02) = 86, que coincide con §2 (86 de 192 = 44,8 %). 4 de 10 gates verdes: G0, G2, G1 (E3) y G3 (E6: no sobreventa con reserva condicional; precio explicable con replay idéntico de PriceCalculation).
+Nota: la suma de S cerradas de la tabla es 10 (E1) + 8 (E4) + 12 (E2) + 9 (E3) + 15 (E5) + 8 (E6) + 11 (E7: WF-29 3 S + WF-22 2 S + WF-23 3 S + WF-24 3 S) + 8 (E8: WF-26 4 S + WF-30 4 S) + 16 (FE: FE-01, FE-02, FE-03 y FE-04) = 97, que coincide con §2 (97 de 192 = 50,5 %). 5 de 10 gates verdes: G0, G2, G1 (E3), G3 (E6: no sobreventa con reserva condicional; precio explicable con replay idéntico de PriceCalculation) y G4 (FE-03/FE-04: carrito, cotización versionada y aprobación en el portal).
 
 ---
 
@@ -163,8 +164,8 @@ G3
 
 - [x] FE-01 · Base del portal: Next.js + TS, OIDC PKCE, BFF-lite con cookie `httpOnly`, `/me`, navegación por rol, CI (depende de E4) — `frontend/`: Next.js 16.5.3 + React 19 + TS 5.9 + Tailwind 4; `/login`, `/` y placeholders por sección; `api/auth/{login,callback,local,logout}` y `api/bff/[...path]`; tipos desde `docs/api/openapi.json`; `ProblemAlert` con `code` + `correlationId`; i18n es/en; 34 pruebas Vitest; CI `.github/workflows/portal.yml`
 - [x] FE-02 · Catálogo y ficha de SKU: búsqueda, filtros, precio con desglose, disponibilidad con `observedAt` (depende de E3, E5) — `src/lib/catalog/{format,search}.ts` (formato de importes con los decimales que envía el API y moneda del contrato; parámetros de búsqueda `q`/`attrs`/`page`/`skuId`), `src/components/catalog/CatalogSearch.tsx` (búsqueda por el BFF, facetas del API como filtros accesibles, paginación, estados vacío/carga/error con `ProblemAlert`), `src/components/catalog/SkuDetail.tsx` (ficha con atributos, cantidad/plazo, `POST /pricing/calculations`, precio final/base/descuento formateados sin recalcular, `validUntil`, aviso de aprobación y desglose de 7 pasos), páginas `/catalog` y `/catalog/[skuId]`, claves i18n es/en, `schema.d.ts` regenerado (89 operaciones); backend: `skuId` opcional en `GET /api/v1/catalog/search`; 17 pruebas Vitest nuevas (51 en total)
-- [ ] FE-03 · Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración (depende de E7)
-- [ ] FE-04 · Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con `If-Match`, aprobación (depende de E7, E5, E4)
+- [x] FE-03 · Precio explicable y carrito: desglose de 7 pasos, vigencia, moneda, recálculo, expiración (depende de E7) — `src/components/cart/CartPanel.tsx` y `src/app/cart/page.tsx`: crear carrito (`POST /carts` con partnerId y currency), agregar línea (`POST /carts/{id}/lines`), quitar línea, recalcular (`POST /carts/{id}/recalculate`) con aviso de líneas `repriced`, tabla con unitario, total, vigencia y estado `OK`/`PRICE_EXPIRED`, «Crear cotización» (`POST /quotes {cartId}` → `/quotes/{id}`) y `ProblemAlert` por `code`; el desglose de 7 pasos y la vigencia se muestran en la ficha de FE-02; claves i18n `cart.*` es/en; 2 pruebas Vitest
+- [x] FE-04 · Cotizaciones versionadas y descuentos: versiones, enviar/aceptar/rechazar/cancelar con `If-Match`, aprobación (depende de E7, E5, E4) — `src/components/quotes/QuoteList.tsx` (`GET /quotes?page=&size=20`, paginación, vacío y error) y `QuoteDetail.tsx` (`GET /quotes/{id}` y `/transitions`, selector de versiones con `/versions/{n}`, estado y estado de la versión, `snapshotHash`, líneas, acciones por estado y rol con `If-Match: "<versionNumber>"` y `{reason}`, nota de aprobadores, historial); páginas `/quotes` y `/quotes/[id]` (sustituyen el placeholder); backend `GET /api/v1/quotes` (`QuoteService.list`, `QuoteController.listQuotes`, `QuoteSummaryResponse`, `QuotePageResponse`; `QuoteApiTest` ampliado; 114 operaciones OpenAPI); `schema.d.ts` regenerado; claves i18n `quote.*` es/en; 5 pruebas Vitest (58 en total)
 - [ ] FE-05 · Orden: crear con `Idempotency-Key`, confirmar, cancelar, diálogos `409`/`412`/`422` (depende de E8)
 - [ ] FE-06 · Facturación: lista y detalle, impuestos, totales, notas crédito (depende de E9)
 - [ ] FE-07 · E2E (Playwright), accesibilidad (axe), contrato OpenAPI, matriz rol × acción (depende de FE-01…FE-06)
@@ -185,6 +186,7 @@ G3
 
 | Fecha | Bloque | S cerradas | Paquetes | Evidencia | % sesiones | % paquetes |
 |---|---|---|---|---|---|---|
+| 2026-12-28 | FE-03 + FE-04 (track FE): carrito, cotización y versiones en el portal — **cierra el gate G4** | +8 | +2 | Backend: `QuoteRepository.findByTenantIdOrderByCreatedAtDesc` y `countByTenantId`, `QuoteSummaryResponse`/`QuotePageResponse`, `QuoteService.list(status, page, size)` (page ≥ 0, size 1..100, estado desconocido → 400, orden por `createdAt` descendente con la versión vigente), `QuoteController.listQuotes` (`GET /api/v1/quotes`), `QuoteApiTest` ampliado, `openapi.json` 114 operaciones. Portal: `src/lib/api/types.ts` (alias de carrito, cotización y transiciones), i18n `cart.*`/`quote.*`, `src/components/cart/CartPanel.tsx` (crear, agregar/quitar línea, recalcular con aviso `repriced`, tabla con vigencia y estado, «Crear cotización» → `/quotes/{id}`), `src/components/quotes/QuoteList.tsx` (listado paginado), `src/components/quotes/QuoteDetail.tsx` (versiones, estado de la versión, `snapshotHash`, líneas, acciones por estado y rol con `If-Match: "<versionNumber>"` y `{reason}`, historial de transiciones), páginas `src/app/cart/page.tsx`, `src/app/quotes/page.tsx` y `src/app/quotes/[id]/page.tsx`, `schema.d.ts` regenerado; Vitest 58 (7 nuevas), `lint`/`typecheck`/`build` verdes (16 rutas). Backend: `mvn -B -o verify` con PostgreSQL real: **334 pruebas, 0 fallos, 0 errores, 1 omitida**; commit `COMMIT_FE0304`. Límites: `If-Match` se envía pero el backend no lo hace cumplir (sin 412; la concurrencia la cubre el índice único de versión); el listado filtra por estado en memoria; `partnerId` y `skuId` se escriben como UUID (sin endpoints de partners/SKUs para selectores); sin Playwright/axe (FE-07); `tax_total` sigue en 0; la aprobación de descuento de WF-17 no dispara el flujo de WF-24. | 50,5 % | 52,5 % |
 | 2026-12-27 | WF-24 (E7): aprobación, estados y vigencia de la cotización — E7 cerrada en backend | +3 | +1 | `V13_2__quote_lifecycle.sql` (`quote_transition` append-only, `quote_approval` único por versión, RLS, `quote_tenants()`), `Quote` con máquina de estados, `QuoteLifecycleService`, `QuoteExpiryJob`, 7 endpoints en `QuoteController`; `QuoteLifecycleTest` 5 y `QuoteLifecyclePostgresTest` 1; verify con PostgreSQL real: 334 pruebas; commit `9295bee`. Límites: la aprobación de descuento de Discount (WF-17) no dispara aún este flujo (la aprobación es un comando explícito con `quote:create` y ADMIN/SALES_MANAGER); `CONVERTED` lo marcará WF-25/WF-26; sin prueba H2 de los endpoints de ciclo de vida; `tax_total` sigue en cero. | 46,4 % | 49,2 % |
 | 2026-12-27 | WF-23 (E7): cotización versionada e inmutable | +3 | +1 | `V13_1__quotes.sql` (`quote`, `quote_version`, `quote_line`, trigger `quote_version_immutable`, RLS), `Quote`/`QuoteVersion`/`QuoteLine`/`QuoteTotals`/`QuoteSnapshot`/`QuoteStatus`, `QuoteRepository`/`QuoteVersionRepository`/`QuoteLineRepository` con Spring Data, `QuoteService` (`createFromCart`, `newVersion`, `get`, `getVersion`), `QuoteController` (4 endpoints con `ETag`; PUT/PATCH → 405), `ErrorCode.PRICE_EXPIRED`, `Cart.markConverted`; `QuoteApiTest` 1 (H2) y `QuotePostgresTest` 1 (hash reproducible desde la base, v1 intacta tras v2, trigger de inmutabilidad, 409 PRICE_EXPIRED, RLS); verify con PostgreSQL real: 328 pruebas; commit `e5c3359`. Límites: impuestos en cero en la cotización (integración tributaria con la factura); sin `availability_snapshot_id` (se congelan atp + observedAt); sin prueba de concurrencia de `version_number` (lo garantiza el índice único); sin `quote_approval`/`quote_transition` (WF-24); `newVersion` con líneas nuevas pide precio a Pricing y no consulta disponibilidad. | 44,8 % | 47,5 % |
 | 2026-12-27 | WF-22 (E7): carrito con recálculo y expiración | +2 | +1 | `V13__sales_cart_quotes.sql` (`cart`, `cart_line`, único `(tenant_id,id)` en `cart` y en `end_customer`, `cart_tenants()`), `Cart`/`CartLine`/`CartStatus`, `CartPricingPort`+`CartPricingAdapter` y `CartAvailabilityPort`+`CartAvailabilityAdapter` (en `ordering.api` hacia `pricing.api` e `inventory.api`), `CartService`, `CartExpiryJob`, `CartController` (5 endpoints), `ErrorCode.CART_EXPIRED`, `AvailabilityService.find`; `CartPostgresTest` 1; verify con PostgreSQL real: 326 pruebas verdes; commit `84e21fe`. Límites: sin prueba H2 del controller; `addLine` reemplaza cantidad/precio de la misma SKU y plazo; `CONVERTED` lo marcará WF-23; sin paginación en `expire-carts` (tope 500 por tenant y corrida). | 43,2 % | 45,8 % |
@@ -217,8 +219,8 @@ G3
 
 | Orden | Bloque | Paquetes | S | Al cerrar |
 |---|---|---|---|---|
-| 1 | FE-03 + FE-04 (carrito, cotización y checkout en el portal) | FE-03, FE-04 | 8 | 97 S (50,5 %), 31 paquetes (52,5 %), gate G4 |
-| 2 | E8 restante (orden, crédito y consistencia) | WF-25, WF-27, WF-28 | 9 | 106 S (55,2 %), 34 paquetes (57,6 %) |
+| 1 | E8 restante (orden, crédito y consistencia) | WF-25, WF-27, WF-28 | 9 | 106 S (55,2 %), 34 paquetes (57,6 %) |
+| 2 | E9 (facturación) | WF-31, WF-32, WF-33 | 9 | 115 S (59,9 %), 37 paquetes (62,7 %), gate G5 |
 
 ---
 
