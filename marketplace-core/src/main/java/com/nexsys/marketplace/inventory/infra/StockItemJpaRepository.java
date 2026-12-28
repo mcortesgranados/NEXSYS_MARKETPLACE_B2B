@@ -68,4 +68,16 @@ public interface StockItemJpaRepository extends JpaRepository<StockItem, UUID>, 
             """, nativeQuery = true)
     int releaseAllocated(@Param("tenantId") UUID tenantId, @Param("nodeId") UUID nodeId, @Param("skuId") UUID skuId,
                          @Param("quantity") int quantity);
+
+    @Override
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            update stock_item
+               set on_hand = on_hand - :quantity, allocated = allocated - :quantity,
+                   version = version + 1, updated_at = now()
+             where tenant_id = :tenantId and node_id = :nodeId and sku_id = :skuId
+               and allocated >= :quantity and on_hand >= :quantity
+            """, nativeQuery = true)
+    int consumeAllocated(@Param("tenantId") UUID tenantId, @Param("nodeId") UUID nodeId, @Param("skuId") UUID skuId,
+                         @Param("quantity") int quantity);
 }

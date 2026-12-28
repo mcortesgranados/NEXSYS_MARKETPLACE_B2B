@@ -3963,8 +3963,8 @@ ShipmentLine 0..1 ── 1 Serial
 </tr>
 <tr>
 <td><code>sales_order_line</code></td>
-<td><code>id</code>, <code>order_id</code>, <code>sku_id</code>, <code>quantity</code>, <code>term_months</code>, <code>unit_price</code>, <code>discount_amount</code>, <code>tax_rate</code>, <code>tax_amount</code>, <code>total</code>, <code>reservation_id</code>, <code>status</code></td>
-<td>Check <code>quantity &gt; 0</code></td>
+<td><code>id</code>, <code>order_id</code>, <code>sku_id</code>, <code>quantity</code>, <code>term_months</code>, <code>unit_price</code>, <code>discount_amount</code>, <code>tax_rate</code>, <code>tax_amount</code>, <code>total</code>, <code>reservation_id</code>, <code>delivered_quantity</code>, <code>status</code></td>
+<td>Check <code>quantity &gt; 0</code>; <code>delivered_quantity</code> entre 0 y <code>quantity</code> (WF-38, <code>V17</code>)</td>
 <td></td>
 </tr>
 <tr>

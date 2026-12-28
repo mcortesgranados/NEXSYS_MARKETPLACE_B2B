@@ -23,7 +23,9 @@ public final class TopicResolver {
             "Product", "catalog",
             "Sku", "catalog",
             "PriceList", "pricing",
-            "SalesOrder", "ordering");
+            "SalesOrder", "ordering",
+            "Shipment", "logistics",
+            "Rma", "logistics");
 
     private TopicResolver() {
     }

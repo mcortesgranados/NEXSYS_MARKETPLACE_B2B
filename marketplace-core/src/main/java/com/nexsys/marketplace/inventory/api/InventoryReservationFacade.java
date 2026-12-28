@@ -31,6 +31,26 @@ public class InventoryReservationFacade {
         reservations.release(reservationId);
     }
 
+    /** Confirma una reserva {@code HELD} (reserved -> allocated); {@code CONFIRMED} es idempotente. */
+    public void confirm(UUID reservationId) {
+        reservations.confirm(reservationId);
+    }
+
+    /** True si la reserva esta {@code CONFIRMED} (guarda de despacho de WF-38). */
+    public boolean isConfirmed(UUID reservationId) {
+        return reservations.isConfirmed(reservationId);
+    }
+
+    /** Nodo donde se reservo la linea (destino de una reposicion por RMA). */
+    public Optional<UUID> nodeOf(UUID reservationId) {
+        return reservations.nodeOf(reservationId);
+    }
+
+    /** Despacho (WF-38): saca del almacen la cantidad asignada a una reserva {@code CONFIRMED}. */
+    public void consume(UUID reservationId, int quantity, String referenceType, UUID referenceId, UUID actorId) {
+        reservations.consume(reservationId, quantity, referenceType, referenceId, actorId);
+    }
+
     /** Vence las reservas HELD caducadas del tenant en contexto; devuelve cuantas vencio. */
     public int expireDue(int limit) {
         return reservations.expireDue(limit);

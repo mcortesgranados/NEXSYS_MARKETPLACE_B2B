@@ -74,6 +74,29 @@ public class InventoryService {
         return saved;
     }
 
+    /**
+     * Reposicion por RMA (WF-39): suma {@code quantity} a {@code on_hand} del nodo y SKU y deja un
+     * {@code StockMovement RETURN} positivo, de modo que {@code sum(quantity) == on_hand} sigue
+     * cuadrando. El nodo debe estar ACTIVE.
+     */
+    @Transactional
+    @Audited(action = "StockReturned", resourceType = "StockItem")
+    public StockItem receiveReturn(UUID nodeId, UUID skuId, int quantity, String reason, String referenceType,
+                                   UUID referenceId, UUID actorId) {
+        UUID tenantId = TenantContextHolder.require();
+        if (quantity <= 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La cantidad devuelta debe ser positiva");
+        }
+        InventoryNode node = requireActiveNode(tenantId, nodeId);
+        StockItem item = items.findByTenantIdAndNodeIdAndSkuId(tenantId, node.getId(), skuId)
+                .orElseGet(() -> StockItem.create(tenantId, node.getId(), skuId, 0));
+        item.receive(quantity);
+        StockItem saved = items.save(item);
+        movements.save(StockMovement.of(tenantId, saved.getId(), StockMovement.MovementType.RETURN, quantity,
+                reason, referenceType, referenceId, actorId, clock.instant()));
+        return saved;
+    }
+
     @Transactional
     @Audited(action = "StockOutbound", resourceType = "StockItem")
     public StockItem outbound(StockMovementRequest request, UUID actorId) {

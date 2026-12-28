@@ -64,6 +64,13 @@ public class SalesOrderLine {
     @Column(name = "reservation_id")
     private UUID reservationId;
 
+    /**
+     * Unidades ya entregadas por la logistica (WF-38, V17): la alimenta la entrega del envio
+     * ({@code ShipmentDelivered}) y es la base para validar el RMA (no se devuelve lo no entregado).
+     */
+    @Column(name = "delivered_quantity", nullable = false)
+    private int deliveredQuantity;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)
     private LineStatus status;
@@ -112,6 +119,32 @@ public class SalesOrderLine {
         UUID released = this.reservationId;
         this.status = LineStatus.RELEASED;
         return released;
+    }
+
+    /**
+     * Registra la entrega logistica de {@code quantity} unidades (WF-38): solo sobre una linea con
+     * reserva viva ({@code HELD}/{@code CONFIRMED}) y sin pasar la cantidad pedida. La invariante
+     * {@code delivered_quantity <= quantity} tiene ademas un CHECK en base (V17).
+     */
+    void deliver(int quantity) {
+        if (quantity <= 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La cantidad entregada debe ser positiva");
+        }
+        if (status != LineStatus.HELD && status != LineStatus.CONFIRMED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "La linea " + lineNo + " no tiene reserva viva (estado " + status + ") y no puede recibir entregas");
+        }
+        if (deliveredQuantity + quantity > this.quantity) {
+            throw new DomainException(ErrorCode.CONFLICT,
+                    "La entrega de la linea " + lineNo + " supera lo pedido: entregado " + deliveredQuantity
+                            + " + " + quantity + " > " + this.quantity);
+        }
+        this.deliveredQuantity += quantity;
+    }
+
+    /** True cuando la linea ya entrego todas sus unidades pedidas. */
+    public boolean isFullyDelivered() {
+        return deliveredQuantity == quantity;
     }
 
     private BigDecimal calculateTotal() {
@@ -200,6 +233,10 @@ public class SalesOrderLine {
 
     public UUID getReservationId() {
         return reservationId;
+    }
+
+    public int getDeliveredQuantity() {
+        return deliveredQuantity;
     }
 
     public LineStatus getStatus() {

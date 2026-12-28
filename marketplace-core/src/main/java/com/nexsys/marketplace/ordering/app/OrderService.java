@@ -3,6 +3,7 @@ package com.nexsys.marketplace.ordering.app;
 import com.nexsys.marketplace.ordering.domain.CreditStatus;
 import com.nexsys.marketplace.ordering.domain.LineStatus;
 import com.nexsys.marketplace.ordering.domain.OrderLineDraft;
+import com.nexsys.marketplace.ordering.domain.OrderShipmentPort;
 import com.nexsys.marketplace.ordering.domain.SalesOrder;
 import com.nexsys.marketplace.ordering.domain.SalesOrderLine;
 import com.nexsys.marketplace.ordering.domain.SalesOrderRepository;
@@ -49,17 +50,20 @@ public class OrderService {
     private final CreditService creditService;
     private final PurchaseOrderService purchaseOrderService;
     private final StockReservationPort reservationPort;
+    private final OrderShipmentPort shipmentPort;
     private final TransactionTemplate transactions;
     private final OptimisticRetryExecutor retryExecutor;
 
     public OrderService(SalesOrderRepository orders, OutboxWriter outboxWriter, CreditService creditService,
                         PurchaseOrderService purchaseOrderService, StockReservationPort reservationPort,
-                        TransactionTemplate transactions, OptimisticRetryExecutor retryExecutor) {
+                        OrderShipmentPort shipmentPort, TransactionTemplate transactions,
+                        OptimisticRetryExecutor retryExecutor) {
         this.orders = orders;
         this.outboxWriter = outboxWriter;
         this.creditService = creditService;
         this.purchaseOrderService = purchaseOrderService;
         this.reservationPort = reservationPort;
+        this.shipmentPort = shipmentPort;
         this.transactions = transactions;
         this.retryExecutor = retryExecutor;
     }
@@ -180,6 +184,11 @@ public class OrderService {
         return retryExecutor.execute(() -> transactions.execute(status -> {
             SalesOrder order = load(id);
             UUID tenantId = order.getTenantId();
+            if (shipmentPort.hasDispatchedShipment(order.getId())) {
+                // WF-39 / 05 §6.2: despues de despachar no se cancela; la via es un RMA sobre lo entregado.
+                throw new DomainException(ErrorCode.ORDER_ALREADY_SHIPPED,
+                        "La orden ya fue despachada; no se cancela: abre un RMA sobre lo entregado");
+            }
             CreditStatus creditBefore = order.getCreditStatus();
             List<UUID> releasedReservations = order.cancel(actorId, request.reason());
             SalesOrder saved = orders.save(order);
@@ -260,6 +269,46 @@ public class OrderService {
                     payload(saved, null));
             return OrderResponse.from(saved);
         }));
+    }
+
+    /**
+     * WF-38: aplica la entrega de un envio ({@code ShipmentDelivered}). Suma lo entregado a cada linea y
+     * mueve la orden a {@code PARTIALLY_FULFILLED} (emite {@code OrderPartiallyFulfilled}) o a
+     * {@code FULFILLED} (emite {@code OrderFulfilled}, que dispara la facturacion). La llama el
+     * consumidor de inbox {@link ShipmentDeliveredHandler}: un evento repetido no llega aqui y una
+     * entrega que exceda lo pedido la rechaza el propio agregado.
+     */
+    @Transactional
+    public SalesOrderStatus applyShipmentDelivery(UUID orderId, Map<UUID, Integer> deliveredByLine, UUID actorId) {
+        SalesOrder order = load(orderId);
+        UUID tenantId = order.getTenantId();
+        SalesOrderStatus before = order.getStatus();
+        order.applyDelivery(deliveredByLine, actorId == null ? SYSTEM_ACTOR : actorId, "Entrega logistica");
+        SalesOrder saved = orders.save(order);
+        if (saved.getStatus() == SalesOrderStatus.PARTIALLY_FULFILLED
+                && before != SalesOrderStatus.PARTIALLY_FULFILLED) {
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderPartiallyFulfilled", EVENT_VERSION,
+                    payload(saved, "Entrega parcial"));
+        }
+        if (saved.getStatus() == SalesOrderStatus.FULFILLED && before != SalesOrderStatus.FULFILLED) {
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderFulfilled", EVENT_VERSION,
+                    payload(saved, "Entrega logistica completa"));
+        }
+        return saved.getStatus();
+    }
+
+    /**
+     * WF-39: pasa la orden a {@code RETURNED} cuando el RMA devolvio todo lo entregado. Idempotente:
+     * una orden ya {@code RETURNED} no repite la transicion ni la historia.
+     */
+    @Transactional
+    public void markReturned(UUID orderId, UUID actorId, String reason) {
+        SalesOrder order = load(orderId);
+        if (order.getStatus() == SalesOrderStatus.RETURNED) {
+            return;
+        }
+        order.markReturned(actorId == null ? SYSTEM_ACTOR : actorId, reason);
+        orders.save(order);
     }
 
     /**

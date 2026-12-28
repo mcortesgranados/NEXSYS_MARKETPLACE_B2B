@@ -422,6 +422,7 @@ TABLE_FIELDS = {
         "tax_amount": ("Monto de impuesto de la línea.", "abierto", "decimal >= 0"),
         "total": ("Total de la línea.", "abierto", "decimal >= 0"),
         "reservation_id": ("Reserva de stock que respalda la línea.", "abierto", ""),
+        "delivered_quantity": ("Unidades ya entregadas por la logística (WF-38); nunca supera quantity.", "abierto", "entero entre 0 y quantity"),
         "status": ("Estado de la línea dentro del cumplimiento.", "cerrado", "OPEN, HELD, CONFIRMED, BACKORDER, RELEASED"),
     },
     "order_fulfillment": {

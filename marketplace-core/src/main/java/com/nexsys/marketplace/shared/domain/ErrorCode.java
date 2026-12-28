@@ -35,6 +35,8 @@ public enum ErrorCode {
     SUPPLIER_INACTIVE(409, "El proveedor esta inactivo", null),
     PRODUCT_WITHOUT_ACTIVE_SKU(409, "El producto no tiene SKU activos", null),
     ORDER_NOT_FULFILLED(409, "La orden no esta cumplida", null),
+    ORDER_ALREADY_SHIPPED(409, "La orden ya fue despachada; usa un RMA", null),
+    SERIAL_NOT_ASSIGNED(409, "Faltan seriales por asignar en el envio", null),
     INVOICE_ALREADY_EXISTS(409, "Ya existe una factura para este origen", null),
     PRECONDITION_FAILED(412, "Precondicion incumplida", null),
     UNSUPPORTED_MEDIA_TYPE(415, "Tipo de contenido no soportado", null),

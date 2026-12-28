@@ -31,4 +31,11 @@ public interface StockItemRepository {
     int releaseReserved(UUID tenantId, UUID nodeId, UUID skuId, int quantity);
 
     int releaseAllocated(UUID tenantId, UUID nodeId, UUID skuId, int quantity);
+
+    /**
+     * Despacho (WF-38): saca del almacen la cantidad ya asignada a una reserva {@code CONFIRMED}
+     * ({@code on_hand -= qty}, {@code allocated -= qty}). Devuelve 1 si la fila tenia allocated
+     * suficiente y 0 si no.
+     */
+    int consumeAllocated(UUID tenantId, UUID nodeId, UUID skuId, int quantity);
 }

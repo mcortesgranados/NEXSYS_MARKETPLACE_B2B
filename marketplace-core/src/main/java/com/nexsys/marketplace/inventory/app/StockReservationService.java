@@ -207,6 +207,54 @@ public class StockReservationService {
         return resolved;
     }
 
+    /** True si la reserva existe en el tenant y esta {@code CONFIRMED} (guarda de despacho, WF-38). */
+    @Transactional(readOnly = true)
+    public boolean isConfirmed(UUID reservationId) {
+        UUID tenantId = TenantContextHolder.require();
+        return reservations.findById(reservationId)
+                .filter(found -> found.getTenantId().equals(tenantId))
+                .map(found -> found.getStatus() == StockReservation.Status.CONFIRMED)
+                .orElse(false);
+    }
+
+    /** Nodo sobre el que se reservo una linea (lo usa el RMA con reposicion para saber donde reponer). */
+    @Transactional(readOnly = true)
+    public Optional<UUID> nodeOf(UUID reservationId) {
+        UUID tenantId = TenantContextHolder.require();
+        return reservations.findById(reservationId)
+                .filter(found -> found.getTenantId().equals(tenantId))
+                .map(StockReservation::getNodeId);
+    }
+
+    /**
+     * Despacho (WF-38): una reserva {@code CONFIRMED} sale del almacen. {@code on_hand} y
+     * {@code allocated} bajan por {@code quantity} en un unico {@code UPDATE} condicional y se deja
+     * un {@code StockMovement OUT} negativo (el libro sigue cuadrando con {@code on_hand}). La reserva
+     * no cambia de estado: su cantidad ya no esta ni reservada ni asignada.
+     */
+    @Transactional
+    public void consume(UUID reservationId, int quantity, String referenceType, UUID referenceId, UUID actorId) {
+        UUID tenantId = TenantContextHolder.require();
+        if (quantity <= 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La cantidad despachada debe ser positiva");
+        }
+        StockReservation reservation = load(tenantId, reservationId);
+        if (reservation.getStatus() != StockReservation.Status.CONFIRMED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Solo se despacha una reserva CONFIRMED (actual " + reservation.getStatus() + ")");
+        }
+        int moved = items.consumeAllocated(tenantId, reservation.getNodeId(), reservation.getSkuId(), quantity);
+        if (moved != 1) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "El stock no tiene allocated suficiente para despachar la reserva");
+        }
+        StockItem item = items.findByTenantIdAndNodeIdAndSkuId(tenantId, reservation.getNodeId(),
+                reservation.getSkuId()).orElseThrow();
+        movements.save(StockMovement.of(tenantId, item.getId(), StockMovement.MovementType.OUT, -quantity,
+                "Despacho de la reserva " + reservation.getId(), referenceType, referenceId, actorId,
+                clock.instant()));
+    }
+
     private StockReservation load(UUID tenantId, UUID reservationId) {
         return reservations.findById(reservationId)
                 .filter(found -> found.getTenantId().equals(tenantId))

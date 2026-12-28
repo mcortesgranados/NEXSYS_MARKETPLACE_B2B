@@ -1,5 +1,6 @@
 package com.nexsys.marketplace.billing.app;
 
+import com.nexsys.marketplace.billing.domain.CreditNote;
 import com.nexsys.marketplace.billing.domain.Invoice;
 import com.nexsys.marketplace.billing.domain.InvoiceCreditPort;
 import com.nexsys.marketplace.billing.domain.InvoiceLineDraft;
@@ -214,6 +215,33 @@ public class InvoiceService {
                     payload(saved));
             return InvoiceResponse.from(saved);
         });
+    }
+
+    /**
+     * Nota credito por integracion sobre la factura activa de una orden (WF-39: RMA sin reposicion).
+     * Si la orden no tiene factura activa devuelve vacio y el llamador decide (Logistics responde 409).
+     * Aplica la misma contabilidad que {@link #addCreditNote}: reduce el saldo, devuelve cupo consumido
+     * y escribe {@code CreditNoteIssued}.
+     */
+    @Transactional
+    public java.util.Optional<CreditNoteResult> creditOrderInvoice(UUID orderId, BigDecimal amount, String reason,
+                                                                   UUID actorId) {
+        java.util.Optional<Invoice> found = invoices.findActiveBySource(InvoiceSourceType.ORDER, orderId);
+        if (found.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Invoice invoice = found.get();
+        CreditNote note = invoice.addCreditNote(reason, amount, clock.instant());
+        Invoice saved = invoices.save(invoice);
+        credit.applyPayment(saved.getTenantId(), saved.getPartnerId(), amount, saved.getCurrency());
+        outboxWriter.append(saved.getTenantId(), AGGREGATE_TYPE, saved.getId(), "CreditNoteIssued", EVENT_VERSION,
+                payload(saved));
+        return java.util.Optional.of(new CreditNoteResult(saved.getId(), note.getId(), amount,
+                saved.getStatus().name()));
+    }
+
+    /** Datos de la nota credito que Billing devuelve a quien la pidio por fachada. */
+    public record CreditNoteResult(UUID invoiceId, UUID creditNoteId, BigDecimal amount, String invoiceStatus) {
     }
 
     /** Aplica un pago parcial o total; el control de idempotencia HTTP lo pone el filtro de WF-29. */

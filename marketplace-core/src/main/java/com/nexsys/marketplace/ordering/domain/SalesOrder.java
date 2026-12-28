@@ -280,6 +280,67 @@ public class SalesOrder {
         transition(SalesOrderStatus.FULFILLED, reason == null ? "Cumplimiento confirmado" : reason, actorId);
     }
 
+    /**
+     * Entrega logistica de un envio (WF-38, evento {@code ShipmentDelivered}): suma la cantidad
+     * entregada a cada linea y mueve la orden. Si todas las lineas quedan completas pasa a
+     * {@code FULFILLED} y marca los cumplimientos {@code DELIVERED}; si no, a
+     * {@code PARTIALLY_FULFILLED} (la primera vez: una segunda entrega parcial no repite historia).
+     *
+     * <p>La guarda de que la entrega no exceda lo pedido vive en {@link SalesOrderLine#deliver(int)} y,
+     * como ultima defensa, en el {@code CHECK} de {@code sales_order_line.delivered_quantity}. Una
+     * orden que no esta {@code ALLOCATED} ni {@code PARTIALLY_FULFILLED} rechaza la entrega sin tocar
+     * su estado.</p>
+     */
+    public void applyDelivery(Map<UUID, Integer> deliveredByLine, UUID actorId, String reason) {
+        if (status != SalesOrderStatus.ALLOCATED && status != SalesOrderStatus.PARTIALLY_FULFILLED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Solo una orden ALLOCATED o PARTIALLY_FULFILLED admite entregas; estado actual: " + status);
+        }
+        if (deliveredByLine == null || deliveredByLine.isEmpty()) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La entrega no trae lineas");
+        }
+        for (Map.Entry<UUID, Integer> entry : deliveredByLine.entrySet()) {
+            SalesOrderLine line = lines.stream()
+                    .filter(candidate -> candidate.getId().equals(entry.getKey()))
+                    .findFirst()
+                    .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND,
+                            "Linea no encontrada en la orden: " + entry.getKey()));
+            line.deliver(entry.getValue() == null ? 0 : entry.getValue());
+        }
+        boolean complete = lines.stream().allMatch(SalesOrderLine::isFullyDelivered);
+        for (OrderFulfillment fulfillment : fulfillments) {
+            SalesOrderLine line = lineById(fulfillment.getOrderLineId());
+            if (complete || (line != null && line.isFullyDelivered())) {
+                fulfillment.markDelivered();
+            }
+        }
+        if (complete) {
+            transition(SalesOrderStatus.FULFILLED, reason == null ? "Entrega logistica completa" : reason, actorId);
+        } else if (status != SalesOrderStatus.PARTIALLY_FULFILLED) {
+            transition(SalesOrderStatus.PARTIALLY_FULFILLED, reason == null ? "Entrega parcial" : reason, actorId);
+        }
+    }
+
+    /**
+     * {@code FULFILLED | PARTIALLY_FULFILLED | INVOICED | CLOSED -> RETURNED}: el cliente devolvio todo
+     * lo entregado mediante RMA (WF-39). El llamador decide cuando la devolucion es total.
+     */
+    public void markReturned(UUID actorId, String reason) {
+        if (status != SalesOrderStatus.FULFILLED && status != SalesOrderStatus.PARTIALLY_FULFILLED
+                && status != SalesOrderStatus.INVOICED && status != SalesOrderStatus.CLOSED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Solo una orden cumplida o facturada puede pasar a RETURNED; estado actual: " + status);
+        }
+        transition(SalesOrderStatus.RETURNED, reason == null ? "Devolucion total por RMA" : reason, actorId);
+    }
+
+    private SalesOrderLine lineById(UUID orderLineId) {
+        if (orderLineId == null) {
+            return null;
+        }
+        return lines.stream().filter(line -> line.getId().equals(orderLineId)).findFirst().orElse(null);
+    }
+
     /** {@code PENDING_VALIDATION -> ON_HOLD}: pausa manual de la validacion. */
     public void hold(UUID actorId, String reason) {
         if (status != SalesOrderStatus.PENDING_VALIDATION) {
