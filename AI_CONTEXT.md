@@ -309,7 +309,7 @@ Los HTML son autocontenidos (CSS y JS embebidos), funcionan con `file://`, respe
 
 ### 10.6 Archivos sin rastrear que NO son del bloque
 
-- `.manus/`, `docs/vendor/` y `docs/evidencias_ajuste_senior_forward_deployed_engineer.html` siguen sin rastrear en git al cierre de E8. No forman parte de E8 ni de E9 y no se commitearon. Decisión pendiente del usuario: dejarlos fuera, añadirlos a `.gitignore` o eliminarlos con confirmación. No mezclarlos en el commit de código de E9.
+- **Actualizado el 28-dic (cierre de FE-05 + tarjeta 15).** `docs/evidencias_ajuste_senior_forward_deployed_engineer.html` ya no es un huérfano: es la tarjeta 15 del recuadro rojo (`scripts/index_template.html`, `nav.doc-nav`), enlazada también en el pie de `docs/index.html` junto a la oferta original de elempleo (código 1886811873) que resume la descripción del cargo, y quedó rastreada en git junto con `docs/vendor/` (`echarts.min.js` y `ECHARTS-LICENSE.txt`, que la página carga para sus gráficos; sin ese archivo la tarjeta 15 renderiza sin gráficos). Sigue sin rastrear, por decisión del usuario, `.manus/`.
 - `outputs/*.log` está ignorado por `*.log` (el `verify` de referencia es `outputs/verify-e8-full.log`); los scripts temporales `outputs/upd_*.py` se borraron al cerrar E8.
 
 ## 11. Historial — bloque FE-03 + FE-04 (CERRADO y commiteado el 28-dic-2026)
