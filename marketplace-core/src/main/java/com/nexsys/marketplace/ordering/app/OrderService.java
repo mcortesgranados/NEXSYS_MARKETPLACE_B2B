@@ -208,6 +208,23 @@ public class OrderService {
     }
 
     /**
+     * Puente de E9: marca la orden como {@code FULFILLED} cuando todos sus cumplimientos estan listos.
+     * WF-38 reemplazara este disparo manual por la entrega logistica real.
+     */
+    @com.nexsys.marketplace.shared.audit.Audited(action = "OrderFulfilled", resourceType = "SalesOrder")
+    public OrderResponse fulfill(UUID id, UUID actorId) {
+        return retryExecutor.execute(() -> transactions.execute(status -> {
+            SalesOrder order = load(id);
+            UUID tenantId = order.getTenantId();
+            order.markFulfilled(actorId, "Cumplimiento confirmado");
+            SalesOrder saved = orders.save(order);
+            outboxWriter.append(tenantId, AGGREGATE_TYPE, saved.getId(), "OrderFulfilled", EVENT_VERSION,
+                    payload(saved, null));
+            return OrderResponse.from(saved);
+        }));
+    }
+
+    /**
      * WF-28: registra la orden de compra del cliente (documento {@code CUSTOMER} de referencia) sobre una
      * orden existente. No altera totales, lineas ni estado de la orden interna.
      */

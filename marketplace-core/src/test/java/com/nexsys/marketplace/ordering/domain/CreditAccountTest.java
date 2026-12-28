@@ -21,6 +21,29 @@ class CreditAccountTest {
     private static final Instant NOW = Instant.parse("2026-12-28T12:00:00Z");
 
     @Test
+    void factura_que_supera_lo_reservado_exige_disponible_real() {
+        CreditAccount account = CreditAccount.open(UUID.randomUUID(), UUID.randomUUID(), "COP",
+                new BigDecimal("1000"), NOW);
+        account.reserve(new BigDecimal("500"), NOW);
+        account.reserve(new BigDecimal("300"), NOW);
+        assertThat(account.available()).isEqualByComparingTo("200");
+
+        // La factura de esta orden sube de 500 a 750: la diferencia de 250 no cabe en el disponible de 200.
+        assertThatThrownBy(() -> account.settleInvoice(new BigDecimal("500"), new BigDecimal("750"), NOW))
+                .isInstanceOf(DomainException.class)
+                .satisfies(error -> assertThat(((DomainException) error).errorCode())
+                        .isEqualTo(ErrorCode.CREDIT_LIMIT_EXCEEDED));
+        assertThat(account.getReservedAmount()).isEqualByComparingTo("800");
+        assertThat(account.getConsumedAmount()).isEqualByComparingTo("0");
+
+        // Con 700 la diferencia de 200 cabe exacta: la reserva de esta orden se libera y el consumo sube.
+        account.settleInvoice(new BigDecimal("500"), new BigDecimal("700"), NOW);
+        assertThat(account.getReservedAmount()).isEqualByComparingTo("300");
+        assertThat(account.getConsumedAmount()).isEqualByComparingTo("700");
+        assertThat(account.available()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void reservar_consumir_liberar_y_aplicar_pago_dejan_el_libro_cuadrado() {
         CreditAccount account = CreditAccount.open(UUID.randomUUID(), UUID.randomUUID(), "cop", new BigDecimal("1000"), NOW);
         assertThat(account.getCurrency()).isEqualTo("COP");

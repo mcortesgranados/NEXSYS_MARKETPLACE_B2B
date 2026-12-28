@@ -75,6 +75,14 @@ public class OrderFulfillment {
         return new OrderFulfillment(order, orderLineId, type);
     }
 
+    /** Marca el cumplimiento como entregado; idempotente para reintentos de consumidores. */
+    void markDelivered() {
+        if (status == FulfillmentStatus.CANCELLED) {
+            return;
+        }
+        this.status = FulfillmentStatus.DELIVERED;
+    }
+
     public UUID getId() {
         return id;
     }

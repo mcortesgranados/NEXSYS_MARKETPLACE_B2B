@@ -10,20 +10,11 @@
     "description" : "Generated server url"
   } ],
   "tags" : [ {
-    "name" : "Descuentos",
-    "description" : "Politicas de descuento y aprobaciones (WF-17)"
-  }, {
     "name" : "Red comercial",
     "description" : "Contratos, reglas, compromisos y reglas aplicables"
   }, {
     "name" : "Integrations",
     "description" : "Outbox transaccional: replay manual de eventos fallidos"
-  }, {
-    "name" : "Cotizaciones",
-    "description" : "Cotizacion versionada e inmutable (WF-23)"
-  }, {
-    "name" : "Usuarios",
-    "description" : "Alta, roles y revocacion de usuarios del tenant"
   }, {
     "name" : "Autorizacion",
     "description" : "Politicas de acceso por atributo (ABAC) del tenant"
@@ -40,20 +31,11 @@
     "name" : "Auditoria",
     "description" : "Cadena de auditoria del tenant: verificacion y consulta"
   }, {
-    "name" : "Red comercial",
-    "description" : "Fabricantes, programas, autorizaciones y certificaciones"
-  }, {
     "name" : "Catalogo",
     "description" : "Catalogos, categorias con path materializado y atributos"
   }, {
     "name" : "Orders",
     "description" : "Ordenes de venta: creacion idempotente, consulta, confirmacion y cancelacion"
-  }, {
-    "name" : "Credenciales de API",
-    "description" : "Emision, rotacion y revocacion de client credentials"
-  }, {
-    "name" : "Red comercial",
-    "description" : "Partners, contactos, direcciones, credito y clientes finales"
   }, {
     "name" : "Red comercial",
     "description" : "Proveedores, productos de proveedor y ordenes a proveedor"
@@ -63,12 +45,6 @@
   }, {
     "name" : "Precios",
     "description" : "Calculo determinista de precio con desglose de 7 pasos (PriceCalculation inmutable)"
-  }, {
-    "name" : "Carrito",
-    "description" : "Carrito con recalculo y expiracion (WF-22)"
-  }, {
-    "name" : "Busqueda de catalogo",
-    "description" : "Busqueda de SKU publicados y elegibles para un partner, con facetas"
   }, {
     "name" : "Precios",
     "description" : "Calculo determinista de precio, moneda e impuestos"
@@ -81,6 +57,33 @@
   }, {
     "name" : "Ordenes de compra",
     "description" : "PO de proveedor emitidas al asignar una orden y PO CUSTOMER de referencia (WF-28)"
+  }, {
+    "name" : "Descuentos",
+    "description" : "Politicas de descuento y aprobaciones (WF-17)"
+  }, {
+    "name" : "Billing",
+    "description" : "Facturacion, notas credito, pagos y cartera (WF-31..WF-33)"
+  }, {
+    "name" : "Cotizaciones",
+    "description" : "Cotizacion versionada e inmutable (WF-23)"
+  }, {
+    "name" : "Usuarios",
+    "description" : "Alta, roles y revocacion de usuarios del tenant"
+  }, {
+    "name" : "Red comercial",
+    "description" : "Fabricantes, programas, autorizaciones y certificaciones"
+  }, {
+    "name" : "Credenciales de API",
+    "description" : "Emision, rotacion y revocacion de client credentials"
+  }, {
+    "name" : "Red comercial",
+    "description" : "Partners, contactos, direcciones, credito y clientes finales"
+  }, {
+    "name" : "Carrito",
+    "description" : "Carrito con recalculo y expiracion (WF-22)"
+  }, {
+    "name" : "Busqueda de catalogo",
+    "description" : "Busqueda de SKU publicados y elegibles para un partner, con facetas"
   } ],
   "paths" : {
     "/api/v1/skus/{id}" : {
@@ -3798,6 +3801,65 @@
         }
       }
     },
+    "/api/v1/orders/{id}/fulfill" : {
+      "post" : {
+        "tags" : [ "Orders" ],
+        "summary" : "Marca una orden como cumplida (puente de E9)",
+        "description" : "Solo desde ALLOCATED o PARTIALLY_FULFILLED y sin lineas OPEN/BACKORDER: pasa a FULFILLED, marca los cumplimientos DELIVERED y escribe OrderFulfilled en el outbox. WF-38 reemplaza este disparo manual por la entrega logistica real.",
+        "operationId" : "fulfillOrder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Orden cumplida",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{id}/customer-po" : {
       "post" : {
         "tags" : [ "Orders" ],
@@ -4373,6 +4435,320 @@
           },
           "409" : {
             "description" : "CONFLICT: autorizacion activa duplicada o fabricante inactivo",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices" : {
+      "get" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Lista facturas del tenant, opcionalmente por estado",
+        "operationId" : "listInvoices",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE", "VOID", "CREDITED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Facturas del tenant",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InvoiceSummaryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Emite la factura de una orden FULFILLED",
+        "description" : "Calcula impuestos con la tasa vigente, redondea al centavo, consume el cupo reservado, asigna el numero INV-ANO-000000 y escribe InvoiceIssued en el outbox. Una orden no cumplida responde 409 ORDER_NOT_FULFILLED; una factura activa por el mismo origen responde 409 INVOICE_ALREADY_EXISTS.",
+        "operationId" : "issueInvoice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IssueInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Factura emitida",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ORDER_NOT_FULFILLED | INVOICE_ALREADY_EXISTS | CREDIT_LIMIT_EXCEEDED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "TAX_RATE_UNAVAILABLE",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{id}/payments" : {
+      "post" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Aplica un pago parcial o total a una factura",
+        "description" : "Exige Idempotency-Key. Un pago mayor que el saldo responde 422 OVERPAYMENT y no altera la factura; el pago reduce el cupo consumido.",
+        "operationId" : "applyInvoicePayment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApplyPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Pago aplicado",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED | IDEMPOTENCY_KEY_REQUIRED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "OVERPAYMENT | IDEMPOTENCY_KEY_REUSED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{id}/credit-notes" : {
+      "post" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Emite una nota credito sobre una factura",
+        "description" : "La nota no puede superar el saldo (422 CREDIT_NOTE_EXCEEDS_BALANCE); reduce el cupo consumido y escribe CreditNoteIssued en el outbox.",
+        "operationId" : "createCreditNote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCreditNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Nota credito aplicada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "ILLEGAL_STATE_TRANSITION",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "CREDIT_NOTE_EXCEEDS_BALANCE",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -8174,6 +8550,115 @@
         }
       }
     },
+    "/api/v1/invoices/{id}" : {
+      "get" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Consulta una factura por id",
+        "operationId" : "getInvoice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Factura encontrada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "NOT_FOUND",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/aging" : {
+      "get" : {
+        "tags" : [ "Billing" ],
+        "summary" : "Cartera por buckets CURRENT, 0-30, 31-60, 61-90 y 90+",
+        "operationId" : "invoiceAging",
+        "parameters" : [ {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Cartera por buckets",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgingBucketResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "VALIDATION_FAILED",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "INTERNAL_ERROR",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/stock" : {
       "get" : {
         "tags" : [ "Inventario" ],
@@ -11303,6 +11788,233 @@
           }
         }
       },
+      "IssueInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "orderId" ]
+      },
+      "CreditNoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "InvoiceLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          },
+          "netAmount" : {
+            "type" : "number"
+          },
+          "taxRate" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "roundingAdjustment" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        }
+      },
+      "InvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "taxTotal" : {
+            "type" : "number"
+          },
+          "roundingTotal" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "paidAmount" : {
+            "type" : "number"
+          },
+          "creditedAmount" : {
+            "type" : "number"
+          },
+          "outstandingAmount" : {
+            "type" : "number"
+          },
+          "fxRate" : {
+            "type" : "number"
+          },
+          "fxRateDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fxSource" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "externalRef" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineResponse"
+            }
+          },
+          "creditNotes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CreditNoteResponse"
+            }
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentResponse"
+            }
+          }
+        }
+      },
+      "PaymentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "paymentReference" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "allocatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ApplyPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "paymentReference" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "amount" : {
+            "type" : "number",
+            "minimum" : 1.0E-4
+          }
+        },
+        "required" : [ "amount", "paymentReference" ]
+      },
+      "CreateCreditNoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "amount" : {
+            "type" : "number",
+            "minimum" : 1.0E-4
+          }
+        },
+        "required" : [ "amount", "reason" ]
+      },
       "StockMovementRequest" : {
         "type" : "object",
         "properties" : {
@@ -12802,6 +13514,57 @@
           "onDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "InvoiceSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "outstandingAmount" : {
+            "type" : "number"
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "AgingBucketResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bucket" : {
+            "type" : "string"
+          },
+          "invoiceCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalBalance" : {
+            "type" : "number"
           }
         }
       },

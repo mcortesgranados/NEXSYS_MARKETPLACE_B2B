@@ -260,6 +260,26 @@ public class SalesOrder {
         return lines.stream().anyMatch(line -> line.getStatus() == LineStatus.BACKORDER);
     }
 
+    /**
+     * {@code ALLOCATED | PARTIALLY_FULFILLED -> FULFILLED}: marca los cumplimientos como entregados.
+     * Puente de E9 mientras WF-38 integra la entrega logistica; la factura solo se emite sobre una orden
+     * cumplida.
+     */
+    public void markFulfilled(UUID actorId, String reason) {
+        if (status != SalesOrderStatus.ALLOCATED && status != SalesOrderStatus.PARTIALLY_FULFILLED) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "Solo una orden ALLOCATED o PARTIALLY_FULFILLED puede cumplirse; estado actual: " + status);
+        }
+        if (lines.stream().anyMatch(line -> line.getStatus() == LineStatus.BACKORDER || line.getStatus() == LineStatus.OPEN)) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "La orden tiene lineas sin reserva o en backorder y no puede marcarse FULFILLED");
+        }
+        for (OrderFulfillment fulfillment : fulfillments) {
+            fulfillment.markDelivered();
+        }
+        transition(SalesOrderStatus.FULFILLED, reason == null ? "Cumplimiento confirmado" : reason, actorId);
+    }
+
     /** {@code PENDING_VALIDATION -> ON_HOLD}: pausa manual de la validacion. */
     public void hold(UUID actorId, String reason) {
         if (status != SalesOrderStatus.PENDING_VALIDATION) {

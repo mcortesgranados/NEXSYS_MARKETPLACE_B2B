@@ -131,6 +131,28 @@ public class CreditAccount {
         this.updatedAt = now;
     }
 
+    /**
+     * Emision de factura: la reserva de la orden se convierte en consumo por el total facturado. Si la
+     * factura supera lo reservado (por impuestos recalculados), exige disponible para la diferencia; si
+     * es menor, la diferencia se libera.
+     */
+    public void settleInvoice(BigDecimal reservedForOrder, BigDecimal invoiceAmount, Instant now) {
+        BigDecimal reserved = normalize(reservedForOrder, "El cupo reservado de la orden");
+        BigDecimal invoice = normalize(invoiceAmount, "El total de la factura");
+        if (reservedAmount.compareTo(reserved) < 0) {
+            throw new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "No hay cupo reservado suficiente para la orden facturada");
+        }
+        BigDecimal extra = invoice.subtract(reserved);
+        if (extra.signum() > 0 && available().compareTo(extra) < 0) {
+            throw new DomainException(ErrorCode.CREDIT_LIMIT_EXCEEDED,
+                    "Cupo disponible insuficiente para cubrir la diferencia de la factura");
+        }
+        this.reservedAmount = reservedAmount.subtract(reserved);
+        this.consumedAmount = consumedAmount.add(invoice);
+        this.updatedAt = now;
+    }
+
     /** Pago o nota credito: reduce lo consumido; pagar mas de lo consumido es 422 OVERPAYMENT. */
     public void applyPayment(BigDecimal amount, Instant now) {
         BigDecimal value = positive(amount, "El monto del pago");

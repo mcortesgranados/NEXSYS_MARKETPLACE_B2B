@@ -162,6 +162,24 @@ public class OrderController {
         return orderService.allocate(id, ActorId.current());
     }
 
+    @PostMapping("/{id}/fulfill")
+    @Operation(operationId = "fulfillOrder", summary = "Marca una orden como cumplida (puente de E9)",
+            description = "Solo desde ALLOCATED o PARTIALLY_FULFILLED y sin lineas OPEN/BACKORDER: pasa a FULFILLED, marca los cumplimientos DELIVERED y escribe OrderFulfilled en el outbox. WF-38 reemplaza este disparo manual por la entrega logistica real.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Orden cumplida",
+                    content = @Content(mediaType = JSON, schema = @Schema(implementation = OrderResponse.class))),
+            @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "ILLEGAL_STATE_TRANSITION | CONCURRENT_MODIFICATION",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+                    content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @com.nexsys.marketplace.shared.security.RequiresPolicy(resource = "order", action = "confirm")
+    public OrderResponse fulfill(@PathVariable UUID id) {
+        return orderService.fulfill(id, ActorId.current());
+    }
+
     @PostMapping("/{id}/customer-po")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "recordCustomerPurchaseOrder", summary = "Registra la orden de compra del cliente como documento CUSTOMER de referencia (WF-28)",

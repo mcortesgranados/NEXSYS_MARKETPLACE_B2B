@@ -111,6 +111,16 @@ public class CreditService {
         accounts.save(account);
     }
 
+    /** Emision de factura: convierte la reserva de la orden en consumo por el total facturado. */
+    @Transactional
+    public void settleInvoice(UUID tenantId, UUID partnerId, BigDecimal reservedForOrder, BigDecimal invoiceAmount,
+                              String currency) {
+        CreditAccount account = accounts.findForUpdate(tenantId, partnerId, currency)
+                .orElseThrow(() -> new DomainException(ErrorCode.CONFLICT, "Sin linea de credito que consumir"));
+        account.settleInvoice(reservedForOrder, invoiceAmount, clock.instant());
+        accounts.save(account);
+    }
+
     /** Pago o nota credito: reduce lo consumido; 422 OVERPAYMENT si excede el saldo. */
     @Transactional
     public void applyPayment(UUID tenantId, UUID partnerId, BigDecimal amount, String currency) {
